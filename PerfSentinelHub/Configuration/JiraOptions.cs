@@ -62,7 +62,8 @@ public sealed record JiraOptions
     public string Language { get; set; } = HubLang.En;
 
     // Where every Jira call goes: the gateway on Cloud with a CloudId, the base URL otherwise, trailing slash on.
-    // Reads without throwing on a section the validator has not seen yet, since the binder reads every getter.
+    // Only meaningful once the validator has accepted the section, which guarantees a BaseUrl. It still reads
+    // without throwing before that, since the binder reads every getter: null! there, never an exception.
     public Uri ApiRoot => Flavor == JiraFlavor.Cloud && CloudId is not null
         ? new Uri(GatewayRoot + CloudId + "/")
         : BaseUrl is { IsAbsoluteUri: true }

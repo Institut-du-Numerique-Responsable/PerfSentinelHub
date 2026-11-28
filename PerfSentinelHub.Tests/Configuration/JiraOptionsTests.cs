@@ -22,6 +22,8 @@ public sealed class JiraOptionsTests
         { Cloud() with { BaseUrl = new Uri("https://bot:secret@acme.atlassian.net") }, "Hub:Jira:BaseUrl" },
         { Cloud() with { BaseUrl = null }, "Hub:Jira:BaseUrl" },
         { DataCenter() with { BaseUrl = null, CloudId = null }, "Hub:Jira:BaseUrl" },
+        // The ticket link names the site even when the calls go through the gateway.
+        { Cloud() with { BaseUrl = null, CloudId = "0f1e2d3c-aaaa-bbbb-cccc-0123456789ab" }, "Hub:Jira:BaseUrl" },
         { DataCenter() with { CloudId = "abc" }, "Hub:Jira:CloudId" },
         { Cloud() with { CloudId = "../other" }, "Hub:Jira:CloudId" },
         { Cloud() with { User = null }, "Hub:Jira:User" },
@@ -140,8 +142,8 @@ public sealed class JiraOptionsTests
         [
             Cloud(),
             DataCenter(),
-            // Scoped API tokens reach Jira through the Atlassian gateway, which needs no site address.
-            Cloud() with { BaseUrl = null, CloudId = "0f1e2d3c-aaaa-bbbb-cccc-0123456789ab" },
+            // A scoped API token reaches Jira through the Atlassian gateway; BaseUrl still names the site.
+            Cloud() with { CloudId = "0f1e2d3c-aaaa-bbbb-cccc-0123456789ab" },
             Cloud() with { PollInterval = TimeSpan.FromMinutes(1), GraceDays = 0, DefaultProject = "A" },
             Cloud() with { PollInterval = TimeSpan.FromHours(1), GraceDays = 14, Language = HubLang.Fr },
             Cloud() with { DefaultProject = "OPS_2" + new string('X', 15) },
@@ -159,7 +161,6 @@ public sealed class JiraOptionsTests
     [Theory]
     [InlineData(JiraFlavor.Cloud, "https://acme.atlassian.net", null, "https://acme.atlassian.net/")]
     [InlineData(JiraFlavor.Cloud, "https://acme.atlassian.net/", "abc", "https://api.atlassian.com/ex/jira/abc/")]
-    [InlineData(JiraFlavor.Cloud, null, "abc", "https://api.atlassian.com/ex/jira/abc/")]
     [InlineData(JiraFlavor.DataCenter, "https://jira.corp/jira", null, "https://jira.corp/jira/")]
     [InlineData(JiraFlavor.DataCenter, "https://jira.corp/jira/", null, "https://jira.corp/jira/")]
     public void The_api_root_is_the_gateway_on_cloud_with_a_cloud_id_and_the_base_url_otherwise(

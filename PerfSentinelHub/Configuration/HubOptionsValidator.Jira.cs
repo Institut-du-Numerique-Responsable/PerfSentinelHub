@@ -27,13 +27,12 @@ public sealed partial class HubOptionsValidator
     {
         if (jira.Flavor is not (JiraFlavor.Cloud or JiraFlavor.DataCenter))
             errors.Add("Hub:Jira:Flavor must be Cloud or DataCenter.");
-        if (jira.BaseUrl is { } baseUrl)
-        {
-            if (IsInvalidSourceUrl(baseUrl))
-                errors.Add("Hub:Jira:BaseUrl must be an absolute HTTP(S) URL " + UrlShape);
-        }
-        else if (jira is not { Flavor: JiraFlavor.Cloud, CloudId: not null })
-            errors.Add("Hub:Jira:BaseUrl is required, except on Cloud with Hub:Jira:CloudId.");
+        // Needed with a CloudId too: the calls go through the gateway, but the ticket link a person
+        // clicks is {BaseUrl}browse/{key}.
+        if (jira.BaseUrl is null)
+            errors.Add("Hub:Jira:BaseUrl is required: the site address the ticket links name.");
+        else if (IsInvalidSourceUrl(jira.BaseUrl))
+            errors.Add("Hub:Jira:BaseUrl must be an absolute HTTP(S) URL " + UrlShape);
 
         if (jira.CloudId is not { } cloudId)
             return;
