@@ -188,25 +188,18 @@ public sealed class CardService(HubDatabase database, IOptions<HubOptions> optio
         if (fixes.Count == 0)
             return [];
 
+        // As the recap judges an action, over its members too, on the fix's own sources only.
+        var bases = await ActionVerdict.BasesAsync(
+            database, [.. fixes.Select(fix => (fix.Signature, fix.DoneAtMs))], options.Value.Jira?.GraceDays ?? 0,
+            cancellationToken);
         var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
-            [.. fixes.Select(fix => fix.Signature)], sourceIds, fixes.Min(fix => fix.DoneDay), cancellationToken);
-        return [.. fixes.Where(fix => Confirmed(fix, detected, sealedReachable))];
-    }
-
-    // As the recap judges an action, on the fix's own sources only.
-    private static bool Confirmed(
-        Fix fix,
-        IReadOnlyList<(string Signature, string SourceId, int Day)> detected,
-        IReadOnlyList<(string SourceId, int Day)> sealedReachable)
-    {
-        var detectedDays = detected
-            .Where(item => item.Signature == fix.Signature && fix.Sources.Contains(item.SourceId))
-            .Select(item => item.Day)
-            .ToHashSet();
-        var cleanDays = sealedReachable
-            .Where(item => fix.Sources.Contains(item.SourceId) && !detectedDays.Contains(item.Day))
-            .Select(item => item.Day);
-        return ActionConfirmation.Judge(fix.DoneDay, detectedDays, cleanDays) == "confirmed";
+            [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], sourceIds,
+            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+        return
+        [
+            .. fixes.Where(fix =>
+                ActionVerdict.Judge(bases[fix.Signature], fix.Sources, detected, sealedReachable) == "confirmed")
+        ];
     }
 
     // Each fix with its story, its volume before and its compared threshold. Every fix of the period

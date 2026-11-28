@@ -359,31 +359,24 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         if (done.Count == 0)
             return [];
 
-        var afterDay = (int)(done.Min(action => action.DoneAtMs!.Value) / DayMs);
+        var bases = await ActionVerdict.BasesAsync(
+            database, [.. done.Select(action => (action.Signature, action.DoneAtMs!.Value))],
+            options.Value.Jira?.GraceDays ?? 0, cancellationToken);
         var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
-            [.. done.Select(action => action.Signature)], scope, afterDay, cancellationToken);
-        return done.ToDictionary(
-            action => action.Signature,
-            action => Judge(action, sources[action.Signature], detected, sealedReachable),
+            [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], scope,
+            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+        return bases.ToDictionary(
+            pair => pair.Key,
+            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), detected, sealedReachable),
             StringComparer.Ordinal);
     }
 
-    // A clean day is sealed at a reachable source of the finding and has no detection at any of them.
-    private static string Judge(
-        StoredAction action,
-        HashSet<string> sources,
-        IReadOnlyList<(string Signature, string SourceId, int Day)> detected,
-        IReadOnlyList<(string SourceId, int Day)> sealedReachable)
+    // The sources the recap saw any of the action's signatures at.
+    private static HashSet<string> SourcesOf(ActionBasis basis, Dictionary<string, HashSet<string>> sources)
     {
-        var detectedDays = detected
-            .Where(item => item.Signature == action.Signature && sources.Contains(item.SourceId))
-            .Select(item => item.Day)
-            .ToHashSet();
-        var cleanDays = sealedReachable
-            .Where(item => sources.Contains(item.SourceId) && !detectedDays.Contains(item.Day))
-            .Select(item => item.Day)
-            .Distinct();
-        return ActionConfirmation.Judge((int)(action.DoneAtMs!.Value / DayMs), detectedDays, cleanDays);
+        return basis.Signatures
+            .SelectMany(signature => sources.GetValueOrDefault(signature) ?? [])
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static RecapAction ActionOf(StoredAction action, string? confirmation)

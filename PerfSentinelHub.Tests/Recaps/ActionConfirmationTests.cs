@@ -29,4 +29,27 @@ public sealed class ActionConfirmationTests
     {
         Assert.Equal("awaiting", ActionConfirmation.Judge(Done, [Done], [Done]));
     }
+
+    private const long DayMs = 86_400_000;
+
+    [Fact]
+    public void A_linked_action_counts_from_the_done_day_plus_the_grace()
+    {
+        Assert.Equal(Done + 2, ActionConfirmation.ReferenceDay(Done * DayMs + 3_600_000, true, 2));
+    }
+
+    [Fact]
+    public void An_unlinked_action_counts_from_the_done_day()
+    {
+        Assert.Equal(Done, ActionConfirmation.ReferenceDay(Done * DayMs + 3_600_000, false, 2));
+    }
+
+    [Fact]
+    public void A_detection_within_the_grace_does_not_contradict()
+    {
+        var reference = ActionConfirmation.ReferenceDay(Done * DayMs, true, 2);
+
+        Assert.Equal("awaiting", ActionConfirmation.Judge(reference, [Done + 1], []));
+        Assert.Equal("contradicted", ActionConfirmation.Judge(reference, [Done + 3], []));
+    }
 }

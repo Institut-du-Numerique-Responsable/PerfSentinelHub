@@ -433,6 +433,73 @@ public sealed partial class HubDatabase
         return members;
     }
 
+    /// <summary>The members of each of these actions; an action with none has an empty entry.</summary>
+    public async Task<ILookup<string, string>> ReadActionMembersAsync(
+        IReadOnlyList<string> actionSignatures,
+        CancellationToken cancellationToken)
+    {
+        var pairs = new List<(string Action, string Member)>();
+        if (actionSignatures.Count > 0)
+        {
+            await using var connection = await OpenConnectionAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                                  SELECT action_signature, member_signature FROM action_members
+                                  WHERE action_signature IN (SELECT value FROM json_each($signatures));
+                                  """;
+            command.Parameters.AddWithValue("$signatures", JsonArray(actionSignatures));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+                pairs.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        return pairs.ToLookup(pair => pair.Action, pair => pair.Member, StringComparer.Ordinal);
+    }
+
+    /// <summary>Which of these actions have a link in state linked.</summary>
+    public async Task<IReadOnlySet<string>> ReadLinkedActionsAsync(
+        IReadOnlyList<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        var linked = new HashSet<string>(StringComparer.Ordinal);
+        if (signatures.Count == 0)
+            return linked;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT signature FROM jira_links
+                              WHERE state = 'linked' AND signature IN (SELECT value FROM json_each($signatures));
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            linked.Add(reader.GetString(0));
+        return linked;
+    }
+
+    /// <summary>Every source one of these signatures was ever detected or observed at.</summary>
+    public async Task<IReadOnlyList<string>> ReadSeenSourcesAsync(
+        IReadOnlyList<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT source_id FROM detection_counts
+                              WHERE signature IN (SELECT value FROM json_each($signatures)) AND detections > 0
+                              UNION
+                              SELECT source_id FROM finding_observations
+                              WHERE signature IN (SELECT value FROM json_each($signatures));
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        var sources = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            sources.Add(reader.GetString(0));
+        return sources;
+    }
+
     /// <summary>Every lineage link with one of these signatures at either end, as (predecessor, successor).</summary>
     public async Task<IReadOnlyList<(string Predecessor, string Successor)>> ReadLineageForAsync(
         IReadOnlyCollection<string> signatures,
