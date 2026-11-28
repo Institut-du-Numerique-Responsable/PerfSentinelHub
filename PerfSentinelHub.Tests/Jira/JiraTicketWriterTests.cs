@@ -267,11 +267,11 @@ public sealed class JiraTicketWriterTests
 
     [Theory]
     [InlineData("confirmed", "fr", "Perf Sentinel ne détecte plus ce finding depuis le 20 nov. 2026")]
-    [InlineData("contradicted", "fr", "encore détecté le 20 nov. 2026, 3 fois, après le passage à terminé")]
-    [InlineData("came_back", "fr", "de nouveau détecté le 20 nov. 2026 après confirmation")]
+    [InlineData("contradicted", "fr", "Encore détecté le 20 nov. 2026, 3 fois, après le passage à terminé")]
+    [InlineData("came_back", "fr", "De nouveau détecté le 20 nov. 2026 après confirmation")]
     [InlineData("confirmed", "en", "Perf Sentinel has not detected this finding since 2026-11-20")]
-    [InlineData("contradicted", "en", "still detected on 2026-11-20, 3 times, after it was marked done")]
-    [InlineData("came_back", "en", "detected again on 2026-11-20 after confirmation")]
+    [InlineData("contradicted", "en", "Still detected on 2026-11-20, 3 times, after it was marked done")]
+    [InlineData("came_back", "en", "Detected again on 2026-11-20 after confirmation")]
     public void A_verdict_comment_is_the_text_of_the_spec(string verdict, string language, string expected)
     {
         var comment = JiraTicketWriter.VerdictComment(verdict, Day("2026-11-20"), 3, null, language);
@@ -284,7 +284,7 @@ public sealed class JiraTicketWriterTests
     {
         var comment = JiraTicketWriter.VerdictComment("contradicted", Day("2026-11-20"), 1, null, "en");
 
-        Assert.Equal(["still detected on 2026-11-20, 1 time, after it was marked done"], Plain(comment));
+        Assert.Equal(["Still detected on 2026-11-20, 1 time, after it was marked done"], Plain(comment));
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed class JiraTicketWriterTests
 
         var comment = JiraTicketWriter.VerdictComment("came_back", Day("2026-11-20"), 0, hub, "fr");
 
-        Assert.Equal(["de nouveau détecté le 20 nov. 2026 après confirmation", "Ouvrir dans Perf Sentinel Hub"], Plain(comment));
+        Assert.Equal(["De nouveau détecté le 20 nov. 2026 après confirmation", "Ouvrir dans Perf Sentinel Hub"], Plain(comment));
         Assert.Equal(hub, Assert.Single(((JiraParagraph)comment.Blocks[1]).Spans).Link);
     }
 

@@ -304,9 +304,9 @@ public static class HubText
         ["jira.ticket.resume.other"] =
             "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} times since.",
         ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
-        ["jira.verdict.contradicted.one"] = "still detected on {day}, {count} time, after it was marked done",
-        ["jira.verdict.contradicted.other"] = "still detected on {day}, {count} times, after it was marked done",
-        ["jira.verdict.came_back"] = "detected again on {day} after confirmation"
+        ["jira.verdict.contradicted.one"] = "Still detected on {day}, {count} time, after it was marked done",
+        ["jira.verdict.contradicted.other"] = "Still detected on {day}, {count} times, after it was marked done",
+        ["jira.verdict.came_back"] = "Detected again on {day} after confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static readonly FrozenDictionary<string, string> French = new Dictionary<string, string>
@@ -614,9 +614,9 @@ public static class HubText
         ["jira.ticket.resume.other"] =
             "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
         ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
-        ["jira.verdict.contradicted.one"] = "encore détecté le {day}, {count} fois, après le passage à terminé",
-        ["jira.verdict.contradicted.other"] = "encore détecté le {day}, {count} fois, après le passage à terminé",
-        ["jira.verdict.came_back"] = "de nouveau détecté le {day} après confirmation"
+        ["jira.verdict.contradicted.one"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.contradicted.other"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>True when either table has the key.</summary>
