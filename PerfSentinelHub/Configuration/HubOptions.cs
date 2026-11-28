@@ -35,6 +35,9 @@ public sealed record HubOptions
     public RecapsOptions Recaps { get; set; } = new();
     public CardsOptions Cards { get; set; } = new();
 
+    // Null leaves the Jira link off: the section is neither read nor validated.
+    public JiraOptions? Jira { get; set; }
+
     // The one port /metrics answers on, and nothing else answers there. Unset, /metrics
     // answers on every port as it always has; access control needs one (A14).
     public int? MetricsPort { get; set; }

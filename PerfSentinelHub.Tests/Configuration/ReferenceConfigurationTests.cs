@@ -53,21 +53,33 @@ public sealed class ReferenceConfigurationTests
             var nested = Nested(property.PropertyType);
             if (nested is null) continue;
 
-            // A list of settings is represented by one fully populated entry:
-            // the reference shows what a source looks like, not how many.
-            if (value.ValueKind == JsonValueKind.Array)
+            // A list of settings is represented by one fully populated entry, a map of them
+            // by one entry under its key: the reference shows what a source looks like, not how many.
+            if (FirstEntry(property.PropertyType, value) is not { } entry)
             {
-                if (value.GetArrayLength() == 0)
-                {
-                    missing.Add($"{path} (needs one populated entry)");
-                    continue;
-                }
-
-                value = value[0];
+                missing.Add($"{path} (needs one populated entry)");
+                continue;
             }
 
-            Walk(nested, value, path, missing);
+            Walk(nested, entry, path, missing);
         }
+    }
+
+    private static JsonElement? FirstEntry(Type type, JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Array)
+            return value.GetArrayLength() == 0 ? null : value[0];
+        if (!IsMapOfSettings(type))
+            return value;
+        return value.ValueKind == JsonValueKind.Object
+            ? value.EnumerateObject().Select(entry => (JsonElement?)entry.Value).FirstOrDefault()
+            : null;
+    }
+
+    private static bool IsMapOfSettings(Type type)
+    {
+        return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>) &&
+               type.GetGenericArguments()[0] == typeof(string);
     }
 
     /// <summary>
@@ -89,7 +101,7 @@ public sealed class ReferenceConfigurationTests
         // model would otherwise be skipped in silence, in the one test whose job
         // is catching what the reference forgot.
         Assert.True(
-            arguments.Length == 1 && type.GetGenericArguments() is [_],
+            arguments.Length == 1 && (type.GetGenericArguments() is [_] || IsMapOfSettings(type)),
             $"Unmodelled container {type} holds settings; teach Walk how to descend into it.");
         return arguments[0];
     }
