@@ -67,30 +67,12 @@ public sealed partial class HubDatabase
             TouchRecapInputs();
             await using var connection = await OpenConnectionAsync(cancellationToken);
             await using var transaction = connection.BeginTransaction(false);
-            await using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = """
-                                 INSERT OR IGNORE INTO finding_actions(
-                                   signature, status, owner, owner_display, created_by, created_at_ms, updated_at_ms,
-                                   done_at_ms)
-                                 VALUES ($signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms);
-                                 """;
-            insert.Parameters.AddWithValue(SignatureParameter, signature);
-            insert.Parameters.AddWithValue("$status", status);
-            insert.Parameters.AddWithValue("$owner", (object?)owner ?? DBNull.Value);
-            insert.Parameters.AddWithValue("$owner_display", (object?)ownerDisplay ?? DBNull.Value);
-            insert.Parameters.AddWithValue("$by", by);
-            insert.Parameters.AddWithValue("$at_ms", nowMs);
-            insert.Parameters.AddWithValue(
-                "$done_at_ms",
-                status == ActionStatuses.Done ? nowMs : DBNull.Value);
-            if (await insert.ExecuteNonQueryAsync(cancellationToken) == 0)
+            if (!await InsertActionAsync(connection, transaction,
+                    new StoredAction(signature, status, owner, ownerDisplay, by, nowMs, nowMs,
+                        status == ActionStatuses.Done ? nowMs : null, []),
+                    freezeFrom, cancellationToken))
                 return ActionWriteOutcome.Exists;
 
-            if (status == ActionStatuses.Done)
-                await FreezeAsync(connection, transaction, signature, freezeFrom, cancellationToken);
-            await InsertActionEventAsync(connection, transaction, signature,
-                new StoredActionEvent(null, status, owner, ownerDisplay, by, nowMs), cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             TouchRecapInputs();
             return ActionWriteOutcome.Written;
@@ -99,6 +81,43 @@ public sealed partial class HubDatabase
         {
             _writeGate.Release();
         }
+    }
+
+    // The row and the first event of a new action, in the caller's transaction; false when the signature
+    // already has an action. The new action travels as a StoredAction with no events: its first is written here.
+    private static async Task<bool> InsertActionAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        StoredAction action,
+        IReadOnlyList<string>? freezeFrom,
+        CancellationToken cancellationToken)
+    {
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                                 INSERT OR IGNORE INTO finding_actions(
+                                   signature, status, owner, owner_display, created_by, created_at_ms, updated_at_ms,
+                                   done_at_ms)
+                                 VALUES ($signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms);
+                                 """;
+            insert.Parameters.AddWithValue(SignatureParameter, action.Signature);
+            insert.Parameters.AddWithValue("$status", action.Status);
+            insert.Parameters.AddWithValue("$owner", (object?)action.Owner ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$owner_display", (object?)action.OwnerDisplay ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$by", action.CreatedBy);
+            insert.Parameters.AddWithValue("$at_ms", action.CreatedAtMs);
+            insert.Parameters.AddWithValue("$done_at_ms", (object?)action.DoneAtMs ?? DBNull.Value);
+            if (await insert.ExecuteNonQueryAsync(cancellationToken) == 0)
+                return false;
+        }
+
+        if (action.Status == ActionStatuses.Done)
+            await FreezeAsync(connection, transaction, action.Signature, freezeFrom, cancellationToken);
+        await InsertActionEventAsync(connection, transaction, action.Signature,
+            new StoredActionEvent(null, action.Status, action.Owner, action.OwnerDisplay, action.CreatedBy,
+                action.CreatedAtMs), cancellationToken);
+        return true;
     }
 
     /// <summary>

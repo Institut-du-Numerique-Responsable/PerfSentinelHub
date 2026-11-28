@@ -666,4 +666,47 @@ internal static class Schema
           PRIMARY KEY(source_id, ledger_id, day)
         );
         """;
+
+    // Version 27, the Jira link of the actions. A route names the project a service's actions open their
+    // ticket in. A link is one action's ticket: pending from the reservation that precedes the Jira call
+    // until it answers, then linked, or broken once the ticket cannot be read; category is Jira's status
+    // category key (new, indeterminate, done). A member is a finding that shares an action with another by
+    // twin or lineage (reason), for one action at most. A comment row remembers a verdict already posted
+    // to a ticket. Like finding_actions, no foreign key and no purge: a link outlives its finding's retention.
+    internal const string V27 = """
+        CREATE TABLE IF NOT EXISTS jira_routes (
+          service TEXT PRIMARY KEY,
+          project_key TEXT NOT NULL,
+          set_by TEXT NOT NULL,
+          set_at_ms INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS jira_links (
+          signature TEXT PRIMARY KEY,
+          issue_key TEXT NOT NULL,
+          project_key TEXT NOT NULL,
+          state TEXT NOT NULL,
+          category TEXT,
+          assignee_display TEXT,
+          done_at_ms INTEGER,
+          read_at_ms INTEGER,
+          linked_by TEXT NOT NULL,
+          linked_at_ms INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS action_members (
+          action_signature TEXT NOT NULL,
+          member_signature TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          attached_by TEXT NOT NULL,
+          attached_at_ms INTEGER NOT NULL,
+          PRIMARY KEY(action_signature, member_signature)
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_action_members_member ON action_members(member_signature);
+        CREATE TABLE IF NOT EXISTS jira_comments (
+          signature TEXT NOT NULL,
+          issue_key TEXT NOT NULL,
+          verdict TEXT NOT NULL,
+          posted_at_ms INTEGER NOT NULL,
+          PRIMARY KEY(signature, issue_key, verdict)
+        );
+        """;
 }

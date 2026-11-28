@@ -1,0 +1,473 @@
+using Microsoft.Data.Sqlite;
+using PerfSentinelHub.Jira;
+
+namespace PerfSentinelHub.Storage;
+
+// The Jira link of the actions (version 27): the project a service's tickets go to, one ticket per action,
+// the findings an action covers besides its own, and the verdicts already posted to a ticket. Like an
+// action, none of it is tied to a finding or purged with it.
+public sealed partial class HubDatabase
+{
+    private const string JiraLinkSelect =
+        "SELECT signature, issue_key, project_key, state, category, assignee_display, done_at_ms, read_at_ms FROM jira_links\n";
+
+    private const string IssueKeyParameter = "$issue_key";
+    private const string ProjectKeyParameter = "$project_key";
+    private const string ByParameter = "$by";
+    private const string AtMsParameter = "$at_ms";
+
+    // A link has a key once Jira answered, so one with none is a reservation, still pending or marked broken.
+    private const string LinkReserved = "signature = $signature AND issue_key = ''";
+
+    private const string LinkInsert = """
+                                      INSERT OR REPLACE INTO jira_links(
+                                        signature, issue_key, project_key, state, linked_by, linked_at_ms)
+                                      VALUES ($signature, $issue_key, $project_key, 'linked', $by, $at_ms);
+                                      """;
+
+    /// <summary>The project each service's tickets are opened in, by service.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> ReadJiraRoutesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT service, project_key FROM jira_routes;";
+        var routes = new Dictionary<string, string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            routes[reader.GetString(0)] = reader.GetString(1);
+        return routes;
+    }
+
+    /// <summary>Sets or replaces the project of one service, or clears it when <paramref name="projectKey" /> is null.</summary>
+    public Task SetJiraRouteAsync(
+        string service,
+        string? projectKey,
+        string by,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        return WriteAsync(true, command =>
+        {
+            command.CommandText = projectKey is null
+                ? "DELETE FROM jira_routes WHERE service = $service;"
+                : """
+                  INSERT INTO jira_routes(service, project_key, set_by, set_at_ms)
+                  VALUES ($service, $project_key, $by, $at_ms)
+                  ON CONFLICT(service) DO UPDATE SET
+                    project_key = excluded.project_key, set_by = excluded.set_by, set_at_ms = excluded.set_at_ms;
+                  """;
+            command.Parameters.AddWithValue(ServiceParameter, service);
+            if (projectKey is not null)
+            {
+                command.Parameters.AddWithValue(ProjectKeyParameter, projectKey);
+                command.Parameters.AddWithValue(ByParameter, by);
+                command.Parameters.AddWithValue(AtMsParameter, nowMs);
+            }
+
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    public async Task<JiraLinkRow?> ReadJiraLinkAsync(string signature, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = JiraLinkSelect + "WHERE signature = $signature;";
+        command.Parameters.AddWithValue(SignatureParameter, signature);
+        return (await ReadJiraLinksAsync(command, cancellationToken)).FirstOrDefault();
+    }
+
+    /// <summary>
+    ///     The links the sync reads: those linked whose ticket is not done, and those done for less than
+    ///     <see cref="JiraSync.ReopenWindow" />, since a ticket reopened in Jira reopens its action.
+    /// </summary>
+    public async Task<IReadOnlyList<JiraLinkRow>> ReadJiraLinksToPollAsync(
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = JiraLinkSelect + """
+                                               WHERE state = 'linked' AND (category IS NOT 'done' OR done_at_ms > $since)
+                                               ORDER BY signature;
+                                               """;
+        command.Parameters.AddWithValue("$since", nowMs - (long)JiraSync.ReopenWindow.TotalMilliseconds);
+        return await ReadJiraLinksAsync(command, cancellationToken);
+    }
+
+    /// <summary>The reservations made before <paramref name="olderThanMs" /> that Jira never answered.</summary>
+    public async Task<IReadOnlyList<JiraLinkRow>> ReadStalePendingJiraLinksAsync(
+        long olderThanMs,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = JiraLinkSelect + """
+                                               WHERE state = 'pending' AND linked_at_ms < $older_than
+                                               ORDER BY signature;
+                                               """;
+        command.Parameters.AddWithValue("$older_than", olderThanMs);
+        return await ReadJiraLinksAsync(command, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<JiraLinkRow>> ReadJiraLinksAsync(
+        SqliteCommand command,
+        CancellationToken cancellationToken)
+    {
+        var links = new List<JiraLinkRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            links.Add(new JiraLinkRow(
+                reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                NullableString(reader, 4), NullableString(reader, 5),
+                reader.IsDBNull(6) ? null : reader.GetInt64(6), reader.IsDBNull(7) ? null : reader.GetInt64(7)));
+        return links;
+    }
+
+    /// <summary>
+    ///     Files the action as <see cref="CreateActionAsync" /> does and a pending link with it, in one
+    ///     transaction, before Jira is called: of two simultaneous requests only the first gets true.
+    /// </summary>
+    // The action's fields, the caller and the clock, each its own column or check.
+#pragma warning disable S107
+    public async Task<bool> TryReserveJiraActionAsync(
+        string signature,
+        string status,
+        string? owner,
+        string? ownerDisplay,
+        string identity,
+        long nowMs,
+        IReadOnlyList<string>? freezeFrom,
+        CancellationToken cancellationToken)
+#pragma warning restore S107
+    {
+        TouchRecapInputs();
+        var reserved = await WriteTransactionAsync(true, async (connection, transaction) =>
+        {
+            var action = new StoredAction(signature, status, owner, ownerDisplay, identity, nowMs, nowMs,
+                status == ActionStatuses.Done ? nowMs : null, []);
+            if (!await InsertActionAsync(connection, transaction, action, freezeFrom, cancellationToken))
+                return false;
+
+            await RunAsync(connection, transaction, """
+                                                    INSERT OR REPLACE INTO jira_links(
+                                                      signature, issue_key, project_key, state, linked_by, linked_at_ms)
+                                                    VALUES ($signature, '', '', 'pending', $by, $at_ms);
+                                                    """, cancellationToken,
+                (SignatureParameter, signature), (ByParameter, identity), (AtMsParameter, nowMs));
+            return true;
+        }, cancellationToken);
+        TouchRecapInputs();
+        return reserved;
+    }
+
+    /// <summary>Records the ticket Jira created for a reservation; the link is linked from now on.</summary>
+    public Task CompleteJiraLinkAsync(
+        string signature,
+        string issueKey,
+        string projectKey,
+        string identity,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        // Whatever the state: a stale sweep may have marked the reservation broken while Jira was answering.
+        return WriteAsync(true, command =>
+        {
+            command.CommandText = """
+                                  UPDATE jira_links
+                                  SET issue_key = $issue_key, project_key = $project_key, state = 'linked',
+                                      linked_by = $by, linked_at_ms = $at_ms
+                                  WHERE signature = $signature;
+                                  """;
+            BindLink(command, signature, issueKey, projectKey, identity, nowMs);
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Removes the action and the link a reservation made when Jira refused the ticket, with the first
+    ///     event: nothing of the attempt stays. A link that has its key is left alone.
+    /// </summary>
+    public async Task AbandonJiraReservationAsync(string signature, CancellationToken cancellationToken)
+    {
+        TouchRecapInputs();
+        await WriteTransactionAsync(true, async (connection, transaction) =>
+        {
+            const string deleteLink = "DELETE FROM jira_links WHERE " + LinkReserved + ";";
+            if (await RunAsync(connection, transaction, deleteLink, cancellationToken,
+                    (SignatureParameter, signature)) == 0)
+                return false;
+
+            await RunAsync(connection, transaction, """
+                                                    DELETE FROM finding_action_events WHERE signature = $signature;
+                                                    DELETE FROM finding_actions WHERE signature = $signature;
+                                                    """, cancellationToken, (SignatureParameter, signature));
+            return true;
+        }, cancellationToken);
+        TouchRecapInputs();
+    }
+
+    /// <summary>Links an action that exists to a ticket that exists, replacing a broken or earlier link.</summary>
+    public Task LinkExistingActionAsync(
+        string signature,
+        string issueKey,
+        string projectKey,
+        string identity,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        return WriteAsync(true, command =>
+        {
+            command.CommandText = LinkInsert;
+            BindLink(command, signature, issueKey, projectKey, identity, nowMs);
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    private static void BindLink(
+        SqliteCommand command,
+        string signature,
+        string issueKey,
+        string projectKey,
+        string identity,
+        long nowMs)
+    {
+        command.Parameters.AddWithValue(SignatureParameter, signature);
+        command.Parameters.AddWithValue(IssueKeyParameter, issueKey);
+        command.Parameters.AddWithValue(ProjectKeyParameter, projectKey);
+        command.Parameters.AddWithValue(ByParameter, identity);
+        command.Parameters.AddWithValue(AtMsParameter, nowMs);
+    }
+
+    /// <summary>
+    ///     Stores what one read of the ticket found, under the key Jira answered with, which is a new one
+    ///     when the ticket moved. When <paramref name="actionStatus" /> differs from the action's, the action
+    ///     takes it with an event by <c>jira:</c> and the key, entering done as <see cref="UpdateActionAsync" />
+    ///     does, at <paramref name="doneAtMs" /> when Jira dated it.
+    /// </summary>
+    // The ticket's reading, the status it maps to and the clock, each its own column or check.
+#pragma warning disable S107
+    public async Task ApplyJiraReadAsync(
+        string signature,
+        string issueKey,
+        string category,
+        string? assigneeDisplay,
+        string actionStatus,
+        long? doneAtMs,
+        long nowMs,
+        CancellationToken cancellationToken)
+#pragma warning restore S107
+    {
+        var changed = await WriteTransactionAsync(false, async (connection, transaction) =>
+        {
+            await RunAsync(connection, transaction, """
+                                                    UPDATE jira_links
+                                                    SET issue_key = $issue_key, category = $category,
+                                                        assignee_display = $assignee, done_at_ms = $done_at_ms,
+                                                        read_at_ms = $at_ms
+                                                    WHERE signature = $signature;
+                                                    """, cancellationToken,
+                (SignatureParameter, signature), (IssueKeyParameter, issueKey), ("$category", category),
+                ("$assignee", assigneeDisplay), ("$done_at_ms", doneAtMs), (AtMsParameter, nowMs));
+            return await ApplyJiraStatusAsync(connection, transaction, signature, issueKey, actionStatus,
+                doneAtMs ?? nowMs, nowMs, cancellationToken);
+        }, cancellationToken);
+        if (changed)
+            TouchRecapInputs();
+    }
+
+    // The action moves to the status the ticket maps to, false when it has none or is there already.
+    private async Task<bool> ApplyJiraStatusAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string signature,
+        string issueKey,
+        string status,
+        long doneAtMs,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        string currentStatus;
+        string? owner;
+        string? ownerDisplay;
+        await using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText =
+                "SELECT status, owner, owner_display FROM finding_actions WHERE signature = $signature;";
+            read.Parameters.AddWithValue(SignatureParameter, signature);
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+                return false;
+            currentStatus = reader.GetString(0);
+            owner = NullableString(reader, 1);
+            ownerDisplay = NullableString(reader, 2);
+        }
+
+        if (currentStatus == status)
+            return false;
+
+        TouchRecapInputs();
+        await RunAsync(connection, transaction, """
+                                                UPDATE finding_actions
+                                                SET status = $status, updated_at_ms = $at_ms, done_at_ms = $done_at_ms,
+                                                    frozen_finding_json = CASE WHEN $status = 'done' THEN frozen_finding_json END
+                                                WHERE signature = $signature;
+                                                """, cancellationToken,
+            (SignatureParameter, signature), ("$status", status), (AtMsParameter, nowMs),
+            ("$done_at_ms", status == ActionStatuses.Done ? doneAtMs : null));
+        if (status == ActionStatuses.Done)
+            await FreezeAsync(connection, transaction, signature, null, cancellationToken);
+        await InsertActionEventAsync(connection, transaction, signature,
+            new StoredActionEvent(currentStatus, status, owner, ownerDisplay, "jira:" + issueKey, nowMs),
+            cancellationToken);
+        return true;
+    }
+
+    /// <summary>Marks a link whose ticket cannot be read, or whose reservation never got one, broken.</summary>
+    public Task MarkJiraLinkBrokenAsync(string signature, long nowMs, CancellationToken cancellationToken)
+    {
+        return WriteAsync(false, command =>
+        {
+            command.CommandText = "UPDATE jira_links SET state = 'broken', read_at_ms = $at_ms WHERE signature = $signature;";
+            command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue(AtMsParameter, nowMs);
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>Records that a verdict was posted to a ticket; false when it already was.</summary>
+    public Task<bool> TryRecordJiraCommentAsync(
+        string signature,
+        string issueKey,
+        string verdict,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        return WriteAsync(false, async command =>
+        {
+            command.CommandText = """
+                                  INSERT OR IGNORE INTO jira_comments(signature, issue_key, verdict, posted_at_ms)
+                                  VALUES ($signature, $issue_key, $verdict, $at_ms);
+                                  """;
+            command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue(IssueKeyParameter, issueKey);
+            command.Parameters.AddWithValue("$verdict", verdict);
+            command.Parameters.AddWithValue(AtMsParameter, nowMs);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Makes a finding a member of an action. A finding belongs to one action at most, so it is a
+    ///     no-op for one that already does, this action included. The worker waits for the write lock,
+    ///     a request gives up and answers 503.
+    /// </summary>
+    public Task AttachActionMemberAsync(
+        string actionSignature,
+        string memberSignature,
+        string reason,
+        string by,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        return WriteAsync(by != JiraSync.Identity, command =>
+        {
+            command.CommandText = """
+                                  INSERT OR IGNORE INTO action_members(
+                                    action_signature, member_signature, reason, attached_by, attached_at_ms)
+                                  VALUES ($action, $member, $reason, $by, $at_ms);
+                                  """;
+            command.Parameters.AddWithValue("$action", actionSignature);
+            command.Parameters.AddWithValue("$member", memberSignature);
+            command.Parameters.AddWithValue("$reason", reason);
+            command.Parameters.AddWithValue(ByParameter, by);
+            command.Parameters.AddWithValue(AtMsParameter, nowMs);
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    ///     The action each signature falls under: its own when it has one, else the one it is a member of.
+    ///     A signature with neither is absent.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> ResolveActionSignaturesAsync(
+        IReadOnlyCollection<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        var resolved = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (signatures.Count == 0)
+            return resolved;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT s.value, COALESCE(
+                                (SELECT a.signature FROM finding_actions AS a WHERE a.signature = s.value),
+                                (SELECT m.action_signature FROM action_members AS m WHERE m.member_signature = s.value))
+                              FROM json_each($signatures) AS s;
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            if (!reader.IsDBNull(1))
+                resolved[reader.GetString(0)] = reader.GetString(1);
+        return resolved;
+    }
+
+    public async Task<IReadOnlyList<string>> ReadActionMembersAsync(
+        string actionSignature,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT member_signature FROM action_members WHERE action_signature = $action ORDER BY member_signature;";
+        command.Parameters.AddWithValue("$action", actionSignature);
+        var members = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            members.Add(reader.GetString(0));
+        return members;
+    }
+
+    /// <summary>Every lineage link with one of these signatures at either end, as (predecessor, successor).</summary>
+    public async Task<IReadOnlyList<(string Predecessor, string Successor)>> ReadLineageForAsync(
+        IReadOnlyCollection<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        var pairs = new List<(string Predecessor, string Successor)>();
+        if (signatures.Count == 0)
+            return pairs;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT predecessor_signature, successor_signature FROM finding_lineage
+                              WHERE successor_signature IN (SELECT value FROM json_each($signatures))
+                                 OR predecessor_signature IN (SELECT value FROM json_each($signatures))
+                              ORDER BY successor_signature, predecessor_signature;
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            pairs.Add((reader.GetString(0), reader.GetString(1)));
+        return pairs;
+    }
+
+    // One statement in the caller's transaction; a null value binds as NULL.
+    private static async Task<int> RunAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string sql,
+        CancellationToken cancellationToken,
+        params (string Name, object? Value)[] parameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+}

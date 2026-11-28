@@ -542,6 +542,21 @@ public sealed record StoredActionEvent(
     string By,
     long AtMs);
 
+/// <summary>
+///     One action's Jira ticket: <c>pending</c> from the reservation until Jira answers (empty key and
+///     project), then <c>linked</c>, or <c>broken</c> once the ticket cannot be read. Category is Jira's
+///     status category key.
+/// </summary>
+public sealed record JiraLinkRow(
+    string Signature,
+    string IssueKey,
+    string ProjectKey,
+    string State,
+    string? Category,
+    string? AssigneeDisplay,
+    long? DoneAtMs,
+    long? ReadAtMs);
+
 public enum ActionWriteOutcome
 {
     Written,

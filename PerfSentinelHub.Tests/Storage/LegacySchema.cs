@@ -41,4 +41,13 @@ internal static class LegacySchema
                                              ALTER TABLE detection_ledgers DROP COLUMN split;
                                              DELETE FROM schema_migrations WHERE version IN (25, 26);
                                              """;
+
+    // A version 26 database: no Jira tables yet, no version 27 row.
+    internal const string WithoutJira = """
+                                        DROP TABLE jira_routes;
+                                        DROP TABLE jira_links;
+                                        DROP TABLE action_members;
+                                        DROP TABLE jira_comments;
+                                        DELETE FROM schema_migrations WHERE version = 27;
+                                        """;
 }
