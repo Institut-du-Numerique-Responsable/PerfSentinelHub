@@ -286,7 +286,27 @@ public static class HubText
             "Eight letters, as perf-sentinel login prints them. Case and the dash do not matter.",
         ["device.continue"] = "Continue",
         ["device.approve"] = "Approve",
-        ["device.deny"] = "Deny"
+        ["device.deny"] = "Deny",
+        ["jira.ticket.sep"] = ": ",
+        ["jira.ticket.service"] = "Service:",
+        ["jira.ticket.endpoint"] = "Endpoint:",
+        ["jira.ticket.template"] = "Template or target:",
+        ["jira.ticket.volume"] = "{label} over the period:",
+        ["jira.ticket.co2"] = "Carbon:",
+        ["jira.ticket.suggestion"] = "Suggestion:",
+        ["jira.ticket.fix"] = "Suggested fix:",
+        ["jira.ticket.location"] = "Code location:",
+        ["jira.ticket.signature"] = "Signature:",
+        ["jira.ticket.hub_link"] = "Open in Perf Sentinel Hub",
+        ["jira.ticket.taken_by"] = "Taken from Perf Sentinel Hub by {by}",
+        ["jira.ticket.resume.one"] =
+            "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} time since.",
+        ["jira.ticket.resume.other"] =
+            "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} times since.",
+        ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
+        ["jira.verdict.contradicted.one"] = "still detected on {day}, {count} time, after it was marked done",
+        ["jira.verdict.contradicted.other"] = "still detected on {day}, {count} times, after it was marked done",
+        ["jira.verdict.came_back"] = "detected again on {day} after confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static readonly FrozenDictionary<string, string> French = new Dictionary<string, string>
@@ -576,7 +596,27 @@ public static class HubText
             "Huit lettres, telles que perf-sentinel login les affiche. La casse et le tiret n'ont pas d'importance.",
         ["device.continue"] = "Continuer",
         ["device.approve"] = "Autoriser",
-        ["device.deny"] = "Refuser"
+        ["device.deny"] = "Refuser",
+        ["jira.ticket.sep"] = " : ",
+        ["jira.ticket.service"] = "Service :",
+        ["jira.ticket.endpoint"] = "Endpoint :",
+        ["jira.ticket.template"] = "Gabarit ou cible :",
+        ["jira.ticket.volume"] = "{label} sur la période :",
+        ["jira.ticket.co2"] = "Carbone :",
+        ["jira.ticket.suggestion"] = "Suggestion :",
+        ["jira.ticket.fix"] = "Correctif proposé :",
+        ["jira.ticket.location"] = "Emplacement dans le code :",
+        ["jira.ticket.signature"] = "Signature :",
+        ["jira.ticket.hub_link"] = "Ouvrir dans Perf Sentinel Hub",
+        ["jira.ticket.taken_by"] = "Pris depuis Perf Sentinel Hub par {by}",
+        ["jira.ticket.resume.one"] =
+            "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume.other"] =
+            "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
+        ["jira.verdict.contradicted.one"] = "encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.contradicted.other"] = "encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.came_back"] = "de nouveau détecté le {day} après confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>True when either table has the key.</summary>
