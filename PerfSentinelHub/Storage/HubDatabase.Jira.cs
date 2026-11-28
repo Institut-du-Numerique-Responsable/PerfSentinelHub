@@ -171,7 +171,8 @@ public sealed partial class HubDatabase
         CancellationToken cancellationToken)
     {
         // Whatever the state: a stale sweep may have marked the reservation broken while Jira was answering.
-        return WriteAsync(true, command =>
+        // Jira has created the ticket by now, so the write waits its turn: giving up would lose the key.
+        return WriteAsync(false, command =>
         {
             command.CommandText = """
                                   UPDATE jira_links
@@ -186,12 +187,13 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     Removes the action and the link a reservation made when Jira refused the ticket, with the first
-    ///     event: nothing of the attempt stays. A link that has its key is left alone.
+    ///     event: nothing of the attempt stays. A link that has its key is left alone. Jira has answered
+    ///     by now, so the write waits its turn: giving up would leave the reservation blocking a retry.
     /// </summary>
     public async Task AbandonJiraReservationAsync(string signature, CancellationToken cancellationToken)
     {
         TouchRecapInputs();
-        await WriteTransactionAsync(true, async (connection, transaction) =>
+        await WriteTransactionAsync(false, async (connection, transaction) =>
         {
             const string deleteLink = "DELETE FROM jira_links WHERE " + LinkReserved + ";";
             if (await RunAsync(connection, transaction, deleteLink, cancellationToken,

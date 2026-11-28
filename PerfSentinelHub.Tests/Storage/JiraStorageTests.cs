@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using PerfSentinelHub.Configuration;
@@ -115,6 +116,37 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Single(await Database.ReadActionsAsync(["completed"], Token));
         Assert.Equal(new JiraLinkRow("completed", "PAY-1", "PAY", "linked", null, null, null, null),
             await Database.ReadJiraLinkAsync("completed", Token));
+    }
+
+    [Fact]
+    public async Task The_writes_after_a_Jira_call_wait_for_a_held_write_lock_instead_of_giving_up()
+    {
+        await Reserve("held-complete");
+        await Reserve("held-abandon");
+        // No public seam holds the write lock, and a request's write gives up after WriteGateWait (5 s).
+        var writeGate = (SemaphoreSlim)typeof(HubDatabase)
+            .GetField("_writeGate", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(Database)!;
+        await writeGate.WaitAsync(Token);
+        Task complete;
+        Task abandon;
+        try
+        {
+            complete = Database.CompleteJiraLinkAsync("held-complete", "PAY-7", "PAY", "alice", 200, Token);
+            abandon = Database.AbandonJiraReservationAsync("held-abandon", Token);
+            await Task.Delay(TimeSpan.FromSeconds(5.5), Token);
+            Assert.False(complete.IsCompleted);
+            Assert.False(abandon.IsCompleted);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
+
+        await Task.WhenAll(complete, abandon);
+        Assert.Equal("PAY-7", (await Database.ReadJiraLinkAsync("held-complete", Token))!.IssueKey);
+        Assert.Null(await Database.ReadJiraLinkAsync("held-abandon", Token));
+        Assert.Empty(await Database.ReadActionsAsync(["held-abandon"], Token));
     }
 
     [Fact]
