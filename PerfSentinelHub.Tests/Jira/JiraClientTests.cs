@@ -480,6 +480,38 @@ public sealed class JiraClientTests
         Assert.Equal(JiraFailure.Unreachable, result.Failure);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.OK, JiraFailure.Unreachable)]
+    [InlineData(HttpStatusCode.Unauthorized, JiraFailure.Unauthorized)]
+    public async Task A_reply_with_an_unknown_charset_is_a_failure_not_an_exception(
+        HttpStatusCode status, JiraFailure expected)
+    {
+        var fake = new FakeJiraHandler().Answer((_, _) => Task.FromResult(new HttpResponseMessage(status)
+        {
+            Content = new ByteArrayContent("<html>Log in</html>"u8.ToArray())
+            {
+                Headers = { { "Content-Type", "text/html; charset=bogus" } }
+            }
+        }));
+
+        var result = await Client(fake, Cloud()).ReadIssueAsync("OPS-1", Ct);
+
+        Assert.Equal(expected, result.Failure);
+    }
+
+    [Fact]
+    public async Task A_reply_that_is_not_utf8_is_a_failure_not_an_exception()
+    {
+        var fake = new FakeJiraHandler().Answer((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent([0x7B, 0xFF, 0xFE, 0x7D])
+        }));
+
+        var result = await Client(fake, Cloud()).ReadIssueAsync("OPS-1", Ct);
+
+        Assert.Equal(JiraFailure.Unreachable, result.Failure);
+    }
+
     [Fact]
     public async Task The_client_is_registered_only_with_the_jira_section()
     {

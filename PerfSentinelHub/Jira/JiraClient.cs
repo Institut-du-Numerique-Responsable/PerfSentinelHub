@@ -285,7 +285,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
             using var response = await clients.CreateClient(ClientName)
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             await response.Content.LoadIntoBufferAsync(BodyLimit, limit.Token);
-            var answer = Parse(await response.Content.ReadAsStringAsync(limit.Token));
+            var answer = Parse(await response.Content.ReadAsByteArrayAsync(limit.Token));
             return response.IsSuccessStatusCode ? read(answer) : Failure<T>(response.StatusCode, answer);
         }
         catch (Exception exception) when (exception is HttpRequestException ||
@@ -309,11 +309,13 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_jira.User}:{_jira.Token}"));
     }
 
-    private static JsonNode? Parse(string text)
+    // The bytes, not a string: JSON is UTF-8 (RFC 8259), and ReadAsStringAsync throws on a charset it does not
+    // know, such as the charset=bogus of a proxy's or a login page's reply. Invalid UTF-8 is a JsonException.
+    private static JsonNode? Parse(byte[] utf8)
     {
         try
         {
-            return string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
+            return utf8.Length == 0 ? null : JsonNode.Parse(utf8);
         }
         catch (JsonException)
         {
