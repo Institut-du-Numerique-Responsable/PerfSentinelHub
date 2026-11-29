@@ -4,9 +4,12 @@ Environment variables use the .NET `Hub__...` form. Helm exposes the same settin
 `hub` and `sources`.
 
 [`examples/appsettings.reference.json`](../examples/appsettings.reference.json) sets every
-setting to the value the Hub already uses, annotated. Copying it whole changes nothing, it
-is the inventory rather than a starting point. A test keeps it exhaustive, which matters
-here because .NET ignores an unrecognised configuration key in silence: a mistyped name
+setting to the value the Hub already uses, annotated, except the entries of `Sources`, the
+lists under `Access` and the `Jira` block, which are examples. Copying the rest whole changes
+nothing, it is the inventory rather than a starting point. The `Jira` block is the exception to
+be careful with: it turns the link on, and with its `Token` null the Hub refuses to start. Take
+the keys you need from it, see [Jira link](#jira-link). A test keeps the file exhaustive, which
+matters here because .NET ignores an unrecognised configuration key in silence: a mistyped name
 produces no error and reads like a bug in the Hub rather than a typo in your file.
 
 ## Settings
@@ -46,6 +49,7 @@ produces no error and reads like a bug in the Hub rather than a typo in your fil
 | `Hub:AckRelay:TrustIdentityHeader`  | `false`                                                                     | Lets the ack relay take its caller from `Analysis:IdentityHeader`, see below                    |
 | `Hub:Access:*`                      | off                                                                         | Access control, see below and [ACCESS-CONTROL.md](ACCESS-CONTROL.md)                            |
 | `Hub:Disclosures:*`                 | off                                                                         | Periodic disclosures a scheduled job publishes, see [below](#disclosures)                       |
+| `Hub:Jira:*`                        | off                                                                         | The Jira ticket of the recap actions, see [below](#jira-link)                                   |
 | `Hub:Sources`                       | none                                                                        | At least one source                                                                             |
 
 ## Per-source settings
@@ -387,6 +391,97 @@ Under Helm the block is `hub.cards`, with `organisation`, `domain` and `maxConcu
 section only once `organisation` is set, and its schema refuses a `domain` that is not a lower-case
 DNS name.
 
+## Jira link
+
+The actions of the recap can follow a Jira ticket, on Jira Cloud or on Jira Data Center 8.14 or
+later. The link is off by default: with no `Hub:Jira` section the Hub holds no Jira client, never
+calls Jira, and every route and screen answers as it did before. With it, "Take" and "Assign" open
+a ticket in the project of the finding's service, a linked action follows the ticket's status, and
+the Hub comments the engine's verdict on the ticket. A ticket is only ever created by someone's
+click, never by a recap, a detection or a verdict, and the Hub never moves, closes or reopens one.
+Each rule below is checked at startup and its message names the key.
+
+| Setting                   | Default         | Validation                                                                                                                                                                                                   |
+|---------------------------|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Hub:Jira:Flavor`         | none            | Required. `Cloud` or `DataCenter`, never detected                                                                                                                                                            |
+| `Hub:Jira:BaseUrl`        | none            | Required, in every mode. An absolute HTTP(S) URL without credentials, query or fragment. The site, such as `https://example.atlassian.net`, or on Data Center the install root with its context path. Builds the ticket links, `{BaseUrl}/browse/{key}` |
+| `Hub:Jira:CloudId`        | none            | Cloud only, refused on Data Center. 1 to 64 letters, digits or `-`. Sends every call through `https://api.atlassian.com/ex/jira/{CloudId}/` in place of `BaseUrl`                                              |
+| `Hub:Jira:User`           | none            | Required on Cloud, refused on Data Center. The account e-mail. Without `CloudId` the token is sent with it as Basic credentials                                                                              |
+| `Hub:Jira:Token`          | none            | Required, through a Secret (`Hub__Jira__Token`). Trimmed on binding. Sent as a Bearer on Data Center and, with a `CloudId`, on Cloud                                                                          |
+| `Hub:Jira:DefaultProject` | none            | A Jira project key, `^[A-Z][A-Z0-9_]{0,19}$`. The project of a service that has no route                                                                                                                     |
+| `Hub:Jira:IssueType`      | `Task`          | The type of every ticket                                                                                                                                                                                     |
+| `Hub:Jira:Labels`         | `perf-sentinel` | The labels of every ticket. Empty keeps the default, and a list replaces it                                                                                                                                  |
+| `Hub:Jira:ExtraFields`    | none            | A JSON object copied as it is into the `fields` of every ticket, such as `{"customfield_10100": "value"}`. Never `project`, `issuetype`, `summary`, `description`, `labels` or `assignee`, which the Hub fills. Blank reads as absent |
+| `Hub:Jira:Projects`       | none            | By project key, `{ IssueType, Labels, ExtraFields }`. A field a project sets replaces the default above for that project, the others keep it                                                                 |
+| `Hub:Jira:PollInterval`   | `00:05:00`      | 1 minute to 1 hour                                                                                                                                                                                           |
+| `Hub:Jira:GraceDays`      | `2`             | 0 to 14. The days after a ticket goes done before the engine's verdict starts to count                                                                                                                      |
+| `Hub:Jira:Language`       | `en`            | `en` or `fr`. The language of the tickets and of the comments, since the Hub has no global language                                                                                                          |
+
+**Off means absent.** Any `Hub:Jira` key, an empty one included, turns the link on and holds it to
+the rules above: an empty `Flavor` stops the Hub at startup instead of leaving Jira off. To turn the
+link off, remove the keys.
+
+**Where the calls go.** `BaseUrl` is required even with a `CloudId`: the calls then go through the
+gateway, but the link a person clicks is still `{BaseUrl}/browse/{key}`. These are the only
+destinations, the Hub follows no redirect, and each call is held to `Hub:HttpTimeout`. A Data
+Center behind a private CA is trusted the way a source is, see
+[An https source with a private CA](#an-https-source-with-a-private-ca).
+
+**The account.** On Cloud, a service account is the least privilege choice. It only holds scoped
+API tokens, and those do not work on the site's own address: set `CloudId` to your site's cloud
+ID. The classic API token of a person works through `BaseUrl` without a `CloudId`, but it carries
+all that person's rights. A Cloud API token expires after one year at most, see
+[OPERATIONS.md](OPERATIONS.md#jira-link). On Data Center the Hub takes a personal access token,
+sent as a Bearer, and no password. Whichever account it is, it needs to browse, create issues,
+comment, assign and link on every project a ticket can open in: the default, the routed ones and
+those of `Projects`.
+
+**The project of a ticket.** It is, in order, the one the person types in the dialog, the one
+routed to the finding's service, then `DefaultProject`. With none of the three the Hub answers a
+`400` and creates nothing. A service is routed to a project from the recap screen, beside the
+service's name, by whoever holds `labels.write`, or with `PUT /api/jira/routes`, see
+[API.md](API.md#the-jira-link).
+
+**A project that requires custom fields.** A project that refuses a ticket without its own
+required fields answers a `422`, `jira_rejected`, with Jira's explanation. Give those fields in
+`ExtraFields`, for the project in `Projects` when they differ from one project to the next, or
+open the ticket by hand and attach it with "Link to Jira". The Hub does not know a field's type:
+it sends the value as you wrote it and Jira's refusal is what you read.
+
+```
+Hub__Jira__Flavor=Cloud
+Hub__Jira__BaseUrl=https://example.atlassian.net
+Hub__Jira__User=robot@example.com
+Hub__Jira__DefaultProject=OPS
+Hub__Jira__Projects__SHOP__IssueType=Bug
+Hub__Jira__Projects__SHOP__ExtraFields={"customfield_10100":"team-a"}
+```
+
+The token is the one value that never goes in a file: `Hub__Jira__Token` comes from a Secret. The
+Hub does not log its configuration, and Jira's own explanation of a refusal is cleaned of the
+token, any header and any URL before it reaches a log, an API answer or a screen.
+
+**The reference file.** The `Jira` block of
+[`examples/appsettings.reference.json`](../examples/appsettings.reference.json) is an example,
+listed among the keys that do not carry the default at the top of that file. Copied whole, it
+stops the Hub at startup, since its `Token` is null. Take the keys you need and supply the token
+through the environment.
+
+Under Helm the block is `hub.jira`, off while `enabled` is `false`, and then the chart renders no
+`Hub__Jira__` variable at all. With `enabled` set it takes `flavor`, `baseUrl`, `user` (Cloud),
+`cloudId`, `defaultProject`, `issueType`, `labels`, `extraFields`, `projects`, `pollInterval`,
+`graceDays` and `language`. `extraFields`, on its own and in a project, is a map the chart writes as
+the JSON object, and `projects` is a map from a project key to `{ issueType, labels, extraFields }`.
+Each value reaches the pod as a `Hub__Jira__...` environment variable, and a key left empty or
+unset is not passed, so the Hub keeps its own default. The token is never in the values: `tokenSecretName`
+and `tokenSecretKey` name the Secret holding it, which reaches the pod as `Hub__Jira__Token`, as
+the SMTP password does. The schema refuses `enabled` without a `flavor`, a `baseUrl` and the two
+token keys, a Cloud `flavor` without a `user`, a `user` or a `cloudId` on Data Center, a project key
+with a double or a trailing underscore, which an environment variable name cannot carry, a
+`language` other than `en` or `fr`, and `graceDays` outside 0 to 14. The Hub's own startup check
+reads the rest. The pod does not roll when only the Secret changes: after renewing the token,
+restart it, see [OPERATIONS.md](OPERATIONS.md#jira-link).
+
 ## What a source is, and what is measured
 
 The list is configuration, never discovery. Nothing is auto-detected, the launcher cannot
@@ -459,6 +554,10 @@ request fails.
 Recap reports add two more destinations, both declared by you and both off until you declare
 them: each `Hub:Recaps:Webhooks[].Url` receives the signed report event, and `Hub:Recaps:Smtp:Host`
 receives each e-mail. The Hub reaches no other mail server.
+
+The Jira link adds one destination, declared by you and off until you do: `Hub:Jira:BaseUrl`, or,
+on Cloud with a `Hub:Jira:CloudId`, `https://api.atlassian.com/ex/jira/{CloudId}/`. The Hub reaches
+no other address for it, and follows no redirect.
 
 Share cards reach the network only when someone presses "Verify attachment" (`POST /api/cards/attachment`):
 the engine asks `https://cloudflare-dns.com/dns-query` for the TXT record under `_perf-sentinel.<domain>`, then

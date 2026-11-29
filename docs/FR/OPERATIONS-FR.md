@@ -497,6 +497,84 @@ abonnement est déclaré.
 | `2507`    | Information | Une tâche de récap a fini, avec sa période, sa durée totale et celle de chaque étape                      |
 | `2508`    | Warning     | Une tâche de récap a échoué. L'écran qui la suit le dit                                                   |
 
+## Lien Jira
+
+Avec `Hub:Jira` posé, voir [CONFIGURATION-FR.md](CONFIGURATION-FR.md#lien-jira) pour les clés et
+[API-FR.md](API-FR.md#le-lien-jira) pour les routes, le Hub lit Jira une fois au démarrage puis
+toutes les `Hub:Jira:PollInterval`, cinq minutes par défaut. Jira ne lui envoie rien, le Hub ne
+prend aucun webhook, donc ce qu'il sait d'un ticket est ce qu'il a lu en dernier. Un Hub sans
+`Hub:Jira` ne fait rien de tout cela.
+
+**Un passage.** Il fait, dans cet ordre :
+
+1. Il rend de nouveau manuelles les actions dont Jira n'a jamais répondu pour le ticket, une fois
+   leur réservation vieille de plus de 10 minutes. L'action garde son statut.
+2. Il rattache à chaque action liée les jumeaux et les successeurs de filiation apparus depuis, pour
+   qu'un finding dont le diagnostic a basculé reste sous le même ticket.
+3. Il lit les tickets des actions qui en suivent un et ne sont pas terminées, plus ceux terminés
+   depuis moins de 30 jours, ce qui permet à un ticket rouvert dans Jira de rouvrir son action. Il
+   cherche 50 clés à la fois. Une clé que la recherche ne renvoie pas est lue seule : cela suit un
+   ticket déplacé vers un autre projet, qui a une nouvelle clé, et repère un ticket que Jira ne
+   montre plus, dont le lien devient `broken` et dont l'action garde son dernier statut et redevient
+   manuelle.
+4. Il donne à chaque action le statut de son ticket (`new` se lit à faire, `indeterminate` en cours,
+   `done` terminé), ajoute un événement par `jira:<key>` à chaque changement, et date une action
+   terminée de la date de changement que Jira donne quand elle en donne une, voir
+   [LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-le-lien-jira).
+5. Il poste le verdict du moteur en commentaire sur chaque action terminée.
+
+**Ce que le Hub écrit dans Jira.** Un ticket quand quelqu'un clique, un lien `Relates` quand
+quelqu'un reprend une correction, et les commentaires de verdict. Il ne déplace, ne modifie, ne
+ferme ni ne rouvre jamais un ticket.
+
+**Les commentaires de verdict.** Un commentaire par changement de verdict sur un ticket dont l'action
+est terminée : confirmée, contredite, revenue. Le texte est dans `Hub:Jira:Language` et porte un
+lien vers le Hub quand `Hub:Recaps:PublicUrl`, ou sinon `Hub:Disclosures:PublicUrl`, est posé. Le Hub
+enregistre ce qu'il a posté, donc un redémarrage ne reposte rien. Un commentaire que Jira n'a pas
+pris est oublié et retenté au passage suivant, ce qui rend la publication au moins une fois : un
+délai dépassé sur le post peut laisser Jira avec le commentaire pendant que le Hub réessaie, et le
+ticket le porte alors deux fois. Un ticket terminé depuis plus de 30 jours n'est plus lu, et ne
+reçoit plus de commentaire.
+
+**Le jeton expire.** Un jeton d'API Cloud expire au bout d'un an au plus, et un jeton d'accès
+personnel Data Center a l'expiration avec laquelle il a été créé. C'est la fin ordinaire de la
+première année, pas une panne : notez la date dans un calendrier. Dès le premier passage où Jira
+refuse avec un `401` :
+
+- `GET /api/status` dit `jira.last_error: "jira_unauthorized"`, et `jira.last_success_at_ms` quand
+  Jira a répondu en dernier.
+- L'écran du récap montre un bandeau : "Le Hub ne parvient plus à lire Jira (jeton refusé,
+  peut-être expiré) depuis" la date de la dernière réponse.
+- Le journal porte un avertissement, l'événement `2701`, pour le changement, pas un par passage.
+- "Prendre", "Affecter" et "Reprendre" répondent `502 jira_unauthorized`.
+- Aucune action ne change de statut. Chacune garde le dernier qu'elle a lu.
+
+Pour le renouveler, créez le nouveau jeton chez Atlassian (les jetons d'API du compte, ou le jeton
+d'accès personnel du compte Data Center), mettez-le dans le Secret sous la même clé, puis redémarrez
+le Hub avec `kubectl rollout restart deployment/perf-sentinel-hub` : le pod lit le jeton au
+démarrage et ne redémarre pas quand seul un Secret change. Le passage suivant efface le bandeau et
+`last_error`, et journalise l'événement `2702`. Un `jira_forbidden` est le compte qui perd une
+permission sur un projet. Un `jira_unreachable` est le réseau, un proxy ou une CA privée que le Hub
+n'approuve pas : posez `SSL_CERT_FILE` comme pour une source, voir
+[Une source https avec une CA privée](CONFIGURATION-FR.md#une-source-https-avec-une-ca-privée).
+
+**Un ticket dont l'appel a dépassé le délai.** Quand Jira n'a pas répondu à un "Prendre" ou à un
+"Affecter", le ticket peut exister. L'action reste réservée au moins 10 minutes. Le premier passage
+après cela la rend de nouveau manuelle, avec son statut et son responsable et sans lien. "Lier à
+Jira" rattache alors le ticket si Jira l'a créé, et "Prendre" en crée un s'il ne l'a pas fait.
+
+**Les données.** Les liens, les routes, les membres d'une action et les commentaires déjà postés
+sont dans le fichier SQLite du Hub : une sauvegarde et une restauration les emportent. Comme les
+actions, ils ne sont pas purgés avec les findings qu'ils nomment.
+
+**Événements de journal.**
+
+| Événement | Niveau      | Dit                                                                                                         |
+|-----------|-------------|-------------------------------------------------------------------------------------------------------------|
+| `2701`    | Warning     | Jira a refusé la synchronisation ou n'a pas répondu, avec le code de problème. Une fois par changement d'échec, pas par passage |
+| `2702`    | Information | Jira répond de nouveau à la synchronisation                                                                 |
+| `2703`    | Error       | Un passage de synchronisation a échoué en entier. Le suivant réessaie                                       |
+
 ## Clés des cartes à partager
 
 Une carte à partager est signée avec une clé que le moteur fabrique la première fois que

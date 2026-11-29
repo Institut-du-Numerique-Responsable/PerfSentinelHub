@@ -255,6 +255,80 @@ qui offre STARTTLS et, quand des identifiants sont posés, `AUTH LOGIN`. Le Hub 
 implicite et ne fait pas d'OAuth : un compte restreint à OAuth demande le relais de l'organisation
 devant lui.
 
+## Ce qu'affirme le lien Jira
+
+Avec `Hub:Jira` posé, Jira porte le statut d'une action et le Hub porte ce que Jira ne sait pas
+dire, à savoir si le moteur confirme la correction. Il en affirme moins que cette phrase ne le
+laisse penser. Data Center avant 8.14 n'a pas de jeton d'accès personnel, et n'est pas pris en
+charge.
+
+**Jira est lu, pas entendu.** Le Hub ne prend aucun webhook. Il lit les tickets toutes les
+`Hub:Jira:PollInterval`, cinq minutes par défaut : un statut changé dans Jira atteint donc le récap
+avec jusqu'à un intervalle de retard. Tant que Jira ou le jeton est en échec, les actions gardent le
+dernier statut lu, et `/api/status` dit pourquoi, voir [OPERATIONS-FR.md](OPERATIONS-FR.md#lien-jira).
+
+**Le Hub ne déplace jamais un ticket.** Il en crée un quand quelqu'un clique, le commente, et relie
+un nouveau ticket à un ancien. Il ne déplace, ne ferme, ne rouvre, ne modifie ni ne supprime un
+ticket, et ne réécrit jamais le texte d'un ticket après l'avoir créé : le ticket dit ce qu'était le
+finding quand il a été ouvert. Savoir si un ticket est terminé est la parole de Jira, et le verdict
+du moteur est un commentaire à côté, pas un statut. Le Hub ne crée aucun ticket sans le clic d'une
+personne : un finding que personne ne prend n'en a pas.
+
+**Un ticket terminé depuis plus de 30 jours n'est plus lu.** Le Hub lit un ticket jusqu'à ce qu'il
+soit terminé depuis 30 jours, pour qu'un ticket rouvert dans Jira rouvre son action. Au-delà, il
+s'arrête : une réouverture n'est plus vue, et plus aucun commentaire n'est posté sur le ticket. Un
+défaut qui revient après cela se traite avec "Reprendre", qui ne demande que le verdict du moteur,
+contredit ou revenu, et ouvre un nouveau ticket relié à l'ancien. Le Hub ne le fait jamais de
+lui-même.
+
+**La date à laquelle un ticket est passé à terminé.** Le Hub demande `statuscategorychangedate` à
+Jira et l'utilise quand Jira le renvoie. La référence REST d'Atlassian pour Data Center, 9.12, ne
+documente pas ce champ : sans lui, le Hub se rabat sur le `resolutiondate` du ticket, puis sur
+l'heure de la première lecture qui l'a vu terminé, qui peut avoir un `PollInterval` de retard, ou
+plus tant que le Hub était arrêté. Un verdict compte en jours, donc une erreur de quelques minutes le
+déplace rarement, mais une erreur de part et d'autre de minuit UTC le déplace.
+
+**Le verdict et sa grâce.** Une correction est souvent terminée dans Jira avant d'atteindre la
+production : le jour du passage à terminé et les `GraceDays` qui suivent, deux par défaut, ne
+comptent donc pas, et une détection pendant ces jours ne contredit pas. Une correction qui met plus
+longtemps à être déployée que la grâce se lit tout de même contredite, et le commentaire le dit. Le
+verdict que reçoit le ticket d'une action est jugé sur chaque source où ses findings ont été vus et
+sur aucun filtre d'un récap, puisque l'action et son ticket sont globaux : le récap d'une vue
+filtrée peut donc se lire autrement.
+
+**Un commentaire arrive au moins une fois.** Le Hub poste un verdict une fois par changement, et s'en
+souvient. Un commentaire auquel Jira n'a pas répondu est reposté au passage suivant, et quand le
+délai est tombé après que Jira l'avait pris, le ticket porte deux fois le même commentaire.
+
+**Un champ personnalisé obligatoire arrête un ticket.** Un projet qui exige ses propres champs refuse
+un ticket créé sans eux, avec un `422` et l'explication de Jira. Donnez-les dans `ExtraFields`, dans
+`Projects` quand ils diffèrent d'un projet à l'autre, ou ouvrez le ticket à la main et rattachez-le
+avec "Lier à Jira". Le Hub ne connaît pas le type d'un champ et envoie la valeur telle qu'écrite.
+
+**Un délai dépassé peut cacher un ticket.** Quand Jira ne répond pas à temps à un "Prendre" ou à un
+"Affecter", le ticket peut exister. L'action reste réservée au moins 10 minutes, puis redevient
+manuelle, et "Lier à Jira" rattache le ticket si Jira l'a créé. Un "Reprendre" qui dépasse le délai ne
+réserve rien : regardez dans Jira avant de réessayer, sinon un second ticket s'ouvre.
+
+**Aucune correspondance de personnes.** Le Hub ne tient aucune correspondance entre ses identités et
+les comptes de Jira. "Prendre" ne présélectionne l'appelant que quand une recherche dans Jira par
+l'e-mail de la session, ou par le nom de l'identité à défaut, trouve exactement une personne
+affectable, puisque Cloud masque souvent les e-mails. Sinon la personne choisit, et le Hub n'affecte
+personne sur une correspondance ambiguë. Le responsable qu'affiche une action liée est le nom
+d'affichage que Jira a donné à la dernière lecture, pas une identité du Hub.
+
+**Jumeaux et successeurs.** Deux findings du même service, du même endpoint et du même gabarit qui ne
+diffèrent que par leur type sont jumeaux, et celui dont le diagnostic a basculé garde son ticket au
+lieu d'en ouvrir un second. Un jumeau ou un successeur de filiation qui apparaît après le lien
+rejoint l'action au passage suivant, et le verdict les couvre tous. Un jumeau qui a déjà un ticket est
+proposé à la personne suivante qui prend l'autre, qui peut tout de même en ouvrir un à elle.
+
+**Le texte d'un ticket sur Data Center.** Ce que disent le moteur et les libellés entre dans un
+ticket échappé, pour qu'un endpoint ou un gabarit ne puisse pas lancer une macro, un lien ou une
+mention. Sur Data Center, où le texte est du wiki markup de Jira, cet échappement n'a pas encore été
+vérifié sur une instance réelle, et une barre oblique inverse perdue peut apparaître dans un ticket.
+Sur Cloud, le texte voyage comme un document structuré, sans balisage à échapper.
+
 ## Ce qu'affirme une carte à partager
 
 Une carte prouve ses chiffres, pas qui les a produits. Au niveau 1, la page de vérification dit

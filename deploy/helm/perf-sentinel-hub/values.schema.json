@@ -88,6 +88,62 @@
             "maxConcurrentRenders": { "type": "integer", "minimum": 1, "maximum": 16 }
           }
         },
+        "jira": {
+          "type": "object",
+          "additionalProperties": false,
+          "$comment": "values.yaml sets every string to empty, so the pairs are checked on non-empty values and what Jira needs only with enabled. A project key travels in an environment variable name: no double or trailing underscore.",
+          "allOf": [
+            {
+              "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
+              "then": {
+                "required": ["flavor", "baseUrl", "tokenSecretName", "tokenSecretKey"],
+                "properties": {
+                  "flavor": { "enum": ["Cloud", "DataCenter"] },
+                  "baseUrl": { "pattern": "^https?://" },
+                  "tokenSecretName": { "minLength": 1 },
+                  "tokenSecretKey": { "minLength": 1 }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "enabled": { "const": true }, "flavor": { "const": "Cloud" } }, "required": ["enabled", "flavor"] },
+              "then": { "required": ["user"], "properties": { "user": { "minLength": 1 } } }
+            },
+            {
+              "if": { "properties": { "flavor": { "const": "DataCenter" } }, "required": ["flavor"] },
+              "then": { "properties": { "user": { "maxLength": 0 }, "cloudId": { "maxLength": 0 } } }
+            }
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "flavor": { "enum": ["", "Cloud", "DataCenter"] },
+            "baseUrl": { "type": "string" },
+            "cloudId": { "type": "string", "pattern": "^[A-Za-z0-9-]{0,64}$" },
+            "user": { "type": "string" },
+            "tokenSecretName": { "type": "string" },
+            "tokenSecretKey": { "type": "string" },
+            "defaultProject": { "type": "string", "pattern": "^$|^[A-Z][A-Z0-9_]{0,19}$" },
+            "issueType": { "type": "string" },
+            "labels": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "extraFields": { "type": "object" },
+            "projects": {
+              "type": "object",
+              "propertyNames": { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "maxLength": 20 },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "issueType": { "type": "string", "minLength": 1 },
+                  "labels": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                  "extraFields": { "type": "object" }
+                }
+              }
+            },
+            "pollInterval": { "type": "string", "minLength": 1 },
+            "graceDays": { "type": "integer", "minimum": 0, "maximum": 14 },
+            "language": { "enum": ["en", "fr"] }
+          }
+        },
         "recaps": {
           "type": "object",
           "additionalProperties": false,

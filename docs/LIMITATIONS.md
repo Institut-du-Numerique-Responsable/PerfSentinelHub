@@ -237,6 +237,74 @@ the Hub's screen. E-mail goes through a relay that offers STARTTLS and, when cre
 `AUTH LOGIN`. The Hub does not speak implicit TLS and does not do OAuth, so an account restricted
 to OAuth needs the organisation's relay in front of it.
 
+## What the Jira link claims
+
+With `Hub:Jira` set, Jira carries an action's status and the Hub carries what Jira cannot say,
+whether the engine confirms the fix. It claims less than that sentence may suggest. Data Center
+before 8.14 has no personal access token, and is not supported.
+
+**Jira is read, not heard.** The Hub takes no webhook. It reads the tickets every
+`Hub:Jira:PollInterval`, five minutes by default, so a status changed in Jira reaches the recap up
+to one interval later. While Jira or the token fails, the actions keep the last status read, and
+`/api/status` says why, see [OPERATIONS.md](OPERATIONS.md#jira-link).
+
+**The Hub never moves a ticket.** It creates one when someone clicks, comments on it, and relates a
+new ticket to an old one. It does not move, close, reopen, edit or delete a ticket, and never
+rewrites a ticket's text after creating it: the ticket says what the finding was when it was
+opened. Whether a ticket is done is Jira's word, and the engine's verdict is a comment beside it,
+not a status. The Hub makes no ticket without a person's click, so a finding nobody takes has none.
+
+**A ticket done for more than 30 days is no longer read.** The Hub reads a ticket until it has been
+done for 30 days, so that one reopened in Jira reopens its action. Past that it stops: a reopening
+is no longer seen, and no more comments are posted on the ticket. A defect that comes back after that is handled
+with "Resume", which asks only for the engine's verdict, contradicted or came back, and opens a new
+ticket related to the old one. The Hub never does it by itself.
+
+**The date a ticket went done.** The Hub asks Jira for `statuscategorychangedate` and uses it when
+Jira answers it. Atlassian's REST reference for Data Center, 9.12, does not document that field, so
+without it the Hub falls back to the ticket's `resolutiondate`, and then to the time of the first
+read that saw it done, which can be late by one `PollInterval`, or more while the Hub was down. A
+verdict counts in days, so an error of minutes rarely moves it, but one across midnight UTC does.
+
+**The verdict and its grace.** A fix is often done in Jira before it reaches production, so the done
+day and the `GraceDays` after it, two by default, do not count: a detection within them does not
+contradict. A fix that takes longer to deploy than the grace still reads contradicted, and
+the comment says it. The verdict an action's ticket gets is judged over every source its findings
+were seen at and none of a recap's filters, since the action and its ticket are global, so the
+recap on a filtered view can read differently.
+
+**A comment arrives at least once.** The Hub posts a verdict once per change, and remembers it. A
+comment Jira did not answer is posted again at the next pass, and when the timeout came after Jira
+had taken it, the ticket holds the same comment twice.
+
+**A required custom field stops a ticket.** A project that requires its own fields refuses a ticket
+created without them, with a `422` and Jira's explanation. Give them in `ExtraFields`, in
+`Projects` when they differ from one project to the next, or open the ticket by hand and attach it
+with "Link to Jira". The Hub does not know a field's type and sends the value as written.
+
+**A timeout may hide a ticket.** When Jira does not answer a "Take" or an "Assign" in time, the
+ticket may exist. The action stays reserved for at least 10 minutes, then turns manual again, and
+"Link to Jira" attaches the ticket if Jira made it. A "Resume" that times out reserves nothing: look
+in Jira before trying again, or a second ticket opens.
+
+**No match of people.** The Hub keeps no correspondence between its identities and Jira's accounts.
+"Take" pre-selects the caller only when a search in Jira by the session's e-mail, or by the
+identity's name without one, finds exactly one assignable person, since Cloud often hides e-mails.
+Otherwise the person chooses, and the Hub assigns nobody on an ambiguous match. The assignee a
+linked action shows is the display name Jira gave at the last read, not a Hub identity.
+
+**Twins and successors.** Two findings of the same service, endpoint and template that differ by
+their type only are twins, and one whose diagnosis switched keeps its ticket instead of opening a
+second one. A twin or a lineage successor that appears after the link joins the action at the next
+pass, and the verdict covers all of them. A twin that already has a ticket is offered to the next
+person who takes the other, who may still open one of its own.
+
+**The text of a ticket on Data Center.** What the engine and the labels say goes into a ticket
+escaped, so that an endpoint or a template cannot start a macro, a link or a mention. On Data Center,
+where the text is Jira's wiki markup, that escaping has not been checked against a real instance
+yet, and a stray backslash can show in a ticket. On Cloud the text travels as a structured document
+with no markup to escape.
+
 ## What a share card claims
 
 A card proves its figures, not who made them. At level 1 the check page says the figures are

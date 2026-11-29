@@ -174,6 +174,39 @@ hub:
     domain: ""
     country: ""
     maxConcurrentRenders: 2
+  # The Jira link of the recap actions, off until enabled is true. Then the Hub
+  # opens a ticket when someone takes a finding, follows the ticket's status and
+  # comments the engine's verdict on it. flavor: Cloud or DataCenter (8.14 or
+  # later). baseUrl is required in both: the site the ticket links open, and on
+  # Data Center the install root with its context path. Cloud also needs user,
+  # the account e-mail the API token goes with. cloudId, Cloud only, sends the
+  # calls through api.atlassian.com, which a scoped API token needs, while
+  # baseUrl still names the site. The API token comes from a Secret, never from
+  # these values. defaultProject is the project of a service no route names.
+  # labels empty keeps perf-sentinel. extraFields is a map copied as is into
+  # every ticket's fields, for required custom fields, and never sets project,
+  # issuetype, summary, description, labels or assignee. projects maps a Jira
+  # project key to its own { issueType, labels, extraFields }, each replacing
+  # the value above, and a key has no "__" and does not end in "_", since it
+  # travels in an environment variable name. pollInterval is 00:01:00 to
+  # 01:00:00, graceDays 0 to 14, language en or fr (the tickets' language). A
+  # key left empty or unset is not passed to the Hub. See docs/CONFIGURATION.md.
+  jira:
+    enabled: false
+    flavor: ""
+    baseUrl: ""
+    cloudId: ""
+    user: ""
+    tokenSecretName: ""
+    tokenSecretKey: ""
+    defaultProject: ""
+    issueType: Task
+    labels: []
+    extraFields: {}
+    projects: {}
+    pollInterval: "00:05:00"
+    graceDays: 2
+    language: en
   access:
     # Who reaches which findings, sources and runs: projects, roles, grants,
     # internal groups, admins and machine tokens, passed to the Hub as is. On,
