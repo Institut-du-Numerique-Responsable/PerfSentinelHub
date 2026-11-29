@@ -40,22 +40,23 @@ public sealed partial class SignatureRate(
     {
         var sinceMs = timeProvider.GetUtcNow().Subtract(Window).ToUnixTimeMilliseconds();
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var source in options.Value.Sources.Where(source => source.Kind == SourceKinds.Daemon))
-            if (await database.CountNewSignaturesAsync(source.Id, sinceMs, cancellationToken) is { } count)
-                counts[source.Id] = count;
+        foreach (var sourceId in options.Value.Sources.Where(source => source.Kind == SourceKinds.Daemon)
+                     .Select(source => source.Id))
+            if (await database.CountNewSignaturesAsync(sourceId, sinceMs, cancellationToken) is { } count)
+                counts[sourceId] = count;
         Volatile.Write(ref _counts, counts);
 
         // One evaluation at a time: the worker is its only caller.
-        foreach (var source in options.Value.Sources)
+        foreach (var sourceId in options.Value.Sources.Select(source => source.Id))
         {
-            if (!IsAbnormal(source.Id))
+            if (!IsAbnormal(sourceId))
             {
-                _flagged.Remove(source.Id);
+                _flagged.Remove(sourceId);
                 continue;
             }
 
-            if (_flagged.Add(source.Id))
-                LogAbnormalRate(logger, source.Id, counts[source.Id], options.Value.NewSignaturesPerHourWarning);
+            if (_flagged.Add(sourceId))
+                LogAbnormalRate(logger, sourceId, counts[sourceId], options.Value.NewSignaturesPerHourWarning);
         }
     }
 

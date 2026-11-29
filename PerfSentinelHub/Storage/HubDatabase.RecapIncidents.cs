@@ -5,7 +5,7 @@ namespace PerfSentinelHub.Storage;
 // The incidents a recap counts: the same sources, services, namespaces and access as its findings.
 public sealed partial class HubDatabase
 {
-    private static readonly string RecapIncidentSql = $"""
+    private const string RecapIncidentSql = """
         SELECT incidents.id, incidents.source_id, incidents.kind, incidents.service, incidents.at_ms,
                l.signature, l.level_rank
         FROM incidents
@@ -29,6 +29,8 @@ public sealed partial class HubDatabase
     ///     <paramref name="minRank" /> (and in <paramref name="signatures" /> when given), or one bare row
     ///     for an incident with none. An empty signature list reads the incidents alone.
     /// </summary>
+    // The window, the recap's filters and the access scope, each its own SQL parameter.
+#pragma warning disable S107
     public async Task<IReadOnlyList<RecapIncidentRow>> ReadRecapIncidentsAsync(
         long fromMs,
         long toMs,
@@ -40,6 +42,7 @@ public sealed partial class HubDatabase
         int minRank,
         IReadOnlyList<string>? signatures,
         CancellationToken cancellationToken)
+#pragma warning restore S107
     {
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();

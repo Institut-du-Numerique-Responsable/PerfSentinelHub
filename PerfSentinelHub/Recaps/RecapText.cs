@@ -19,6 +19,8 @@ public static class RecapText
     public const string NamingHelp =
         "A team can name its services and steps in the Hub, so this report speaks its language.";
 
+    private const string CountName = "count";
+
     private static readonly string[] FrenchMonths =
         ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
@@ -86,13 +88,13 @@ public static class RecapText
             return "";
         if (view == RecapViewNames.Pilotage)
             return T(lang, "recap.co2.tail.pilotage");
-        var count = ("count", sourcesWithoutCoefficient.ToString(CultureInfo.InvariantCulture));
+        var count = (CountName, sourcesWithoutCoefficient.ToString(CultureInfo.InvariantCulture));
         var plural = HubLang.Plural(lang, sourcesWithoutCoefficient);
         if (days <= 0)
             return T(lang, "recap.co2.tail.tech." + plural, count);
         return T(lang, "recap.co2.tail.tech.days." + plural, count,
             ("days", T(lang, "recap.co2.days." + HubLang.Plural(lang, days),
-                ("count", days.ToString(CultureInfo.InvariantCulture)))));
+                (CountName, days.ToString(CultureInfo.InvariantCulture)))));
     }
 
     public static string Trend(string trend, double? change, string lang = HubLang.En)
@@ -220,7 +222,7 @@ public static class RecapText
             // "other" only after a strong part, which already counted some incidents.
             parts.Add(T(lang, (suspect.Strong > 0 ? "recap.suspect.medium." : "recap.suspect.medium_only.")
                               + HubLang.Plural(lang, suspect.Medium),
-                ("count", suspect.Medium.ToString(CultureInfo.InvariantCulture))));
+                (CountName, suspect.Medium.ToString(CultureInfo.InvariantCulture))));
         return string.Join(", ", parts);
     }
 
@@ -229,7 +231,7 @@ public static class RecapText
     {
         var cut = previous.TruncatedToDays is > 0 and var days
             ? T(lang, "recap.previous.cut." + HubLang.Plural(lang, days),
-                ("count", days.ToString(CultureInfo.InvariantCulture)))
+                (CountName, days.ToString(CultureInfo.InvariantCulture)))
             : "";
         return T(lang, "recap.previous." + previous.Kind, ("cut", cut), ("value", value));
     }

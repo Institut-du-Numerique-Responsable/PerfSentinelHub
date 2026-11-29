@@ -232,7 +232,7 @@ public sealed class EngineProbeTests : IDisposable
         Assert.Contains("384 MiB", warning, StringComparison.Ordinal);
         Assert.Contains("2 runs of 448 MiB", warning, StringComparison.Ordinal);
         Assert.Contains("256 MiB of Hub:Analysis:MinFreeMemoryMiB", warning, StringComparison.Ordinal);
-        Assert.Contains((long.Parse(memoryMax) / (1024 * 1024)) + " MiB", warning, StringComparison.Ordinal);
+        Assert.Contains(long.Parse(memoryMax) / (1024 * 1024) + " MiB", warning, StringComparison.Ordinal);
     }
 
     private EngineProbe Probe(

@@ -15,8 +15,8 @@ public sealed partial class RecapJobs(
     Func<RecapRequest, IRecapProgress, CancellationToken, Task<RecapSnapshot>> compute,
     Func<long> inputsVersion,
     TimeProvider timeProvider,
-    CancellationToken stopping,
-    ILogger<RecapJobs> logger)
+    ILogger<RecapJobs> logger,
+    CancellationToken stopping)
 {
     // The caps are a contract, not a detail, as the request gates' are.
     public const int MaxRunning = 2;
@@ -426,8 +426,8 @@ public sealed partial class RecapJobs(
 
         public void Follow(RecapFollower follower)
         {
-            if (KeyOf(follower) is { } key)
-                _follows[key] = (follower.Caller, owner._clock.GetTimestamp());
+            if (KeyOf(follower) is { } followKey)
+                _follows[followKey] = (follower.Caller, owner._clock.GetTimestamp());
             else
                 _anonymousFollows++;
         }
@@ -435,14 +435,14 @@ public sealed partial class RecapJobs(
         // A read of the job by a screen or caller that follows it keeps that follow counting.
         public void Renew(RecapFollower follower)
         {
-            if (KeyOf(follower) is { } key && _follows.ContainsKey(key))
-                _follows[key] = (follower.Caller, owner._clock.GetTimestamp());
+            if (KeyOf(follower) is { } followKey && _follows.ContainsKey(followKey))
+                _follows[followKey] = (follower.Caller, owner._clock.GetTimestamp());
         }
 
         public bool Unfollow(RecapFollower follower)
         {
-            if (KeyOf(follower) is { } key)
-                return _follows.Remove(key);
+            if (KeyOf(follower) is { } followKey)
+                return _follows.Remove(followKey);
             if (_anonymousFollows == 0)
                 return false;
             _anonymousFollows--;

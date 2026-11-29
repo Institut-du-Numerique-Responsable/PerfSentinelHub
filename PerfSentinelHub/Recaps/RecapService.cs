@@ -255,14 +255,6 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         IReadOnlyList<string> scope,
         CancellationToken cancellationToken)
     {
-        Task<IReadOnlyList<RecapIncidentRow>> Read(
-            RecapPeriod window, int minRank, IReadOnlyList<string>? signatures)
-        {
-            return database.ReadRecapIncidentsAsync(
-                window.FromMs, window.ToMs, scope, request.Services, request.ExcludedServices, request.Groupings,
-                request.Access, minRank, signatures, cancellationToken);
-        }
-
         // One read of the strong and medium links, with a bare row for an incident that has none so the
         // counts still see it: the ranking and Latest come from the same rows, so a link replaced
         // meanwhile cannot unsettle a suspect.
@@ -275,7 +267,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             ? []
             : (await database.QueryFindingsAsync(
                 new FindingQuery(null, null, null, kept.Count, true, null, 0, scope, null, null, null, null,
-                    request.Access) with
+                    request.Access)
                 {
                     Signatures = [.. kept.Select(item => item.Signature)],
                     Slim = true
@@ -289,6 +281,14 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal),
             RecapIncidentSuspects.Named(kept, rows, found, Unknown),
             ranked.Count - kept.Count);
+
+        Task<IReadOnlyList<RecapIncidentRow>> Read(
+            RecapPeriod window, int minRank, IReadOnlyList<string>? signatures)
+        {
+            return database.ReadRecapIncidentsAsync(
+                window.FromMs, window.ToMs, scope, request.Services, request.ExcludedServices, request.Groupings,
+                request.Access, minRank, signatures, cancellationToken);
+        }
     }
 
     // ------------------------------------------------------------ coverage
@@ -537,22 +537,12 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         var current = reads.All.Select(finding => finding.Signature).ToHashSet(StringComparer.Ordinal);
         var gone = RecapRanking.Order((reads.Previous ?? []).Where(finding => !current.Contains(finding.Signature)));
         var byTrend = reads.Ranked.ToLookup(finding => trends[finding.Signature].Trend, StringComparer.Ordinal);
-        var (news, ups, downs) = (byTrend["new"], byTrend["up"], byTrend["down"]);
+        List<RecapFinding> news = [.. byTrend["new"]], ups = [.. byTrend["up"]], downs = [.. byTrend["down"]];
         var cameBack = Confirmed(reads, actions, "came_back");
         var contradicted = Confirmed(reads, actions, "contradicted");
 
-        List<RecapMove> Kept(IEnumerable<RecapFinding> findings)
-        {
-            return
-            [
-                .. findings.Take(MaxFindings).Select(finding => trends.TryGetValue(finding.Signature, out var moved)
-                    ? Move(finding, moved.Trend, moved.Change, labels)
-                    : Move(finding, Unknown, null, labels))
-            ];
-        }
-
         var whole = new RecapMoveCounts(
-            news.Count(), gone.Count, ups.Count(), downs.Count(), cameBack.Count, contradicted.Count);
+            news.Count, gone.Count, ups.Count, downs.Count, cameBack.Count, contradicted.Count);
         return new RecapMovements(
             Kept(news),
             [.. gone.Take(MaxFindings).Select(finding => Move(finding, "gone", null, labels))],
@@ -565,6 +555,16 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 .Any(count => count > MaxFindings)
                 ? whole
                 : null);
+
+        List<RecapMove> Kept(IEnumerable<RecapFinding> findings)
+        {
+            return
+            [
+                .. findings.Take(MaxFindings).Select(finding => trends.TryGetValue(finding.Signature, out var moved)
+                    ? Move(finding, moved.Trend, moved.Change, labels)
+                    : Move(finding, Unknown, null, labels))
+            ];
+        }
     }
 
     // The findings of the current read whose done action came back or was contradicted, in ranking order.

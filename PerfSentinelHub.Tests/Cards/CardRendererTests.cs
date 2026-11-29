@@ -316,7 +316,7 @@ public sealed partial class CardRendererTests : IDisposable
         """{"angle":"story","period":{"kind":"month","from":"2026-09-01","to":"2026-09-30"},"cited_ops":"41"}""")]
     [InlineData(
         """{"angle":"story","period":{"kind":"month","from":"2026-09-01","to":"2026-09-30"},"cited_ops":18446744073709551615}""")]
-    [InlineData("""[41]""")]
+    [InlineData("[41]")]
     public async Task A_verify_line_with_unreadable_figures_is_out_of_contract(string figures)
     {
         var renderer = await RendererAsync(new FakeEngine

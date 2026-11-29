@@ -175,7 +175,7 @@ public sealed partial class RecapReportRendererTests
         var visible = Visible(html);
 
         Assert.Contains("Recurring suspects", visible, StringComparison.Ordinal);
-        Assert.Equal(3, Regex.Matches(visible, "Strong in").Count);
+        Assert.Equal(3, StrongIn().Count(visible));
         Assert.Contains("2 more in the engineering view.", visible, StringComparison.Ordinal);
         Assert.DoesNotContain("GET /orders", visible, StringComparison.Ordinal);
         Assert.DoesNotContain("#/incidents", html.Split("<script type=\"application/json\"")[0],
@@ -339,7 +339,7 @@ public sealed partial class RecapReportRendererTests
         var times = TimeElement().Matches(html);
         Assert.NotEmpty(times);
         foreach (Match time in times)
-            Assert.Matches(@"^<time datetime=""\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"">\d{4}-\d\d-\d\d \d\d:\d\d UTC</time>$",
+            Assert.Matches("""^<time datetime="\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ">\d{4}-\d\d-\d\d \d\d:\d\d UTC</time>$""",
                 time.Value);
     }
 
@@ -719,13 +719,13 @@ public sealed partial class RecapReportRendererTests
         var snapshot = RecapSnapshots.Distinctive() with
         {
             Movements = new RecapMovements(
-                Enumerable.Range(0, 7).Select(_ => RecapSnapshots.Move()).ToList(), [RecapSnapshots.Move()], 0, [], [], [], [])
+                [.. Enumerable.Range(0, 7).Select(_ => RecapSnapshots.Move())], [RecapSnapshots.Move()], 0, [], [], [], [])
         };
 
         var html = Html(RecapViews.Frozen(snapshot));
         var start = html.IndexOf("<div class=\"moves\">", StringComparison.Ordinal);
         var moves = html[start..html.IndexOf("</section>", start, StringComparison.Ordinal)];
-        var groups = moves.Split("<div class=\"move\"", StringSplitOptions.None)[1..];
+        var groups = moves.Split("<div class=\"move\"")[1..];
 
         var folded = groups[0].IndexOf("<details class=\"more\">", StringComparison.Ordinal);
         Assert.True(folded > 0);
@@ -785,7 +785,7 @@ public sealed partial class RecapReportRendererTests
         Assert.Contains("<title>Perf Sentinel recap, 2026-10-26 to 2026-11-01</title>", html, StringComparison.Ordinal);
     }
 
-    [GeneratedRegex(@"<li class=""row[ """"]")]
+    [GeneratedRegex("""<li class="row[ ""]""")]
     private static partial Regex Rows();
 
     [GeneratedRegex("<li>")]
@@ -820,4 +820,7 @@ public sealed partial class RecapReportRendererTests
 
     [GeneratedRegex("<li class=\"divider\">Below, ")]
     private static partial Regex Divider();
+
+    [GeneratedRegex("Strong in")]
+    private static partial Regex StrongIn();
 }

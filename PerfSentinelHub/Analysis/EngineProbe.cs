@@ -161,7 +161,7 @@ public sealed partial class EngineProbe(
         var engines = (long)_analysis.Workers * _analysis.EngineMemoryLimitMiB * Mebibyte;
         // The margin a run needs free before it starts: without it the heap and the caps fit
         // the limit while every run is refused hub_memory_low.
-        var headroom = (long)_analysis.MinFreeMemoryMiB * Mebibyte;
+        var headroom = _analysis.MinFreeMemoryMiB * Mebibyte;
         if (heap + engines + headroom > limit)
             LogMemoryBudgetExceeded(
                 logger, heap / Mebibyte, _analysis.Workers, _analysis.EngineMemoryLimitMiB,

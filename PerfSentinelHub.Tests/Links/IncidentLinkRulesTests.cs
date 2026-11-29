@@ -23,64 +23,68 @@ public sealed class IncidentLinkRulesTests
         Recurrence? recurrence = null, double? saturation = null, bool afterDeploy = false) =>
         new(kind, type, saturation, WindowTotal, BaselineTotal, seen, afterDeploy, baseline, recurrence ?? NoRecurrence);
 
-    public static TheoryData<string, LinkInput, LinkLevel, string[]> Cases => new()
+    // Keyed by name: LinkInput is not serializable, so the theory takes the name and Test Explorer lists each case.
+    private static readonly Dictionary<string, (LinkInput Input, LinkLevel Level, string[] Codes)> Cases = new()
     {
-        { "spike", Input("oom_kill", "n_plus_one_sql", new Baseline(7, 7, 700), 300), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity"] },
-        { "chronic", Input("oom_kill", "n_plus_one_sql", new Baseline(7, 7, 7000), 100, new Recurrence(5, 5)),
-            LinkLevel.Weak, ["mechanism_compatible"] },
-        { "busy hour, usual share", Input("memory_saturation", "n_plus_one_sql", Daily(), 100) with
-            { WindowTotal = 10_000 }, LinkLevel.Weak, ["mechanism_compatible"] },
+        { "spike", (Input("oom_kill", "n_plus_one_sql", new Baseline(7, 7, 700), 300), LinkLevel.Strong,
+            ["mechanism_compatible", "intensity"]) },
+        { "chronic", (Input("oom_kill", "n_plus_one_sql", new Baseline(7, 7, 7000), 100, new Recurrence(5, 5)),
+            LinkLevel.Weak, ["mechanism_compatible"]) },
+        { "busy hour, usual share", (Input("memory_saturation", "n_plus_one_sql", Daily(), 100) with
+            { WindowTotal = 10_000 }, LinkLevel.Weak, ["mechanism_compatible"]) },
         // The only known finding is all of both totals: a share of 1 against 1 says nothing about a spike.
-        { "only known finding", Input("oom_kill", "n_plus_one_sql", Daily(), 500) with
-            { WindowTotal = 500, BaselineTotal = 700 }, LinkLevel.Weak, ["mechanism_compatible", "intensity_alone"] },
-        { "recurring, rare", Input("memory_saturation", "redundant_sql", new Baseline(5, 1, 7000), 100,
-            new Recurrence(5, 4)), LinkLevel.Strong, ["mechanism_compatible", "recurrence"] },
-        { "new finding", Input("oom_kill", "excessive_fanout", NewFinding), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity_new"] },
-        { "no ledger", Input("oom_kill", "n_plus_one_sql", Unknown, 1, new Recurrence(3, 3)), LinkLevel.Medium,
-            ["mechanism_compatible", "intensity_unknown", "recurrence"] },
-        { "saturation boost", Input("oom_kill", "chatty_service", Daily(), 20, saturation: 0.95), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity", "saturation"] },
-        { "saturation not needed, high intensity", Input("oom_kill", "chatty_service", Daily(100, 1), 100,
+        { "only known finding", (Input("oom_kill", "n_plus_one_sql", Daily(), 500) with
+            { WindowTotal = 500, BaselineTotal = 700 }, LinkLevel.Weak, ["mechanism_compatible", "intensity_alone"]) },
+        { "recurring, rare", (Input("memory_saturation", "redundant_sql", new Baseline(5, 1, 7000), 100,
+            new Recurrence(5, 4)), LinkLevel.Strong, ["mechanism_compatible", "recurrence"]) },
+        { "new finding", (Input("oom_kill", "excessive_fanout", NewFinding), LinkLevel.Strong,
+            ["mechanism_compatible", "intensity_new"]) },
+        { "no ledger", (Input("oom_kill", "n_plus_one_sql", Unknown, 1, new Recurrence(3, 3)), LinkLevel.Medium,
+            ["mechanism_compatible", "intensity_unknown", "recurrence"]) },
+        { "saturation boost", (Input("oom_kill", "chatty_service", Daily(), 20, saturation: 0.95), LinkLevel.Strong,
+            ["mechanism_compatible", "intensity", "saturation"]) },
+        { "saturation not needed, high intensity", (Input("oom_kill", "chatty_service", Daily(100, 1), 100,
             new Recurrence(5, 2), 0.95), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity", "recurrence"] },
-        { "seen on uncovered days only", Input("oom_kill", "n_plus_one_sql", NewFinding) with { SeenInBaselineDays = true },
-            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"] },
-        { "new by detections, days seen",Input("oom_kill", "chatty_service", new Baseline(7, 3, 0)), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity_new"] },
-        { "not new, no days seen", Input("oom_kill", "chatty_service", new Baseline(7, 0, 50), 10), LinkLevel.Strong,
-            ["mechanism_compatible", "intensity"] },
-        { "no boost below 0.9", Input("oom_kill", "chatty_service", Daily(), 20, saturation: 0.85), LinkLevel.Medium,
-            ["mechanism_compatible", "intensity"] },
-        { "incompatible", Input("oom_kill", "slow_sql", NewFinding, 1, new Recurrence(5, 5), 0.99), LinkLevel.Weak,
-            ["mechanism_incompatible", "intensity_new", "recurrence"] },
-        { "partial high", Input("restart", "slow_http", NewFinding), LinkLevel.Medium,
-            ["mechanism_partial", "intensity_new"] },
-        { "partial medium", Input("other", "pool_saturation", Daily(), 20), LinkLevel.Weak,
-            ["mechanism_partial", "intensity"] },
-        { "unknown kind", Input("brand_new_kind", "n_plus_one_sql", NewFinding), LinkLevel.Medium,
-            ["mechanism_partial", "intensity_new"] },
-        { "unknown type, memory kind", Input("oom_kill", "brand_new_type", NewFinding), LinkLevel.Weak,
-            ["mechanism_incompatible", "intensity_new"] },
-        { "unknown type, restart", Input("restart", "brand_new_type", NewFinding), LinkLevel.Medium,
-            ["mechanism_partial", "intensity_new"] },
-        { "empty window total", Input("oom_kill", "n_plus_one_sql", Daily(), 5) with { WindowTotal = 0 },
-            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"] },
-        { "empty baseline total", Input("oom_kill", "n_plus_one_sql", Daily(), 5) with { BaselineTotal = 0 },
-            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"] },
-        { "only new findings, no known total", Input("oom_kill", "n_plus_one_sql", NewFinding, 5) with
-            { WindowTotal = 0, BaselineTotal = 0 }, LinkLevel.Strong, ["mechanism_compatible", "intensity_new"] },
-        { "deploy regression", Input("deploy", "n_plus_one_sql", NewFinding, afterDeploy: true), LinkLevel.Strong,
-            ["appeared_after_deploy", "intensity_new"] },
-        { "deploy other", Input("deploy", "n_plus_one_sql", Daily(), 100, new Recurrence(5, 5)),
-            LinkLevel.Weak, ["mechanism_incompatible", "intensity"] }
+            ["mechanism_compatible", "intensity", "recurrence"]) },
+        { "seen on uncovered days only", (Input("oom_kill", "n_plus_one_sql", NewFinding) with { SeenInBaselineDays = true },
+            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"]) },
+        { "new by detections, days seen", (Input("oom_kill", "chatty_service", new Baseline(7, 3, 0)), LinkLevel.Strong,
+            ["mechanism_compatible", "intensity_new"]) },
+        { "not new, no days seen", (Input("oom_kill", "chatty_service", new Baseline(7, 0, 50), 10), LinkLevel.Strong,
+            ["mechanism_compatible", "intensity"]) },
+        { "no boost below 0.9", (Input("oom_kill", "chatty_service", Daily(), 20, saturation: 0.85), LinkLevel.Medium,
+            ["mechanism_compatible", "intensity"]) },
+        { "incompatible", (Input("oom_kill", "slow_sql", NewFinding, 1, new Recurrence(5, 5), 0.99), LinkLevel.Weak,
+            ["mechanism_incompatible", "intensity_new", "recurrence"]) },
+        { "partial high", (Input("restart", "slow_http", NewFinding), LinkLevel.Medium,
+            ["mechanism_partial", "intensity_new"]) },
+        { "partial medium", (Input("other", "pool_saturation", Daily(), 20), LinkLevel.Weak,
+            ["mechanism_partial", "intensity"]) },
+        { "unknown kind", (Input("brand_new_kind", "n_plus_one_sql", NewFinding), LinkLevel.Medium,
+            ["mechanism_partial", "intensity_new"]) },
+        { "unknown type, memory kind", (Input("oom_kill", "brand_new_type", NewFinding), LinkLevel.Weak,
+            ["mechanism_incompatible", "intensity_new"]) },
+        { "unknown type, restart", (Input("restart", "brand_new_type", NewFinding), LinkLevel.Medium,
+            ["mechanism_partial", "intensity_new"]) },
+        { "empty window total", (Input("oom_kill", "n_plus_one_sql", Daily(), 5) with { WindowTotal = 0 },
+            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"]) },
+        { "empty baseline total", (Input("oom_kill", "n_plus_one_sql", Daily(), 5) with { BaselineTotal = 0 },
+            LinkLevel.Weak, ["mechanism_compatible", "intensity_unknown"]) },
+        { "only new findings, no known total", (Input("oom_kill", "n_plus_one_sql", NewFinding, 5) with
+            { WindowTotal = 0, BaselineTotal = 0 }, LinkLevel.Strong, ["mechanism_compatible", "intensity_new"]) },
+        { "deploy regression", (Input("deploy", "n_plus_one_sql", NewFinding, afterDeploy: true), LinkLevel.Strong,
+            ["appeared_after_deploy", "intensity_new"]) },
+        { "deploy other", (Input("deploy", "n_plus_one_sql", Daily(), 100, new Recurrence(5, 5)),
+            LinkLevel.Weak, ["mechanism_incompatible", "intensity"]) }
     };
 
+    public static TheoryData<string> CaseNames => [.. Cases.Keys];
+
     [Theory]
-    [MemberData(nameof(Cases))]
-    public void Assess_gives_the_level_and_reasons(string name, LinkInput input, LinkLevel level, string[] codes)
+    [MemberData(nameof(CaseNames))]
+    public void Assess_gives_the_level_and_reasons(string name)
     {
+        var (input, level, codes) = Cases[name];
         var result = IncidentLinkRules.Assess(input);
         Assert.True(level == result.Level, $"{name}: expected {level}, got {result.Level}");
         Assert.Equal(codes, result.Reasons.Select(r => r.Code));

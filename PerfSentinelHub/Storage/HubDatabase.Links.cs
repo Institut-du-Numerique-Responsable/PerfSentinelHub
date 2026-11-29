@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using PerfSentinelHub.Api;
-using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 
 namespace PerfSentinelHub.Storage;
@@ -30,7 +29,7 @@ public sealed partial class HubDatabase
                                   FROM incidents WHERE id = $id AND source_id = $source_id;
                                   """;
             command.Parameters.AddWithValue("$id", key.Id);
-            command.Parameters.AddWithValue("$source_id", key.SourceId);
+            command.Parameters.AddWithValue(SourceIdParameter, key.SourceId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
                 return null;
@@ -48,7 +47,7 @@ public sealed partial class HubDatabase
         var (signatures, baselines, seenBefore) =
             await LoadBaselinesAsync(connection, key.SourceId, atMs / DayMs, rows, wanted, cancellationToken);
         var recurrences = await LoadRecurrencesAsync(
-            connection, key, environmentSourceIds, service, kind, atMs, wanted, cancellationToken);
+            connection, key, environmentSourceIds, (service, kind, atMs), wanted, cancellationToken);
 
         return new LinkContext(service, kind, atMs, windowFromMs, windowToMs, SaturationOf(incidentJson),
             signatures, baselines, recurrences, seenBefore, findingsJson);
@@ -140,7 +139,7 @@ public sealed partial class HubDatabase
     private const string SplitDaySql = "min(m.day IS NOT NULL)";
 
     private static readonly string CoveredDaysWithSplitSql =
-        $"SELECT d.day, {SplitDaySql} {CoveredDaysSql("$source_id", "$from_day", "$to_day")};";
+        $"SELECT d.day, {SplitDaySql} {CoveredDaysSql(SourceIdParameter, "$from_day", "$to_day")};";
 
     // A row with a grouping reads its own history, one without the signature's sum. One day set serves the
     // whole incident, so its shares divide sums over the same days: the split covered days when any
@@ -154,7 +153,7 @@ public sealed partial class HubDatabase
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = CoveredDaysWithSplitSql;
-            command.Parameters.AddWithValue("$source_id", sourceId);
+            command.Parameters.AddWithValue(SourceIdParameter, sourceId);
             command.Parameters.AddWithValue("$from_day", day - BaselineDays);
             command.Parameters.AddWithValue("$to_day", day - 1);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -176,7 +175,7 @@ public sealed partial class HubDatabase
                                   """;
             command.Parameters.AddWithValue("$wanted",
                 JsonSerializer.Serialize([.. wanted], HubJsonContext.Default.StringArray));
-            command.Parameters.AddWithValue("$source_id", sourceId);
+            command.Parameters.AddWithValue(SourceIdParameter, sourceId);
             command.Parameters.AddWithValue("$from_day", day - BaselineDays);
             command.Parameters.AddWithValue("$to_day", day - 1);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -254,8 +253,9 @@ public sealed partial class HubDatabase
     // By incident id: the same id stored by two sources is one incident, whose signatures are the union.
     private static async Task<Dictionary<string, Recurrence>> LoadRecurrencesAsync(
         SqliteConnection connection, IncidentKey key, IReadOnlyCollection<string> environmentSourceIds,
-        string service, string kind, long atMs, HashSet<string> wanted, CancellationToken cancellationToken)
+        (string Service, string Kind, long AtMs) incident, HashSet<string> wanted, CancellationToken cancellationToken)
     {
+        var (service, kind, atMs) = incident;
         var withSignature = new Dictionary<string, int>(StringComparer.Ordinal);
         int earlier;
         await using (var command = connection.CreateCommand())
@@ -311,7 +311,7 @@ public sealed partial class HubDatabase
                                     WHERE id = $id AND source_id = $source_id AND findings_json = $findings_json;
                                     """;
                 check.Parameters.AddWithValue("$id", key.Id);
-                check.Parameters.AddWithValue("$source_id", key.SourceId);
+                check.Parameters.AddWithValue(SourceIdParameter, key.SourceId);
                 check.Parameters.AddWithValue("$findings_json", assessedFindingsJson);
                 if (await check.ExecuteScalarAsync(cancellationToken) is null)
                     return;
@@ -321,7 +321,7 @@ public sealed partial class HubDatabase
             command.Transaction = transaction;
             command.CommandText = "DELETE FROM incident_finding_links WHERE incident_id = $id AND source_id = $source_id;";
             command.Parameters.AddWithValue("$id", key.Id);
-            command.Parameters.AddWithValue("$source_id", key.SourceId);
+            command.Parameters.AddWithValue(SourceIdParameter, key.SourceId);
             await command.ExecuteNonQueryAsync(cancellationToken);
 
             if (links.Count > 0)
@@ -367,7 +367,7 @@ public sealed partial class HubDatabase
                               WHERE incident_id = $id AND source_id = $source_id ORDER BY signature;
                               """;
         command.Parameters.AddWithValue("$id", key.Id);
-        command.Parameters.AddWithValue("$source_id", key.SourceId);
+        command.Parameters.AddWithValue(SourceIdParameter, key.SourceId);
         var links = new List<StoredLink>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

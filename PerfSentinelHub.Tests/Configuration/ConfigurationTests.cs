@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -527,7 +528,7 @@ public sealed class ConfigurationTests
         Assert.Equal(
             "Hub:Recaps:Retention must be at least 32 days: a shorter one purges a month's report while it is "
             + "still the last closed month, and the next pass would generate and send it again.",
-            Assert.Single(AccessFailures(WithRecaps(new RecapsOptions { Retention = TimeSpan.Parse(retention) }))));
+            Assert.Single(AccessFailures(WithRecaps(new RecapsOptions { Retention = TimeSpan.Parse(retention, CultureInfo.InvariantCulture) }))));
         Assert.Empty(AccessFailures(WithRecaps(new RecapsOptions { Retention = TimeSpan.FromDays(32) })));
     }
 
@@ -537,7 +538,7 @@ public sealed class ConfigurationTests
     public void A_max_delay_outside_zero_to_seven_days_is_refused(string delay)
     {
         Assert.Equal("Hub:Recaps:MaxDelay must be above zero and at most 7 days.",
-            Assert.Single(AccessFailures(WithRecaps(new RecapsOptions { MaxDelay = TimeSpan.Parse(delay) }))));
+            Assert.Single(AccessFailures(WithRecaps(new RecapsOptions { MaxDelay = TimeSpan.Parse(delay, CultureInfo.InvariantCulture) }))));
     }
 
     [Fact]

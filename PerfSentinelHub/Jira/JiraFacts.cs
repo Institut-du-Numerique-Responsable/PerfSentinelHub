@@ -70,7 +70,7 @@ public static class JiraFacts
     {
         if (location is null)
             return null;
-        var place = location.Lineno is { } line && location.Filepath is not null
+        var place = location is { Lineno: { } line, Filepath: not null }
             ? location.Filepath + ":" + line.ToString(CultureInfo.InvariantCulture)
             : location.Filepath;
         var text = string.Join(" ", new[] { place, location.Function is null ? null : "(" + location.Function + ")" }

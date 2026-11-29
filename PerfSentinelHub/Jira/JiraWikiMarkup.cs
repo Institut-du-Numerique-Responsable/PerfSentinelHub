@@ -89,7 +89,7 @@ public static partial class JiraWikiMarkup
     // "h1." to "h6." and "bq." make a heading or a quote only at the start of a line.
     private static string Guard(string line)
     {
-        var heading = line.Length >= 3 && line[0] == 'h' && line[1] is >= '1' and <= '6' && line[2] == '.';
+        var heading = line is ['h', >= '1' and <= '6', '.', ..];
         return heading || line.StartsWith("bq.", StringComparison.Ordinal) ? Invisible + line : line;
     }
 

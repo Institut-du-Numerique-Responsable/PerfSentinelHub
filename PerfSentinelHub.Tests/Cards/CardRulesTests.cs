@@ -1,3 +1,4 @@
+using System.Globalization;
 using PerfSentinelHub.Cards;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
@@ -107,7 +108,7 @@ public sealed class CardRulesTests
     [InlineData(RecapPeriodKind.Day, "2026-10-05", "5 October 2026")]
     public void Period_names_read_in_words(RecapPeriodKind kind, string at, string expected)
     {
-        Assert.Equal(expected, CardRules.PeriodName(RecapPeriod.Of(kind, DateOnly.Parse(at))));
+        Assert.Equal(expected, CardRules.PeriodName(RecapPeriod.Of(kind, DateOnly.Parse(at, CultureInfo.InvariantCulture))));
     }
 
     [Theory]

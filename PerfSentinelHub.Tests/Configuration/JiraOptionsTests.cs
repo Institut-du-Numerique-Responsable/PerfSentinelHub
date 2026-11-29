@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Localization;
-using PerfSentinelHub.Tests.Support;
 
 namespace PerfSentinelHub.Tests.Configuration;
 
@@ -122,7 +121,7 @@ public sealed class JiraOptionsTests
         Assert.Equal(TimeSpan.FromMinutes(5), jira.PollInterval);
         Assert.Equal(2, jira.GraceDays);
         Assert.Equal(HubLang.En, jira.Language);
-        Assert.Equal(new JiraProjectOptions("Bug", null, null), jira.Projects["OPS"]);
+        Assert.Equal(new JiraProjectOptions("Bug"), jira.Projects["OPS"]);
         Assert.Equal(["web"], jira.Projects["WEB"].Labels);
         Assert.Equal("{\"customfield_10100\":\"x\"}", jira.Projects["WEB"].ExtraFields);
         Assert.Empty(new JiraOptions().Labels);
@@ -207,7 +206,7 @@ public sealed class JiraOptionsTests
         {
             ExtraFields = "{\"customfield_10100\":\"base\"}",
             Projects = Projects(
-                ("OPS", new JiraProjectOptions("Bug", null, null)),
+                ("OPS", new JiraProjectOptions("Bug")),
                 ("WEB", new JiraProjectOptions(null, ["web", "perf"], "{\"customfield_10200\":1}")))
         };
 
@@ -226,7 +225,7 @@ public sealed class JiraOptionsTests
     [Fact]
     public void A_project_the_section_does_not_list_gets_the_defaults()
     {
-        var jira = Cloud() with { Projects = Projects(("OPS", new JiraProjectOptions("Bug", null, null))) };
+        var jira = Cloud() with { Projects = Projects(("OPS", new JiraProjectOptions("Bug"))) };
 
         var (issueType, labels, extra) = jira.Settings("OTHER");
 

@@ -100,8 +100,8 @@ public sealed partial class HubOptionsValidator
         if (sub.ExcludedServices.Count > 0 && sub.ChosenServices().Length > 0)
             errors.Add($"{path}:ExcludedServices goes without Service and Services: it leaves services out of the "
                        + "whole fleet.");
-        foreach (var name in sub.Webhooks.Where(name => !webhookNames.Contains(name)))
-            errors.Add($"{path}:Webhooks names a webhook Hub:Recaps:Webhooks does not declare: '{name}'.");
+        errors.AddRange(sub.Webhooks.Where(name => !webhookNames.Contains(name))
+            .Select(name => $"{path}:Webhooks names a webhook Hub:Recaps:Webhooks does not declare: '{name}'."));
         ValidateSubscriptionEmails(sub, path, options.Recaps.Smtp, errors);
         ValidateDeliverAt(sub, path, errors);
     }

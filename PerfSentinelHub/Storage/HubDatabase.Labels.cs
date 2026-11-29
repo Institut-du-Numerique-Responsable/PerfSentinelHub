@@ -73,7 +73,7 @@ public sealed partial class HubDatabase
             command.CommandText = sql;
             command.Parameters.AddWithValue("$service", service);
             if (endpoint is not null)
-                command.Parameters.AddWithValue("$endpoint", endpoint);
+                command.Parameters.AddWithValue(EndpointParameter, endpoint);
             if (label is not null)
             {
                 command.Parameters.AddWithValue("$label", label);
@@ -130,7 +130,7 @@ public sealed partial class HubDatabase
         await using var command = connection.CreateCommand();
         command.CommandText = LabelCopiesSelect;
         command.Parameters.AddWithValue("$service", service);
-        command.Parameters.AddWithValue("$endpoint", Nullable(endpoint));
+        command.Parameters.AddWithValue(EndpointParameter, Nullable(endpoint));
         return await ReadCopiesAsync(command, cancellationToken, enough);
     }
 

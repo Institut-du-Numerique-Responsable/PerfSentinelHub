@@ -1604,7 +1604,7 @@ public sealed class AccessRoutesTests : IAsyncLifetime
     }
 
     // One pushed page of a ledger: today, open, one signature's count.
-    private Task RecordDetectionsAsync(string source, string signature, long detections)
+    private Task<DetectionMergeResult> RecordDetectionsAsync(string source, string signature, long detections)
     {
         var day = (int)(NowMs / 86_400_000);
         var page = new DetectionLedgerPage(

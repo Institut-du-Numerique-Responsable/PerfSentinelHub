@@ -176,8 +176,8 @@ async function captureEmbedFixtures(runs: string[], disclosures: string[]): Prom
         // A gated route (DaemonViewGate admits two reads) turns the rest of a
         // parallel batch away with 503 and a Retry-After, so wait and ask again.
         for (let attempt = 0; response.status === 503 && response.headers.has("retry-after") && attempt < 10; attempt++) {
-            await new Promise((resolve) => setTimeout(resolve, 1000 * Number(response.headers.get("retry-after"))));
-            response = await fetch(BASE + path);
+            await new Promise((resolve) => setTimeout(resolve, 1000 * Number(response.headers.get("retry-after")))); // NOSONAR: waits as asked
+            response = await fetch(BASE + path); // NOSONAR: the retry comes after the wait
         }
         if (!response.ok) throw new Error(`${path} answered ${response.status}`);
         const body = rebase(await response.json(), capturedAt);
@@ -230,13 +230,13 @@ async function captureEmbedFixtures(runs: string[], disclosures: string[]): Prom
 
     // A frozen report's two pages are links, not reads, so they are kept as text for the
     // site to serve as files. Frozen is what they are, so they are not rebased.
-    const pages: Record<string, string> = {};
-    for (const report of reports)
-        for (const view of ["tech", "pilotage"]) {
-            const response = await fetch(`${BASE}/recaps/${report.id}/${view}.html`);
-            if (!response.ok) throw new Error(`/recaps/${report.id}/${view}.html answered ${response.status}`);
-            pages[renumber(`/recaps/${report.id}/${view}.html`)] = renumber(await response.text());
-        }
+    const pages: Record<string, string> = Object.fromEntries(await Promise.all(reports
+        .flatMap((report) => ["tech", "pilotage"].map((view) => `/recaps/${report.id}/${view}.html`))
+        .map(async (path) => {
+            const response = await fetch(BASE + path);
+            if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+            return [renumber(path), renumber(await response.text())];
+        })));
 
     writeFileSync(join(__dirname, "demo", "fixtures", "hub-embed.json"),
         JSON.stringify({epoch_ms: EPOCH_MS, routes, pages}, null, 2) + "\n");
@@ -400,6 +400,21 @@ async function seedCorrelations(importKey: string): Promise<void> {
         {episodes: [episode(5, quiet, 0xa3, now - 9 * hour, now - 510 * minute, now - 510 * minute, 0.7)]});
 }
 
+// One ledger page of sealed days. Only Checkout counts work, a share of it avoidable.
+function ledgerDays(source: string, first: number, last: number, share: number): object[] {
+    const days = [];
+    for (let day = first; day <= last; day++) {
+        const total = source === "checkout-prod" && share > 0 ? 40_000_000 + (day % 7) * 1_000_000 : 0;
+        const counted = total > 0;
+        days.push({
+            day, sealed: true, gap: false, overflow_detections: 0, overflow_extra_io_ops: 0, shed_traces: 0,
+            ingest_rejected: 0, sampling_rate: 1, avoidable_io_ops: counted ? Math.floor(total / share) : 0,
+            total_io_ops: total, avoidable_gco2: counted ? 0.6 : 0, avoidable_gco2_low: counted ? 0.4 : 0
+        });
+    }
+    return days;
+}
+
 // The Hub's history of the daemons that keep a ledger, as a source restarted today holds it: the
 // earlier ledgers, one page a month from the month before last up to yesterday, every day sealed
 // and none restarted. The daemons serve only today (fake-daemon.js), and a daemon retains 31 days
@@ -420,16 +435,8 @@ async function seedLedgerHistory(importKey: string): Promise<void> {
         // single import slot, so a second push while the first runs is a 503.
         for (const [first, last, share] of months) {
             if (last < first) continue;
-            const days = [];
-            for (let day = first; day <= last; day++) {
-                const total = source === "checkout-prod" && share > 0 ? 40_000_000 + (day % 7) * 1_000_000 : 0;
-                days.push({
-                    day, sealed: true, gap: false, overflow_detections: 0, overflow_extra_io_ops: 0, shed_traces: 0,
-                    ingest_rejected: 0, sampling_rate: 1, avoidable_io_ops: total === 0 ? 0 : Math.floor(total / share),
-                    total_io_ops: total, avoidable_gco2: total === 0 ? 0 : 0.6, avoidable_gco2_low: total === 0 ? 0 : 0.4
-                });
-            }
-            const response = await fetch(`${BASE}/api/import/detections?source_id=${source}`, {
+            const days = ledgerDays(source, first, last, share);
+            const response = await fetch(`${BASE}/api/import/detections?source_id=${source}`, { // NOSONAR: one push at a time per source
                 method: "POST",
                 headers: {"content-type": "application/json", "x-api-key": importKey},
                 body: JSON.stringify({

@@ -881,7 +881,7 @@ public sealed class FindingsApiTests(HubApplicationFactory factory) : IClassFixt
     }
 
     // One pushed page of a ledger with a day row for each count, unsampled and open.
-    private static Task RecordSignalAsync(
+    private static Task<DetectionMergeResult> RecordSignalAsync(
         HubDatabase database,
         SourceSnapshot source,
         params (int Day, string Signature, long Detections, long? ExtraIoOps, long? BelowThresholdPasses)[] counts)
@@ -905,7 +905,7 @@ public sealed class FindingsApiTests(HubApplicationFactory factory) : IClassFixt
     }
 
     // One pushed page of a ledger: day 0, open, unsampled, one signature's count.
-    private Task RecordDetectionsAsync(SourceSnapshot source, string signature, long detections, long? extraIoOps = 10)
+    private Task<DetectionMergeResult> RecordDetectionsAsync(SourceSnapshot source, string signature, long detections, long? extraIoOps = 10)
     {
         var page = new DetectionLedgerPage(
             VolumeLedger, 0, 0, 0, null,

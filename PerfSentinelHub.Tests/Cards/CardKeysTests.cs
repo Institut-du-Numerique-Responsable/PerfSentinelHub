@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -179,9 +180,9 @@ public sealed class CardKeysTests : IDisposable
         var (keys, database) = await KeysAsync();
         var key = await keys.CurrentAsync(Token);
 
-        Assert.Equal(expected, await keys.RevokeAsync(key.Fingerprint, DateOnly.Parse(on), Token));
+        Assert.Equal(expected, await keys.RevokeAsync(key.Fingerprint, DateOnly.Parse(on, CultureInfo.InvariantCulture), Token));
         Assert.Equal(CardRevokeOutcome.Unknown,
-            await keys.RevokeAsync("ps1:" + new string('Z', 22), DateOnly.Parse(on), Token));
+            await keys.RevokeAsync("ps1:" + new string('Z', 22), DateOnly.Parse(on, CultureInfo.InvariantCulture), Token));
         Assert.Equal(expected == CardRevokeOutcome.Revoked ? on : null,
             Assert.Single(await database.ReadCardKeysAsync(Token)).RevokedOn);
     }

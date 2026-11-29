@@ -432,7 +432,7 @@ public sealed partial class RecapGeneratorTests : IAsyncLifetime
         return new DetectionCountRow(day, S, 1, io);
     }
 
-    private Task LedgerAsync(string source, DetectionDayRow[] days, DetectionCountRow[]? counts = null)
+    private Task<DetectionMergeResult> LedgerAsync(string source, DetectionDayRow[] days, DetectionCountRow[]? counts = null)
     {
         var page = new DetectionLedgerPage(
             Ledger, (LastMon - 40L) * DayMs, LastSun + 1, LastMon - 30, null, counts ?? [], days, null);

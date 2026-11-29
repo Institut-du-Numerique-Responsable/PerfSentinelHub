@@ -32,7 +32,7 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         // Spacing, key order and non-ASCII text a re-serialisation would lose.
-        var snapshot = "{ \"z\" : 1,\n  \"a\": \"é\" }\n";
+        const string snapshot = "{ \"z\" : 1,\n  \"a\": \"é\" }\n";
         var report = Report("r1", "weekly", snapshot, views: [RecapViewNames.Pilotage, RecapViewNames.Tech]);
 
         Assert.True(await _database.InsertRecapReportAsync(report, [], cancellationToken));
@@ -102,7 +102,7 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
     public async Task Deliveries_wait_for_the_due_time_they_are_given()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var due = NowMs + 3_600_000;
+        const long due = NowMs + 3_600_000;
 
         Assert.True(await _database.InsertRecapReportAsync(
             Report("r1", "weekly"), [(RecapChannels.Webhook, "ops")], due, cancellationToken));

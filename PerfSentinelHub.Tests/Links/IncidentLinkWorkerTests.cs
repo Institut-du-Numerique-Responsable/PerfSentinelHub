@@ -9,7 +9,6 @@ using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
-using PerfSentinelHub.Tests.Support;
 
 namespace PerfSentinelHub.Tests.Links;
 
@@ -75,8 +74,8 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
     // A grown copy freezes one more finding, as the daemon's settle pass can.
     private async Task PushIncidentAsync(string id, bool grown = false)
     {
-        var array = JsonNode.Parse(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "Fixtures", "daemon-incidents-0.20.0.json")))!.AsArray();
+        var array = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(
+            AppContext.BaseDirectory, "Fixtures", "daemon-incidents-0.20.0.json"), Token))!.AsArray();
         var incident = array[0]!.AsObject();
         incident["id"] = id;
         if (grown)
@@ -86,10 +85,8 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
             ["producer_version"] = "0.29.0",
             ["incidents"] = new JsonArray(incident.DeepClone())
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/import/incidents?source_id=test")
-        {
-            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/import/incidents?source_id=test");
+        request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         request.Headers.Add("X-API-Key", ApiKey);
         using var response = await factory.CreateClient().SendAsync(request, Token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -401,12 +398,10 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
         await SeedIncidentAsync(id, 1000);
         var key = new IncidentKey(id, Source);
         using var worker = NewWorker();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/import/findings?source_id=test")
-        {
-            Content = new StringContent(
-                $$"""{"producer_version":"0.11.2","findings":{{FixtureFindings()}}}""",
-                Encoding.UTF8, "application/json")
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/import/findings?source_id=test");
+        request.Content = new StringContent(
+            $$"""{"producer_version":"0.11.2","findings":{{FixtureFindings()}}}""",
+            Encoding.UTF8, "application/json");
         request.Headers.Add("X-API-Key", ApiKey);
 
         // The assessment loops on a thread of its own for the whole push, so the two overlap for

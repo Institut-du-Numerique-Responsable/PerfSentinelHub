@@ -24,5 +24,5 @@ public sealed record JiraSpan(string Text, bool Code = false, Uri? Link = null)
     ///     The link's address when it is an absolute http or https one, else null: a link is never a
     ///     <c>javascript:</c> or relative address, whatever built the span.
     /// </summary>
-    public string? Href => Link is { IsAbsoluteUri: true, Scheme: "http" or "https" } link ? link.AbsoluteUri : null;
+    public string? Href => Link is { IsAbsoluteUri: true, Scheme: "http" or "https" } ? Link.AbsoluteUri : null;
 }

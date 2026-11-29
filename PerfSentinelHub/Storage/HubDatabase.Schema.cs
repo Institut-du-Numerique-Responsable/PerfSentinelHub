@@ -5,6 +5,8 @@ namespace PerfSentinelHub.Storage;
 
 public sealed partial class HubDatabase
 {
+    private const string FindingSourcesTable = "finding_sources";
+
     // The columns a windowed or newest-first findings read filters and orders on, so a page walks
     // the index in order instead of sorting the whole scope: the fleet's through ix_findings_last_seen,
     // one source's through ix_finding_sources_recent. ix_episodes_pair_key serves a pair link, which
@@ -237,7 +239,7 @@ public sealed partial class HubDatabase
         CancellationToken cancellationToken)
     {
         // finding_json leaves again with version 22: probe a column that stays.
-        if (await HasColumnAsync(connection, transaction, "finding_sources", "severity", cancellationToken))
+        if (await HasColumnAsync(connection, transaction, FindingSourcesTable, "severity", cancellationToken))
             return;
 
         await using var alter = connection.CreateCommand();
@@ -293,7 +295,7 @@ public sealed partial class HubDatabase
         SqliteTransaction transaction,
         CancellationToken cancellationToken)
     {
-        if (await HasColumnAsync(connection, transaction, "finding_sources", "service", cancellationToken))
+        if (await HasColumnAsync(connection, transaction, FindingSourcesTable, "service", cancellationToken))
             return;
 
         await using var alter = connection.CreateCommand();
@@ -314,7 +316,7 @@ public sealed partial class HubDatabase
         SqliteTransaction transaction,
         CancellationToken cancellationToken)
     {
-        if (await HasColumnAsync(connection, transaction, "finding_sources", "finding_type", cancellationToken))
+        if (await HasColumnAsync(connection, transaction, FindingSourcesTable, "finding_type", cancellationToken))
             return;
 
         await using var alter = connection.CreateCommand();
@@ -548,7 +550,7 @@ public sealed partial class HubDatabase
                 cancellationToken);
             // A copy written before the column existed has none, and reads the shared one.
             await RebuildWithoutEnvelopeAsync(
-                command, "finding_sources",
+                command, FindingSourcesTable,
                 """
                 INSERT INTO finding_source_envelopes(signature, source_id, finding_json)
                 SELECT signature, source_id, finding_json FROM finding_sources WHERE finding_json IS NOT NULL;

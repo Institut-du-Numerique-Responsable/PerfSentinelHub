@@ -88,23 +88,23 @@ public sealed partial class RecapDeliveryWorker(
             report.Summary, Snapshot(report), delivery.Target, new MailAddress(settings.Recaps.Smtp.From!),
             settings.RecapPublicUrl, LanguageOf(settings, report.Summary, delivery.Target));
         var status = await mailer.SendAsync(message, cancellationToken);
-        if (status == 250)
+        switch (status)
         {
-            // Past the stopping token: the relay has it, and a restart must not send it again.
-            await database.RecordRecapDeliveryAttemptAsync(
-                delivery.Id, status, DeliveryStates.Delivered, Now(), null, CancellationToken.None);
-        }
-        else if (status >= 500)
-        {
-            await database.RecordRecapDeliveryAttemptAsync(
-                delivery.Id, status, DeliveryStates.Failed, Now(), null, cancellationToken);
-            LogGaveUp(logger, delivery.Id, EmailTarget, delivery.Attempts + 1);
-        }
-        else
-        {
-            if (status is null)
-                LogRelayUnreachable(logger);
-            await RetryAsync(delivery, status, EmailTarget, cancellationToken);
+            case 250:
+                // Past the stopping token: the relay has it, and a restart must not send it again.
+                await database.RecordRecapDeliveryAttemptAsync(
+                    delivery.Id, status, DeliveryStates.Delivered, Now(), null, CancellationToken.None);
+                break;
+            case >= 500:
+                await database.RecordRecapDeliveryAttemptAsync(
+                    delivery.Id, status, DeliveryStates.Failed, Now(), null, cancellationToken);
+                LogGaveUp(logger, delivery.Id, EmailTarget, delivery.Attempts + 1);
+                break;
+            default:
+                if (status is null)
+                    LogRelayUnreachable(logger);
+                await RetryAsync(delivery, status, EmailTarget, cancellationToken);
+                break;
         }
 
         return status is null;

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PerfSentinelHub.Configuration;
-using PerfSentinelHub.Links;
 using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Api;
@@ -106,27 +105,7 @@ public static class IncidentWriter
         }
 
         if (links is { Count: > 0 })
-        {
-            writer.WriteStartObject("links");
-            foreach (var link in links)
-            {
-                writer.WriteStartObject(link.Signature);
-                writer.WritePropertyName("level");
-                JsonSerializer.Serialize(writer, link.Level, HubJsonContext.Default.LinkLevel);
-                writer.WritePropertyName("reasons");
-                JsonSerializer.Serialize(writer,
-                    recurrenceNumbers
-                        ? link.Reasons
-                        : [.. link.Reasons.Select(reason => reason.Code == "recurrence"
-                            ? reason with { K = null, N = null, UsualShare = null }
-                            : reason)],
-                    HubJsonContext.Default.IReadOnlyListLinkReason);
-                writer.WriteNumber("rules_version", link.RulesVersion);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndObject();
-        }
+            WriteLinks(writer, links, recurrenceNumbers);
 
         JsonWrite.NumberOrNull(writer, "ended_at_ms", row.EndedAtMs);
         var source =
@@ -138,6 +117,29 @@ public static class IncidentWriter
         writer.WriteNumber("last_seen", row.LastSeenMs);
         writer.WriteNumber("finding_count", row.FindingCount);
         writer.WriteString("capture", Capture(row.OldestFindingMs, row.WindowFromMs));
+        writer.WriteEndObject();
+    }
+
+    private static void WriteLinks(Utf8JsonWriter writer, IReadOnlyList<StoredLink> links, bool recurrenceNumbers)
+    {
+        writer.WriteStartObject("links");
+        foreach (var link in links)
+        {
+            writer.WriteStartObject(link.Signature);
+            writer.WritePropertyName("level");
+            JsonSerializer.Serialize(writer, link.Level, HubJsonContext.Default.LinkLevel);
+            writer.WritePropertyName("reasons");
+            JsonSerializer.Serialize(writer,
+                recurrenceNumbers
+                    ? link.Reasons
+                    : [.. link.Reasons.Select(reason => reason.Code == "recurrence"
+                        ? reason with { K = null, N = null, UsualShare = null }
+                        : reason)],
+                HubJsonContext.Default.IReadOnlyListLinkReason);
+            writer.WriteNumber("rules_version", link.RulesVersion);
+            writer.WriteEndObject();
+        }
+
         writer.WriteEndObject();
     }
 }

@@ -452,9 +452,10 @@ public static partial class ApiEndpoints
         IOptions<HubOptions> options,
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
-        IncidentLinkQueue links,
-        CancellationToken cancellationToken)
+        IncidentLinkQueue links)
     {
+        // The token minimal APIs bind is this one, read here to keep the parameter list short.
+        var cancellationToken = request.HttpContext.RequestAborted;
         return PushImportAsync(request, options, admission, IncidentImportMaxBytes, IncidentParser.ParseImport,
             async (source, import) =>
             {
@@ -592,9 +593,10 @@ public static partial class ApiEndpoints
         AccessPolicy access,
         IOptions<HubOptions> options,
         TimeProvider timeProvider,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken)
+        ILoggerFactory loggerFactory)
     {
+        // The token minimal APIs bind is this one, read here to keep the parameter list short.
+        var cancellationToken = context.RequestAborted;
         var scope = access.Scope(context, AccessPermissions.FindingsRead);
         if (scope.IsNothing)
         {

@@ -79,8 +79,8 @@ builder.Services.AddSingleton(services =>
         recaps.ComputeAsync,
         () => database.RecapInputsVersion,
         services.GetRequiredService<TimeProvider>(),
-        services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping,
-        services.GetRequiredService<ILogger<RecapJobs>>());
+        services.GetRequiredService<ILogger<RecapJobs>>(),
+        services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
 });
 // Always registered, disabled with access off: registered only with it on, a handler taking it
 // would have the Request Delegate Generator read it as a JSON body, which a GET refuses.

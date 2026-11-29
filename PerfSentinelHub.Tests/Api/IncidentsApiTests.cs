@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Collection;
-using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
 
@@ -263,8 +262,7 @@ public sealed class IncidentsApiTests(HubApplicationFactory factory) : IClassFix
     [Fact]
     public async Task A_links_property_in_the_relayed_document_is_not_duplicated()
     {
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
+        var context = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
         var row = new StoredIncident("test", null, 0, null, 0, """{"id":"x","links":{"daemon":1}}""", 0, 0, "[]");
 
         await IncidentWriter.WriteObjectAsync(

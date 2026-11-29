@@ -15,6 +15,9 @@ namespace PerfSentinelHub.Tests.Api;
 /// </summary>
 public sealed class RecapJobsApiTests(HubApplicationFactory factory) : IClassFixture<HubApplicationFactory>, IDisposable
 {
+    // The states a settled job leaves its stages in.
+    private static readonly string[] SettledStates = ["done", "skipped"];
+
     private readonly List<WebApplicationFactory<Program>> _hubs = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -40,7 +43,7 @@ public sealed class RecapJobsApiTests(HubApplicationFactory factory) : IClassFix
         Assert.Equal(1, done.GetProperty("progress").GetDouble());
         Assert.True(done.GetProperty("expires_at_ms").GetInt64() > done.GetProperty("finished_at_ms").GetInt64());
         Assert.All(done.GetProperty("stages").EnumerateArray(), stage =>
-            Assert.Contains(stage.GetProperty("state").GetString(), new[] { "done", "skipped" }));
+            Assert.Contains(stage.GetProperty("state").GetString(), SettledStates));
 
         foreach (var query in new[] { "", "?view=pilotage", "?moves=all", "?view=pilotage&moves=all" })
         {
@@ -337,8 +340,8 @@ public sealed class RecapJobsApiTests(HubApplicationFactory factory) : IClassFix
                 compute,
                 () => 0,
                 TimeProvider.System,
-                CancellationToken.None,
-                NullLogger<RecapJobs>.Instance));
+                NullLogger<RecapJobs>.Instance,
+                CancellationToken.None));
         }));
         _hubs.Add(hub);
         return hub.CreateClient();

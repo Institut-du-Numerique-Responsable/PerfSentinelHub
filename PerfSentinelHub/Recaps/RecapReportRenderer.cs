@@ -40,6 +40,7 @@ public static class RecapReportRenderer
 
     private const string SpanEnd = "</span>";
     private const string DivEnd = "</div>";
+    private const string SmallStart = "<small>";
     private const string DivEndLine = "</div>\n";
     private const string ParagraphEndLine = "</p>\n";
     private const string CountName = "count";
@@ -184,12 +185,6 @@ public static class RecapReportRenderer
         var snapshot = page.Snapshot;
         var tiles = snapshot.Tiles;
         var actions = tiles.Actions;
-
-        string N(int value)
-        {
-            return value.ToString(CultureInfo.InvariantCulture);
-        }
-
         html.Append("<div class=\"tiles\">\n");
         Tile(html, page, labels.Io, snapshot.Period.InProgress, Count(page, tiles.AvoidableIoOps) ?? "—",
             [PreviousText(page, Count(page, tiles.PreviousAvoidableIoOps))]);
@@ -210,6 +205,12 @@ public static class RecapReportRenderer
         html.Append(DivEndLine);
     }
 
+    // A tile count, without the groups of page.Number.
+    private static string N(int value)
+    {
+        return value.ToString(CultureInfo.InvariantCulture);
+    }
+
     private static void Co2Tile(StringBuilder html, Page page)
     {
         var snapshot = page.Snapshot;
@@ -219,7 +220,7 @@ public static class RecapReportRenderer
         var (lead, figure, unit) =
             RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang);
         var known = tiles.Co2Grams is not null;
-        var value = (lead.Length > 0 ? "<small>" + E(lead) + "</small>" : "") + E(figure) + Unit(unit);
+        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") + E(figure) + Unit(unit);
         var previous = tiles.PreviousCo2Grams is { } grams
             ? RecapText.Co2Parts(grams, 0, null, RecapViewNames.Tech, lang).Figure
             : null;
@@ -262,9 +263,7 @@ public static class RecapReportRenderer
     // "previous week 168,900", with the days it was cut to when this period was not over.
     private static string PreviousText(Page page, string? value)
     {
-        if (value is null)
-            return "";
-        return RecapText.Previous(page.Snapshot.Previous, value, page.Lang);
+        return value is null ? "" : RecapText.Previous(page.Snapshot.Previous, value, page.Lang);
     }
 
     private static string? Count(Page page, long? value)
@@ -283,7 +282,7 @@ public static class RecapReportRenderer
                    (management ? "" : page.T("recap.prio.hint.co2")) +
                    (snapshot.Period.InProgress ? page.T("recap.prio.hint.closed") : "");
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.prio.overline")))
-            .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.prio.title"))).Append("<small>")
+            .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.prio.title"))).Append(SmallStart)
             .Append(E(hint)).Append("</small></h2>\n");
         if (all.Count == 0)
         {
@@ -319,11 +318,11 @@ public static class RecapReportRenderer
 
     private static void Incidents(StringBuilder html, Page page)
     {
-        if (page.Snapshot.Incidents is not { } incidents || (incidents.Count == 0 && incidents.Suspects.Count == 0))
+        if (page.Snapshot.Incidents is not { } incidents || incidents is { Count: 0, Suspects.Count: 0 })
             return;
         var kinds = RecapText.Kinds(incidents.ByKind, page.Lang);
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.incidents.overline")))
-            .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.incidents.title"))).Append("<small>")
+            .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.incidents.title"))).Append(SmallStart)
             .Append(E(page.T("recap.incidents.hint"))).Append("</small></h2>\n<div class=\"tiles tiles-one\">\n");
         Tile(html, page, page.T("recap.incidents.tile"), page.Snapshot.Period.InProgress,
             page.Number(incidents.Count),
@@ -336,7 +335,7 @@ public static class RecapReportRenderer
 
     private static void Suspects(StringBuilder html, Page page, RecapIncidents incidents)
     {
-        html.Append("<h3 class=\"suspects-head\">").Append(E(page.T("recap.suspects.title"))).Append("<small>")
+        html.Append("<h3 class=\"suspects-head\">").Append(E(page.T("recap.suspects.title"))).Append(SmallStart)
             .Append(E(page.T("recap.suspects.hint"))).Append("</small></h3>\n<ol class=\"suspects\">\n");
         foreach (var suspect in incidents.Suspects)
         {
@@ -684,7 +683,7 @@ public static class RecapReportRenderer
             (page.T("recap.moves.done_still"), moves.DoneStillDetected, whole.DoneStillDetected, "", "crit")
         ];
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.moves.overline")))
-            .Append("<h2 class=\"section-head\">").Append(E(labels.Moved)).Append("<small>")
+            .Append("<h2 class=\"section-head\">").Append(E(labels.Moved)).Append(SmallStart)
             .Append(E(Against(page, "recap.moves.since.", snapshot.Previous))).Append("</small></h2>\n");
         Note(html, MovedNote(page), "more-note");
         var shown = groups.Where(group => group.Items.Count > 0).ToList();

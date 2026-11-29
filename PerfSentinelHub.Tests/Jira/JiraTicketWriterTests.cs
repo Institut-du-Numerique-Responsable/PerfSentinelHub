@@ -101,7 +101,7 @@ public sealed class JiraTicketWriterTests
     [Fact]
     public void The_summary_has_no_control_character()
     {
-        var facts = Base with { Endpoint = "GET /a\nb\tc\u0007\r\n d", Template = "x\u2028y\u0085z" };
+        var facts = Base with { Endpoint = "GET /a\nb\tc\a\r\n d", Template = "x\u2028y\u0085z" };
 
         var summary = JiraTicketWriter.Summary(facts);
 

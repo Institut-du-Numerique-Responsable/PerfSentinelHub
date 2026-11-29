@@ -511,7 +511,7 @@ public sealed class JiraClientTests
     {
         var fake = new FakeJiraHandler().Answer((_, _) => Task.FromResult(new HttpResponseMessage(status)
         {
-            Content = new ByteArrayContent("<html>Log in</html>"u8.ToArray())
+            Content = new ByteArrayContent([.. "<html>Log in</html>"u8])
             {
                 Headers = { { "Content-Type", "text/html; charset=bogus" } }
             }
@@ -538,7 +538,7 @@ public sealed class JiraClientTests
     [Fact]
     public async Task The_client_is_registered_only_with_the_jira_section()
     {
-        await using var off = new Support.HubApplicationFactory();
+        await using var off = new HubApplicationFactory();
         await using var on = off.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Hub:Jira:Flavor", "DataCenter");

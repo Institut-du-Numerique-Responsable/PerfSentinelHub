@@ -88,17 +88,15 @@ public static class IncidentLinkRules
             return Signal.None;
         }
 
-        // Seen only on days a gap or an overflow leaves uncovered: not new, its usual share is unknown.
-        if (baseline.Detections <= 0 && input.SeenInBaselineDays)
+        switch (baseline.Detections)
         {
-            reasons.Add(new LinkReason("intensity_unknown"));
-            return Signal.None;
-        }
-
-        if (baseline.Detections <= 0)
-        {
-            reasons.Add(new LinkReason("intensity_new"));
-            return Signal.High;
+            // Seen only on days a gap or an overflow leaves uncovered: not new, its usual share is unknown.
+            case <= 0 when input.SeenInBaselineDays:
+                reasons.Add(new LinkReason("intensity_unknown"));
+                return Signal.None;
+            case <= 0:
+                reasons.Add(new LinkReason("intensity_new"));
+                return Signal.High;
         }
 
         // An empty total has no share to compare: the ratio would be infinite or NaN, which cannot be serialized.

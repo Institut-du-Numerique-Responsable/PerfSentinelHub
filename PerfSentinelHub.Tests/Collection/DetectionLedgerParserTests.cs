@@ -111,7 +111,7 @@ public sealed class DetectionLedgerParserTests
 
     [Theory]
     [InlineData("n_plus_one_sql:order-svc:SELECT 1\n")]
-    [InlineData("n_plus_one_sql:\u001b[31morder-svc")]
+    [InlineData("n_plus_one_sql:\e[31morder-svc")]
     public void A_control_char_in_a_signature_is_refused(string signature)
     {
         Assert.Throws<InvalidDataException>(() => Parse(Valid(DetectionLedgerJson.Count(Today, signature))));

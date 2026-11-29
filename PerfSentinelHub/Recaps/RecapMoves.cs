@@ -18,7 +18,7 @@ public static class RecapMoves
         var before = io ? previous.AvoidableIoOps : previous.Detections;
 
         if (now is null && before is null) return ("unknown", null);
-        if (now > 0 && (before is null || before == 0)) return ("up", null);
+        if (now > 0 && before is null or 0) return ("up", null);
         if (now is not { } cur || before is not { } prev) return ("unknown", null);
         if (prev == 0) return ("flat", 0);
 

@@ -2,7 +2,6 @@ using PerfSentinelHub.Access;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Storage;
-using PerfSentinelHub.Tests.Api;
 
 namespace PerfSentinelHub.Tests.Storage;
 

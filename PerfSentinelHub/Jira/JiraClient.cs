@@ -169,10 +169,10 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         return IsCloud ? JiraAdf.Render(text) : JsonValue.Create(JiraWikiMarkup.Render(text));
     }
 
-    // JsonArray.Add<T> is not AOT safe, and the params constructor is.
+    // JsonArray.Add<T> is not AOT safe: typed as JsonNode?, the spread binds to Add(JsonNode?) instead.
     private static JsonArray Strings(IEnumerable<string> values)
     {
-        return new JsonArray(values.Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
+        return [.. values.Select(JsonNode? (value) => JsonValue.Create(value))];
     }
 
     // One batch of keys, page after page. A page with no issue ends the walk, and a batch asks for 50 issues at

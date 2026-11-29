@@ -49,9 +49,9 @@ public static class RecapSchedule
     {
         var generated = DateTimeOffset.FromUnixTimeMilliseconds(generatedAtMs);
         var localDay = TimeZoneInfo.ConvertTime(generated, zone).Date;
-        for (var day = 0; ; day++)
+        while (true)
         {
-            var local = localDay.AddDays(day) + deliverAt.ToTimeSpan();
+            var local = localDay + deliverAt.ToTimeSpan();
             // A time a DST change skips moves on by whole hours until it exists: one hour almost
             // everywhere, two in Troll, and a half-hour gap such as Lord Howe's lands 30 minutes late.
             while (zone.IsInvalidTime(local))
@@ -66,6 +66,8 @@ public static class RecapSchedule
                 if (candidate >= generated)
                     return candidate.ToUnixTimeMilliseconds();
             }
+
+            localDay = localDay.AddDays(1);
         }
     }
 

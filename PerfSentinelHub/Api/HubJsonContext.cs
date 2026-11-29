@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
 using PerfSentinelHub.Cards;
 using PerfSentinelHub.Jira;
-using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;

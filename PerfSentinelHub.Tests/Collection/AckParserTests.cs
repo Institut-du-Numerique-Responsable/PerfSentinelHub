@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -31,7 +32,7 @@ public sealed class AckParserTests
         Assert.Null(daemon.Reason);
         Assert.Equal("2026-09-20T11:28:03.924682Z", daemon.At);
         Assert.Equal("2027-08-01T00:00:00Z", daemon.ExpiresAt);
-        Assert.Equal(DateTimeOffset.Parse("2027-08-01T00:00:00Z").ToUnixTimeMilliseconds(), daemon.ExpiresAtMs);
+        Assert.Equal(DateTimeOffset.Parse("2027-08-01T00:00:00Z", CultureInfo.InvariantCulture).ToUnixTimeMilliseconds(), daemon.ExpiresAtMs);
         var toml = page.Acks[1];
         Assert.Equal("toml", toml.Origin);
         Assert.Equal("permanent baseline", toml.Reason);
@@ -73,7 +74,7 @@ public sealed class AckParserTests
         var ack = Assert.Single(AckParser.Parse(Encoding.UTF8.GetBytes($"[{precise}]")).Acks);
 
         Assert.Equal("2027-08-01T00:00:00.123456789Z", ack.ExpiresAt);
-        Assert.Equal(DateTimeOffset.Parse("2027-08-01T00:00:00.123Z").ToUnixTimeMilliseconds(), ack.ExpiresAtMs);
+        Assert.Equal(DateTimeOffset.Parse("2027-08-01T00:00:00.123Z", CultureInfo.InvariantCulture).ToUnixTimeMilliseconds(), ack.ExpiresAtMs);
     }
 
     [Fact]

@@ -519,7 +519,7 @@ public sealed class AnalysisRequestTests
     // A source and a mode the engine has no setting for.
     [InlineData("""{"service":"orders","lookback":"1h"}""", "0.43.0", SourceKinds.JaegerQuery)]
     [InlineData("""{"trace_id":"abc123"}""", "0.43.0", SourceKinds.Tempo)]
-    [InlineData("""{}""", "0.43.0", SourceKinds.Daemon)]
+    [InlineData("{}", "0.43.0", SourceKinds.Daemon)]
     public void A_default_is_written_only_where_a_tempo_service_run_would_read_it(
         string payload, string? engine, string kind)
     {

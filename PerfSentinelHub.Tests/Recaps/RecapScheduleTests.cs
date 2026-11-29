@@ -14,7 +14,7 @@ public sealed class RecapScheduleTests
     private const long DayMs = 86_400_000;
     private static readonly TimeSpan MaxDelay = TimeSpan.FromHours(6);
     private static readonly RecapPeriod Week = RecapPeriod.Of(RecapPeriodKind.Week, new DateOnly(2026, 10, 22));
-    private static readonly long End = (LastDay + 1L) * DayMs;
+    private const long End = (LastDay + 1L) * DayMs;
 
     private static readonly SourceOptions[] Sources =
     [

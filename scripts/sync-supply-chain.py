@@ -137,6 +137,18 @@ def sync_nuget(item: dict, version: str, lock: dict) -> None:
         item["lock_content_hash"] = content_hash
 
 
+def sync_item(item: dict, version: str, digest: str, lock: dict) -> None:
+    """Refill one inventory entry from its declared pin when that pin moved."""
+    if item["kind"] == "github-action" and digest.lower() != item["digest_or_sha"].lower():
+        sync_action(item, version, digest)
+    elif item["kind"] == "container" and (version, digest.lower()) != (item["version"], item["digest_or_sha"].lower()):
+        sync_container(item, version, digest)
+    elif item["kind"] in ("nuget", "dotnet-tool") and (
+        version != item["version"] or lock.get((item["name"].casefold(), version), item.get("lock_content_hash")) != item.get("lock_content_hash")
+    ):
+        sync_nuget(item, version, lock)
+
+
 def sync(root: Path) -> list[str]:
     """Refill every inventory entry whose declared pin moved, return what changed."""
     path = root / INVENTORY
@@ -147,16 +159,8 @@ def sync(root: Path) -> list[str]:
     for item in payload["inventory"]:
         if item["name"] not in declared or item.get("nuget_role"):
             continue
-        version, digest = declared[item["name"]]
         before = (item["version"], item["digest_or_sha"], item.get("lock_content_hash"))
-        if item["kind"] == "github-action" and digest.lower() != item["digest_or_sha"].lower():
-            sync_action(item, version, digest)
-        elif item["kind"] == "container" and (version, digest.lower()) != (item["version"], item["digest_or_sha"].lower()):
-            sync_container(item, version, digest)
-        elif item["kind"] in ("nuget", "dotnet-tool") and (
-            version != item["version"] or lock.get((item["name"].casefold(), version), item.get("lock_content_hash")) != item.get("lock_content_hash")
-        ):
-            sync_nuget(item, version, lock)
+        sync_item(item, *declared[item["name"]], lock)
         if (item["version"], item["digest_or_sha"], item.get("lock_content_hash")) != before:
             moved = f"{before[0]} -> {item['version']}" if before[0] != item["version"] else f"{item['version']} rebuilt"
             changes.append(f"{item['name']}: {moved}, {item['digest_or_sha'][:19]}")

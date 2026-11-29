@@ -76,8 +76,6 @@ public sealed partial class AnalysisRunner(
             var reportJson = source.Kind == SourceKinds.Daemon
                 ? await daemonClient.FetchReportSnapshotAsync(source, _analysis.Timeout, timeout.Token)
                 : await QueryBackendAsync(run.Id, request, source, configPath, timeout.Token);
-            if (reportJson is null)
-                return Failed(AnalysisErrorCodes.BinaryFailed);
 
             // Checked again before the render: the report now sits in the Hub's own memory.
             if (LacksMemory(run.Id))
@@ -267,8 +265,9 @@ public sealed partial class AnalysisRunner(
         try
         {
             await File.WriteAllBytesAsync(inputPath, reportJson, cancellationToken);
-            var arguments = new List<string>(engine.MemoryLimitArguments)
-            {
+            List<string> arguments =
+            [
+                .. engine.MemoryLimitArguments,
                 "report", "--input", inputPath, "--output", ReportPath(runId),
                 // Always passed. The flag opts the sink out of size targeting,
                 // so every finding reaches the report and only the span trees
@@ -278,13 +277,13 @@ public sealed partial class AnalysisRunner(
                 // passing it would break every run on the binary most
                 // deployments hold today for a value it already gets.
                 "--max-traces-embedded",
-                _analysis.MaxTracesEmbedded.ToString(CultureInfo.InvariantCulture)
-            };
-            // With --daemon-url the report's controls talk to the daemon from the
-            // viewer's browser, which only works when [daemon.cors] allowed_origins
-            // carries this Hub's origin; without it the report shows itself
-            // disconnected and stays static.
-            arguments.AddRange(extraArguments);
+                _analysis.MaxTracesEmbedded.ToString(CultureInfo.InvariantCulture),
+                // With --daemon-url the report's controls talk to the daemon from the
+                // viewer's browser, which only works when [daemon.cors] allowed_origins
+                // carries this Hub's origin; without it the report shows itself
+                // disconnected and stays static.
+                .. extraArguments
+            ];
 
             if (configPath is not null)
             {

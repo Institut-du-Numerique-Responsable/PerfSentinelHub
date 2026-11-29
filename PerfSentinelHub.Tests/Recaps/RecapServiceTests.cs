@@ -840,7 +840,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
         await SeedAsync("b", R, Mon);
         await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
         await LedgerAsync("b", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, R, 5)]);
-        var doneAtMs = Mon * DayMs + 43_200_000;
+        const long doneAtMs = Mon * DayMs + 43_200_000;
         await ActionAsync(S, ActionStatuses.Done, doneAtMs);
 
         Assert.Equal("confirmed", await ActionVerdict.JudgeAsync(_database, S, doneAtMs, false, 2, Token));
@@ -932,7 +932,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
     [Fact]
     public async Task A_narrowed_caller_counts_only_the_incidents_its_access_reaches()
     {
-        var at = Mon * DayMs;
+        const long at = Mon * DayMs;
         await IncidentAsync("a", "i1", "oom_kill", at + 1000, ("s1", LinkLevel.Strong));
         await IncidentAsync("b", "i2", "oom_kill", at + 2000, ("s1", LinkLevel.Strong));
         await IncidentAsync("a", "i3", "oom_kill", at + 3000, "billing-svc", ("s1", LinkLevel.Strong));
@@ -979,7 +979,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
     public async Task Recap_ranks_suspects_by_strong_then_medium()
     {
         await SeedAsync("a", "s-a", Mon);
-        var at = Mon * DayMs;
+        const long at = Mon * DayMs;
         await IncidentAsync("a", "i1", "oom_kill", at + 1000, ("s-a", LinkLevel.Strong), ("s-b", LinkLevel.Strong),
             ("s-c", LinkLevel.Medium), ("s-weak", LinkLevel.Weak));
         await IncidentAsync("a", "i2", "error_spike", at + 2000, ("s-a", LinkLevel.Strong), ("s-b", LinkLevel.Medium),
@@ -1122,7 +1122,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
             Ledger, (Mon - 40L) * DayMs, Thu, Mon - 30, null, counts, days, null);
     }
 
-    private Task LedgerAsync(string source, DetectionDayRow[] days, DetectionCountRow[] counts)
+    private Task<DetectionMergeResult> LedgerAsync(string source, DetectionDayRow[] days, DetectionCountRow[] counts)
     {
         return _database.MergeDetectionPageAsync(source, Page(days, counts), true, NowMs, Token);
     }

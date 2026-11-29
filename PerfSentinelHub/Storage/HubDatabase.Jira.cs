@@ -353,7 +353,8 @@ public sealed partial class HubDatabase
     /// <summary>
     ///     Stores what one read of the ticket found, under the key Jira answered with, which is a new one
     ///     when the ticket moved. When <paramref name="actionStatus" /> differs from the action's, the action
-    ///     takes it with an event by <c>jira:</c> and the key, entering done as <see cref="UpdateActionAsync" />
+    ///     takes it with an event by <c>jira:</c> and the key, entering done as
+    ///     <see cref="UpdateActionAsync(string, string, string, bool, string, string, long, IReadOnlyList{string}, CancellationToken)" />
     ///     does, at <paramref name="doneAtMs" /> when Jira dated it. The read was asked under
     ///     <paramref name="expectedIssueKey" />: a link that has left that key or is no longer linked since,
     ///     relinked or resumed, drops it whole.

@@ -168,10 +168,10 @@ public sealed class WorkerAndRetentionTests : IDisposable
         await using (var connection = await database.OpenConnectionAsync(cancellationToken))
         await using (var command = connection.CreateCommand())
         {
-            command.CommandText = $$"""
-                                    INSERT INTO findings VALUES
-                                      ('sig','svc','type','warning','/old','h',NULL,{{50 * dayMs}},{{50 * dayMs}},'local_batch',1);
-                                    """;
+            command.CommandText = $"""
+                                   INSERT INTO findings VALUES
+                                     ('sig','svc','type','warning','/old','h',NULL,{50 * dayMs},{50 * dayMs},'local_batch',1);
+                                   """;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

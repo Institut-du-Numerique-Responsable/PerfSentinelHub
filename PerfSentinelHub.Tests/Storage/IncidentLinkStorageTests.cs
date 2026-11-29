@@ -6,7 +6,6 @@ using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
-using PerfSentinelHub.Tests.Support;
 
 namespace PerfSentinelHub.Tests.Storage;
 
@@ -258,7 +257,7 @@ public sealed class IncidentLinkStorageTests(HubApplicationFactory factory) : IC
         Assert.NotNull(context);
         Assert.Equal(new Baseline(7, 7, 700), context.Baselines["sig-a"]);
         Assert.Equal(new Baseline(7, 7, 70), context.Baselines["sig-b"]);
-        Assert.Equal([4L, 2L], context.Signatures.OrderBy(s => s.Signature).Select(s => s.KnownSeenCount));
+        Assert.Equal([4L, 2L], context.Signatures.OrderBy(s => s.Signature, StringComparer.Ordinal).Select(s => s.KnownSeenCount));
     }
 
     [Fact]

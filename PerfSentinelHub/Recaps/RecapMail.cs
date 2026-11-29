@@ -72,7 +72,7 @@ public static class RecapMail
         RecapReportSummary report, RecapSnapshot tech, Uri? publicUrl, string lang)
     {
         if (RecapViews.Frozen(tech).Incidents is not { } incidents ||
-            (incidents.Count == 0 && incidents.Suspects.Count == 0))
+            incidents is { Count: 0, Suspects.Count: 0 })
             yield break;
         var kinds = RecapText.Kinds(incidents.ByKind, lang);
         yield return HubText.Get(lang, "mail.incidents",

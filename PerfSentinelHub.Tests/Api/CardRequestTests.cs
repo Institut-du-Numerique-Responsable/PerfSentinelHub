@@ -119,7 +119,7 @@ public sealed class CardRequestTests
         Assert.Equal("label must be 1 to 80 characters with no control or format character.",
             Refused(Story(("label", new string('l', 81)))));
         foreach (var field in new[] { "title", "team", "label" })
-            foreach (var hidden in new[] { "a\u0007b", "a\u202Eb", "a\u200Bb" })
+            foreach (var hidden in new[] { "a\ab", "a\u202Eb", "a\u200Bb" })
                 Assert.StartsWith($"{field} must be", Refused(Story((field, hidden))), StringComparison.Ordinal);
         Assert.StartsWith("title must be", Refused(Story(("title", 3))), StringComparison.Ordinal);
     }
@@ -191,8 +191,8 @@ public sealed class CardRequestTests
     [Fact]
     public void A_body_that_is_not_a_json_object_is_refused()
     {
-        Assert.Equal("The body is not valid JSON.", Refused("{"u8.ToArray()));
-        Assert.Equal("The body must be a JSON object.", Refused("[]"u8.ToArray()));
+        Assert.Equal("The body is not valid JSON.", Refused([.. "{"u8]));
+        Assert.Equal("The body must be a JSON object.", Refused([.. "[]"u8]));
     }
 
     [Fact]

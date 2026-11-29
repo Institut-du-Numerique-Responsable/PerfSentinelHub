@@ -75,13 +75,15 @@ public static partial class ApiEndpoints
         IReadOnlyList<string>? freezeFrom =
             reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)];
         var nowMs = timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
-        var outcome = create
-            ? await FileActionAsync(database, write, identity, request, nowMs, freezeFrom, cancellationToken)
+        ActionWriteOutcome outcome;
+        if (create)
+            outcome = await FileActionAsync(database, write, identity, request, nowMs, freezeFrom, cancellationToken);
+        else
             // A take over keeps the status, which a take never carries, and names the caller as a POST take does.
             // With Jira, a linked action follows its ticket and is changed there, and one whose ticket is being
             // created waits for it: done meanwhile, it would be brought back to do by the ticket. Checked in the
             // write's transaction, so a take racing this PATCH cannot slip between a check and the write.
-            : await database.UpdateActionAsync(
+            outcome = await database.UpdateActionAsync(
                 write.Signature, write.Status, write.Take ? identity : write.Owner, write.Take || write.OwnerSet,
                 write.Take ? request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim) : null,
                 identity, nowMs, freezeFrom, options.Jira is not null, cancellationToken);

@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using PerfSentinelHub.Access;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Collection;
-using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 
 namespace PerfSentinelHub.Storage;

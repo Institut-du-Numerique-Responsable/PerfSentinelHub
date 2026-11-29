@@ -117,7 +117,7 @@ public sealed class RecapCoverageTests
     {
         var days = Days(Monday, Monday + 6)
             .Select(day => day.Day == Monday ? day with { OverflowDetections = 3 } : day);
-        var start = Monday * DayMs;
+        const long start = Monday * DayMs;
         var ledgers = new[]
         {
             new LedgerLife(start, start + 5 * DayMs, true),

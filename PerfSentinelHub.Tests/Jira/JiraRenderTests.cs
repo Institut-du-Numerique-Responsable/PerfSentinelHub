@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using PerfSentinelHub.Jira;
 
 namespace PerfSentinelHub.Tests.Jira;
@@ -48,7 +47,7 @@ public sealed class JiraRenderTests
     [InlineData("!http://x.example/a.png!", @"\!http://x.example/a.png\!")]
     [InlineData("a_b", @"a\_b")]
     [InlineData("a\r\nb\rc", @"a\\ b\\ c")]
-    [InlineData("tab\there\u0007", "tab here ")]
+    [InlineData("tab\there\a", "tab here ")]
     public void The_wiki_text_neutralizes_list_rule_image_and_control_characters(string text, string expected)
     {
         Assert.Equal(expected, JiraWikiMarkup.Render(One(Paragraph(text))));

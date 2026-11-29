@@ -6,7 +6,6 @@ using Microsoft.Extensions.Hosting;
 using PerfSentinelHub.Analysis;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Storage;
-using PerfSentinelHub.Tests.Support;
 
 namespace PerfSentinelHub.Tests.Api;
 
@@ -45,7 +44,7 @@ public sealed class AnalysisFetchConcurrencyTests
         {
             var enginePath = new FakeEngine { Version = $"perf-sentinel {engineVersion}" }
                 .WriteTo(Path.Combine(workspace, "perf-sentinel"));
-            using var factory = new HubApplicationFactory();
+            await using var factory = new HubApplicationFactory();
             await using var hub = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             {
                 foreach (var worker in services.Where(descriptor =>

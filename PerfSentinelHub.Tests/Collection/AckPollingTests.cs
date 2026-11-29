@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
@@ -53,7 +54,7 @@ public sealed class AckPollingTests : IDisposable
         Assert.Equal(
             new ParsedAck(
                 DaemonSignature, "daemon", "alice@example.com", null, "2026-09-20T11:28:03.924682Z",
-                "2027-08-01T00:00:00Z", DateTimeOffset.Parse("2027-08-01T00:00:00Z").ToUnixTimeMilliseconds()),
+                "2027-08-01T00:00:00Z", DateTimeOffset.Parse("2027-08-01T00:00:00Z", CultureInfo.InvariantCulture).ToUnixTimeMilliseconds()),
             mirror[0].Ack);
         Assert.Equal(
             new ParsedAck(TomlSignature, "toml", "ci-bot", "permanent baseline", "2026-05-04", null, null),

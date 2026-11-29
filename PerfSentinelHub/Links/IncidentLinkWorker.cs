@@ -28,6 +28,7 @@ public sealed partial class IncidentLinkWorker(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // The host is stopping: ending here is the normal shutdown, not a failure.
         }
     }
 
@@ -103,8 +104,7 @@ public sealed partial class IncidentLinkWorker(
             baselineTotal += known.Detections;
         }
 
-        var links = new List<StoredLink>(context.Signatures.Count);
-        foreach (var signature in context.Signatures)
+        var links = context.Signatures.Select(signature =>
         {
             var result = IncidentLinkRules.Assess(new LinkInput(
                 context.Kind,
@@ -117,8 +117,8 @@ public sealed partial class IncidentLinkWorker(
                 context.Baselines.GetValueOrDefault(signature.Signature, new Baseline(0, 0, 0)),
                 context.Recurrences.GetValueOrDefault(signature.Signature, new Recurrence(0, 0)),
                 context.SeenInBaselineDays.Contains(signature.Signature)));
-            links.Add(new StoredLink(signature.Signature, result.Level, result.Reasons, IncidentLinkRules.RulesVersion));
-        }
+            return new StoredLink(signature.Signature, result.Level, result.Reasons, IncidentLinkRules.RulesVersion);
+        }).ToList();
 
         await database.ReplaceLinksAsync(key, links, context.FindingsJson, cancellationToken);
         return true;

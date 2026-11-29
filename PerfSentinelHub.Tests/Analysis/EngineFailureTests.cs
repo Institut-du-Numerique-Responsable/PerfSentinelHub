@@ -7,7 +7,7 @@ public sealed class EngineFailureTests
     [Theory]
     [InlineData("2026-11-06T22:45:15Z ERROR sentinel_core::ingest::tempo: fetch HTTP 401 total=10\nError fetching traces from Tempo: the search matched 10 trace(s) but most fetches failed. If Tempo is running out of memory, lower --fetch-concurrency", AnalysisErrorCodes.FetchesFailed)]
     [InlineData("Error fetching traces from Tempo: the search matched 10 trace(s) but every fetch failed", AnalysisErrorCodes.FetchesFailed)]
-    [InlineData("\u001b[2m2026-11-06T22:45:15Z\u001b[0m \u001b[32m INFO\u001b[0m fetching count=400\nError: Tempo returned HTTP 400 for https://tempo/api/search", AnalysisErrorCodes.SourceRejectedRequest)]
+    [InlineData("\e[2m2026-11-06T22:45:15Z\e[0m \e[32m INFO\e[0m fetching count=400\nError: Tempo returned HTTP 400 for https://tempo/api/search", AnalysisErrorCodes.SourceRejectedRequest)]
     // The 400 in the log line is a count. The 503 is the backend down behind an answering ingress, as for a daemon.
     [InlineData("2026-11-06T22:45:15Z  INFO sentinel_core: max_traces=400\nError: backend returned HTTP 503 for https://tempo/api/traces", AnalysisErrorCodes.SourceUnreachable)]
     [InlineData("Error: Tempo returned HTTP 404 for https://tempo/api/search", AnalysisErrorCodes.SourceRejectedRequest)]
@@ -31,6 +31,6 @@ public sealed class EngineFailureTests
     {
         Assert.Equal(
             "Error: x",
-            EngineFailure.DiagnosticLines("\u001b[2m2026-11-06T22:45:15.5Z\u001b[0m ERROR a: HTTP 401\nError: x"));
+            EngineFailure.DiagnosticLines("\e[2m2026-11-06T22:45:15.5Z\e[0m ERROR a: HTTP 401\nError: x"));
     }
 }

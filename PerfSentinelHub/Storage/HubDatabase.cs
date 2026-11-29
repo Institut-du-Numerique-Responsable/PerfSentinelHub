@@ -17,6 +17,11 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
     private const string SignatureParameter = "$signature";
     private const string ObservedAtParameter = "$observed_at";
     private const string FirstSeenParameter = "$first_seen";
+    private const string FindingTypeParameter = "$finding_type";
+    private const string EndpointParameter = "$endpoint";
+
+    // The CTE ScopedFindings defines, the row a scoped read selects from.
+    private const string ScopedRow = "scoped";
 
     // An observation day is a whole day on the Hub clock.
     private const long DayMs = 86_400_000;
@@ -690,7 +695,7 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
             parameters.Add(("$excluded_services", JsonArray(excluded)));
         }
 
-        AddFilter(where, parameters, "finding_type", "$finding_type", query.FindingType);
+        AddFilter(where, parameters, "finding_type", FindingTypeParameter, query.FindingType);
         AddFilter(where, parameters, "severity", "$severity", query.Severity);
         AddFilter(where, parameters, "sample_trace_id", "$trace_id", traceId);
         AddFilter(where, parameters, "signature", SignatureParameter, query.Signature);
@@ -814,13 +819,13 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
         {
             (true, _) => (
                 $"WITH {AccessPatternsCte}, {VisibleCopiesCte}, {ScopedFindings($"(fs.signature, fs.source_id) {Visible}")},",
-                "scoped", $" AND (scoped.signature, eh.source_id) {Visible}",
+                ScopedRow, $" AND (scoped.signature, eh.source_id) {Visible}",
                 $" AND (fs.signature, fs.source_id) {Visible}"),
             (false, true) => ($"WITH {ScopedFindings($"fs.source_id {InScope}", OneSource(query) is not null)},",
-                "scoped", HeartbeatInScope, $" AND fs.source_id {InScope}"),
+                ScopedRow, HeartbeatInScope, $" AND fs.source_id {InScope}"),
             _ => ("WITH", "findings", "", "")
         };
-        var envelope = row == "scoped"
+        var envelope = row == ScopedRow
             ? $"COALESCE({CopyEnvelope("f.signature", "f.copy_source_id")}, {SharedEnvelope("f.signature")})"
             : SharedEnvelope("f.signature");
         if (query.Slim)
@@ -867,7 +872,7 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
                 SELECT finding_type, severity, status, COUNT(*)
                 FROM (
                   SELECT scoped.finding_type, scoped.severity,
-                         {StatusCase("scoped", HeartbeatInScope)} AS status
+                         {StatusCase(ScopedRow, HeartbeatInScope)} AS status
                   FROM scoped
                 )
                 GROUP BY finding_type, severity, status
@@ -1086,8 +1091,8 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
                               LIMIT 2;
                               """;
         command.Parameters.AddWithValue(ServiceParameter, finding.Service);
-        command.Parameters.AddWithValue("$finding_type", finding.FindingType);
-        command.Parameters.AddWithValue("$endpoint", finding.Endpoint);
+        command.Parameters.AddWithValue(FindingTypeParameter, finding.FindingType);
+        command.Parameters.AddWithValue(EndpointParameter, finding.Endpoint);
         command.Parameters.AddWithValue("$template_hash", finding.TemplateHash);
         command.Parameters.AddWithValue("$batch_signatures", batchSignatures);
         command.Parameters.AddWithValue("$window_start", observedAtMs - LineageWindowMs);
@@ -1187,9 +1192,9 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
         command.Parameters.AddWithValue(SignatureParameter, finding.Signature);
         command.Parameters.AddWithValue("$finding_json", finding.EnvelopeJson);
         command.Parameters.AddWithValue(ServiceParameter, finding.Service);
-        command.Parameters.AddWithValue("$finding_type", finding.FindingType);
+        command.Parameters.AddWithValue(FindingTypeParameter, finding.FindingType);
         command.Parameters.AddWithValue("$severity", finding.Severity);
-        command.Parameters.AddWithValue("$endpoint", finding.Endpoint);
+        command.Parameters.AddWithValue(EndpointParameter, finding.Endpoint);
         command.Parameters.AddWithValue("$template_hash", finding.TemplateHash);
         command.Parameters.AddWithValue("$sample_trace_id", (object?)finding.TraceId ?? DBNull.Value);
         command.Parameters.AddWithValue(FirstSeenParameter, firstSeenMs);
@@ -1269,8 +1274,8 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
         command.Parameters.AddWithValue("$finding_json", finding.EnvelopeJson);
         command.Parameters.AddWithValue(ServiceParameter, finding.Service);
         command.Parameters.AddWithValue("$severity", finding.Severity);
-        command.Parameters.AddWithValue("$finding_type", finding.FindingType);
-        command.Parameters.AddWithValue("$endpoint", finding.Endpoint);
+        command.Parameters.AddWithValue(FindingTypeParameter, finding.FindingType);
+        command.Parameters.AddWithValue(EndpointParameter, finding.Endpoint);
         command.Parameters.AddWithValue("$sample_trace_id", (object?)finding.TraceId ?? DBNull.Value);
         command.Parameters.AddWithValue("$severity_rank", FindingParser.SeverityRank(finding.Severity));
         command.Parameters.AddWithValue("$day", seenAtMs / DayMs);
@@ -1296,7 +1301,7 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
                               """;
         command.Parameters.AddWithValue(SourceIdParameter, source.SourceId);
         command.Parameters.AddWithValue(ServiceParameter, finding.Service);
-        command.Parameters.AddWithValue("$endpoint", finding.Endpoint);
+        command.Parameters.AddWithValue(EndpointParameter, finding.Endpoint);
         command.Parameters.AddWithValue(ObservedAtParameter, seenAtMs);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

@@ -29,7 +29,7 @@ public sealed class RecapJobsTests : IDisposable
 
     public RecapJobsTests()
     {
-        _jobs = new RecapJobs(ComputeAsync, () => _version, _clock, _stopping.Token, _logger);
+        _jobs = new RecapJobs(ComputeAsync, () => _version, _clock, _logger, _stopping.Token);
     }
 
     public void Dispose()
@@ -241,7 +241,7 @@ public sealed class RecapJobsTests : IDisposable
     {
         var release = new TaskCompletionSource<RecapSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         // A read that does not look at its token, as a SQLite step does not until it returns.
-        var jobs = new RecapJobs((_, _, _) => release.Task, () => _version, _clock, _stopping.Token, _logger);
+        var jobs = new RecapJobs((_, _, _) => release.Task, () => _version, _clock, _logger, _stopping.Token);
         var first = jobs.Start(Key("a"), Request, false, RecapFollower.Anonymous).Job!;
         jobs.Start(Key("b"), Request, false, RecapFollower.Anonymous);
 

@@ -318,7 +318,7 @@ jobs:
           $bytes = [IO.File]::ReadAllBytes($binary)
           if ($bytes[0] -ne 0x4d -or $bytes[1] -ne 0x5a) { throw 'missing MZ header' }
           $pe = [BitConverter]::ToInt32($bytes, 0x3c)
-          if ([Text.Encoding]::ASCII.GetString($bytes, $pe, 4) -ne "PE`0`0") { throw 'missing PE header' }
+          if ([Text.Encoding]::ASCII.GetString($bytes, $pe, 4) -ne ("PE" + [char]0 + [char]0)) { throw 'missing PE header' }
           if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) { throw 'PE is not AMD64' }
           $process = Start-Process -FilePath $binary -ArgumentList '--urls','http://127.0.0.1:5082' -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/native-smoke.log" -RedirectStandardError "$env:RUNNER_TEMP/native-smoke-error.log"
           try {
