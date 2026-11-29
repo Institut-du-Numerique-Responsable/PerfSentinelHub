@@ -26,7 +26,7 @@ public static class JiraAdf
         };
     }
 
-    // JsonArray.Add<T> is not AOT safe, and the params constructor is: the nodes go in as one array.
+    // JsonArray.Add<T> is not AOT safe: typed as JsonNode, the spread binds to Add(JsonNode?) instead.
     private static JsonArray Array(IEnumerable<JsonObject?> nodes)
     {
         return [.. nodes.OfType<JsonNode>()];
