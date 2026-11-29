@@ -1,3 +1,5 @@
+using PerfSentinelHub.Links.Models;
+
 namespace PerfSentinelHub.Links;
 
 /// <summary>
@@ -41,8 +43,12 @@ public static class IncidentLinkRules
             if (lifted) reasons.Add(new LinkReason("saturation", Value: input.Saturation));
         }
 
-        var best = (Signal)Math.Max((int)intensity, (int)recurrence);
-        var level = mechanism switch
+        return new LinkResult(Level(mechanism, (Signal)Math.Max((int)intensity, (int)recurrence)), reasons);
+    }
+
+    private static LinkLevel Level(Mechanism mechanism, Signal best)
+    {
+        return mechanism switch
         {
             Mechanism.Compatible => best switch
             {
@@ -53,7 +59,6 @@ public static class IncidentLinkRules
             Mechanism.Partial when best == Signal.High => LinkLevel.Medium,
             _ => LinkLevel.Weak
         };
-        return new LinkResult(level, reasons);
     }
 
     private static Mechanism Judge(LinkInput input)
@@ -113,7 +118,7 @@ public static class IncidentLinkRules
 
         // Its share of the incident's findings against its usual share: a busy hour raises every count alike, so
         // comparing counts to a daily mean read nearly every finding of a daytime incident as a spike.
-        var ratio = (double)input.SeenCount / input.WindowTotal / ((double)baseline.Detections / input.BaselineTotal);
+        var ratio = input.SeenCount / input.WindowTotal / (baseline.Detections / input.BaselineTotal);
         if (ratio < MediumIntensityRatio) return Signal.None;
         reasons.Add(new LinkReason("intensity", Ratio: ratio));
         return ratio >= HighIntensityRatio ? Signal.High : Signal.Medium;
