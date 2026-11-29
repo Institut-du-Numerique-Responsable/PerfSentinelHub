@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using PerfSentinelHub.Cards;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
@@ -27,6 +28,9 @@ namespace PerfSentinelHub.Api;
 [JsonSerializable(typeof(ShareLinkCreated))]
 [JsonSerializable(typeof(IReadOnlyList<SourceAckResponse>))]
 [JsonSerializable(typeof(ActionResponse))]
+[JsonSerializable(typeof(JiraTwinProblem))]
+[JsonSerializable(typeof(JiraRoutesResponse))]
+[JsonSerializable(typeof(IReadOnlyList<JiraPerson>))]
 [JsonSerializable(typeof(AccessResponse))]
 [JsonSerializable(typeof(RecapSnapshot))]
 [JsonSerializable(typeof(RecapFilterOptions))]

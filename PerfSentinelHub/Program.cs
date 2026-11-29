@@ -143,6 +143,8 @@ if (builder.Configuration.GetSection($"{HubOptions.SectionName}:Jira").Exists())
     builder.Services.AddSingleton<IJiraClient, JiraClient>();
 }
 
+builder.Services.AddSingleton<JiraHealth>();
+
 builder.Services.AddSingleton<DaemonViewGate>();
 builder.Services.AddSingleton<IncidentRefreshGate>();
 builder.Services.AddSingleton<AckRelayGate>();

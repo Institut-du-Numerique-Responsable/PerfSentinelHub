@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using PerfSentinelHub.Access;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Storage;
 
@@ -341,12 +342,22 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 group => group.Key,
                 group => group.SelectMany(finding => finding.SourceIds).ToHashSet(StringComparer.Ordinal),
                 StringComparer.Ordinal);
-        var stored = await database.ReadActionsAsync([.. sources.Keys], cancellationToken);
+        // A member of an action shows that action, so its row names the ticket and offers no take.
+        var resolved = await database.ResolveActionSignaturesAsync(sources.Keys, cancellationToken);
+        var stored = await database.ReadActionsAsync([.. resolved.Values.Distinct(StringComparer.Ordinal)],
+            cancellationToken);
         var confirmations = await ConfirmAsync(stored, sources, scope, cancellationToken);
-        return stored.ToDictionary(
+        var jira = options.Value.Jira;
+        var links = jira is null
+            ? new Dictionary<string, JiraLinkRow>(StringComparer.Ordinal)
+            : await database.ReadJiraLinksAsync([.. stored.Select(action => action.Signature)], cancellationToken);
+        var actions = stored.ToDictionary(
             action => action.Signature,
-            action => ActionOf(action, confirmations.GetValueOrDefault(action.Signature)),
+            action => ActionOf(action, confirmations.GetValueOrDefault(action.Signature),
+                JiraLinkView.Of(links.GetValueOrDefault(action.Signature), jira)),
             StringComparer.Ordinal);
+        return resolved.Where(pair => actions.ContainsKey(pair.Value))
+            .ToDictionary(pair => pair.Key, pair => actions[pair.Value], StringComparer.Ordinal);
     }
 
     private async Task<Dictionary<string, string>> ConfirmAsync(
@@ -379,7 +390,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             .ToHashSet(StringComparer.Ordinal);
     }
 
-    private static RecapAction ActionOf(StoredAction action, string? confirmation)
+    private static RecapAction ActionOf(StoredAction action, string? confirmation, JiraLinkView? jira)
     {
         return new RecapAction(
             action.Status,
@@ -392,7 +403,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 .. action.Events.Select(item =>
                     new RecapActionEvent(item.FromStatus, item.ToStatus, item.Owner, item.OwnerDisplay, item.By,
                         item.AtMs))
-            ]);
+            ],
+            jira);
     }
 
     // ------------------------------------------------------------ labels
@@ -545,7 +557,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             reads.Ranked.Count,
             reads.Previous?.Count ?? 0,
             reads.All.Count - reads.Ranked.Count,
-            CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()),
+            CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()
+                .Distinct<RecapAction>(ReferenceEqualityComparer.Instance)),
             estimate?.DaysWithoutCoefficient ?? 0);
     }
 

@@ -1,0 +1,450 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
+using PerfSentinelHub.Access;
+using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
+using PerfSentinelHub.Recaps;
+using PerfSentinelHub.Storage;
+
+namespace PerfSentinelHub.Api;
+
+public static partial class ApiEndpoints
+{
+    private const long JiraDayMs = 86_400_000;
+    private const int MaxAssignableQueryChars = 64;
+
+    private const string JiraCallerDetail =
+        "The Hub does not know who is asking, and an action is taken in somebody's name.";
+
+    private static readonly LabelTarget JiraRoutes = new(
+        false,
+        new LabelRefusal(ProblemCodes.JiraRoutesForbidden, "You may not choose the Jira project of services."),
+        new LabelRefusal(ProblemCodes.UnknownService, "The Hub holds no finding of this service."),
+        new LabelRefusal(ProblemCodes.JiraRouteReadOnly, "You can read this service but not choose its Jira project."));
+
+    // shortcut: one Hub process holds this guard against a double resume, a database reservation if it ever runs replicas.
+    private static readonly ConcurrentDictionary<string, bool> Resuming = new(StringComparer.Ordinal);
+
+    /// <summary>The Jira routes, mapped with Hub:Jira only: without it they do not exist.</summary>
+    private static void MapJiraApi(WebApplication app)
+    {
+        // Never anonymous: a ticket is opened in somebody's name.
+        app.MapPost("/api/actions/jira", WriteJiraActionAsync);
+        app.MapGet("/api/jira/assignable", FindAssignableAsync);
+        app.MapGet("/api/jira/routes", GetJiraRoutesAsync);
+        app.MapPut("/api/jira/routes", SetJiraRouteAsync);
+    }
+
+    /// <summary>
+    ///     A Jira gesture on a finding, checked as <see cref="WriteActionAsync" /> checks an action and in the same
+    ///     order, before the body names the gesture and long before Jira is called.
+    /// </summary>
+    // Every parameter is the route's own or a collaborator the router injects.
+#pragma warning disable S107
+    private static async Task<IResult> WriteJiraActionAsync(
+        HttpRequest request,
+        HubDatabase database,
+        AccessPolicy access,
+        IJiraClient jira,
+        IOptions<HubOptions> options,
+        TimeProvider timeProvider,
+        IHostApplicationLifetime lifetime,
+        CancellationToken cancellationToken)
+#pragma warning restore S107
+    {
+        if (RelayIdentity(request, options.Value) is not { } identity)
+            return Problem(StatusCodes.Status403Forbidden, ProblemCodes.UnknownCaller, JiraCallerDetail);
+        if (RefuseForeignRequest(request) is { } refusal)
+            return refusal;
+        var writes = access.Scope(request.HttpContext, AccessPermissions.ActionsWrite);
+        if (writes.IsNothing)
+            return Problem(StatusCodes.Status403Forbidden, ProblemCodes.ActionsForbidden,
+                "You may not act on findings.");
+        var payload = await ReadBodyAsync(request, cancellationToken, MaxAckBodyBytes);
+        if (payload is null)
+            return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (JiraWrite.TryParse(payload, out var error) is not { } write)
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+                error ?? "The request is invalid.");
+
+        var reads = access.Scope(request.HttpContext, AccessPermissions.FindingsRead);
+        var copies = await database.ReadFindingCopiesAsync(write.Signature, cancellationToken);
+        if (RefuseCopies(copies, reads, writes) is { } refused)
+            return refused;
+
+        var gesture = new JiraGesture(write, identity,
+            request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim), database, jira, options.Value,
+            timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), reads,
+            reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)],
+            // Jira's answer and the writes after it outlive the request: a closed tab must not lose a ticket.
+            lifetime.ApplicationStopping, cancellationToken);
+        return write.Mode switch
+        {
+            JiraWrite.Link => await LinkTicketAsync(gesture),
+            JiraWrite.Resume => await ResumeTicketAsync(gesture),
+            JiraWrite.Join => await JoinTwinAsync(gesture),
+            _ => await OpenTicketAsync(gesture)
+        };
+    }
+
+    // ------------------------------------------------------------ take and assign
+
+    private static async Task<IResult> OpenTicketAsync(JiraGesture gesture)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
+        // A member of another action is covered by it already.
+        if ((await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request)).Count > 0)
+            return ActionExistsProblem();
+        if (!write.CreateAnyway && await database.ReadLinkedTwinAsync(write.Signature, gesture.Request) is { } twin)
+            return TypedResults.Json(
+                new JiraTwinProblem("A twin of this finding already has a Jira ticket; join it or create another one.",
+                    ProblemCodes.JiraTwinLinked, twin.IssueKey, twin.Signature),
+                HubJsonContext.Default.JiraTwinProblem, statusCode: StatusCodes.Status409Conflict);
+        if (await gesture.FactsAsync(null) is not { } facts)
+            return UnknownFindingProblem();
+        if (await gesture.ProjectAsync(facts.Service) is not { } project)
+            return NoProjectProblem();
+
+        var take = write.Mode == JiraWrite.Take;
+        if (!await database.TryReserveJiraActionAsync(write.Signature,
+                take ? ActionStatuses.InProgress : ActionStatuses.Todo, take ? gesture.Identity : null,
+                take ? gesture.DisplayName : null, gesture.Identity, gesture.NowMs, gesture.FreezeFrom, gesture.Request))
+            return ActionExistsProblem();
+
+        var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, write.AssigneeId), gesture.Stopping);
+        if (created.Value is not { } key)
+        {
+            await database.AbandonJiraReservationAsync(write.Signature, CancellationToken.None);
+            return JiraProblem(created.Failure, created.Detail);
+        }
+
+        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
+            CancellationToken.None);
+        return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
+    }
+
+    private static JiraIssueDraft Draft(string project, JiraTicketFacts facts, string? assigneeId)
+    {
+        return new JiraIssueDraft(project, JiraTicketWriter.Summary(facts), JiraTicketWriter.Description(facts),
+            assigneeId);
+    }
+
+    // ------------------------------------------------------------ link
+
+    /// <summary>
+    ///     Ties the finding to a ticket somebody opened by hand, once Jira says it exists. A done action, a linked
+    ///     one and one whose ticket is being created are refused before Jira is asked.
+    /// </summary>
+    private static async Task<IResult> LinkTicketAsync(JiraGesture gesture)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
+        var holder = (await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request))
+            .GetValueOrDefault(write.Signature);
+        if (holder is not null && holder != write.Signature)
+            return ActionExistsProblem();
+        if (holder is not null && await RefuseLinkAsync(gesture) is { } refused)
+            return refused;
+
+        var read = await gesture.Jira.ReadIssueAsync(write.IssueKey!, gesture.Stopping);
+        if (read.Value is not { } issue)
+            return read.Failure == JiraFailure.NotFound
+                ? Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.JiraIssueNotFound,
+                    "Jira knows no such ticket, or the Hub's account cannot see it.")
+                : JiraProblem(read.Failure, read.Detail);
+
+        var project = issue.Key[..issue.Key.LastIndexOf('-')];
+        var status = JiraRules.ActionStatus(issue.Category);
+        if (holder is not null)
+            await database.LinkExistingActionAsync(write.Signature, issue.Key, project, gesture.Identity,
+                gesture.NowMs, gesture.Request);
+        else if (await database.TryReserveJiraActionAsync(write.Signature, status, null, null, gesture.Identity,
+                     gesture.NowMs, gesture.FreezeFrom, gesture.Request))
+            await database.CompleteJiraLinkAsync(write.Signature, issue.Key, project, gesture.Identity,
+                gesture.NowMs, CancellationToken.None);
+        else
+            return ActionExistsProblem();
+
+        // The action takes the ticket's state now rather than at the next sync.
+        await database.ApplyJiraReadAsync(write.Signature, issue.Key, issue.Category, issue.AssigneeDisplay, status,
+            JiraRules.DoneAtMs(issue, null, gesture.NowMs), gesture.NowMs, CancellationToken.None);
+        return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status200OK);
+    }
+
+    // A done fix keeps its verdict and is resumed instead: a ticket to do would bring it back to do.
+    private static async Task<IResult?> RefuseLinkAsync(JiraGesture gesture)
+    {
+        var signature = gesture.Write.Signature;
+        var action = (await gesture.Database.ReadActionsAsync([signature], gesture.Request)).Single();
+        if (action.Status == ActionStatuses.Done)
+            return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionDone,
+                "This action is done; resume it if the finding comes back.");
+        return (await gesture.Database.ReadJiraLinkAsync(signature, gesture.Request))?.State switch
+        {
+            "linked" => ActionLinkedProblem(),
+            "pending" => Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
+                "A Jira ticket is being created for this action; try again in a moment."),
+            _ => null
+        };
+    }
+
+    // ------------------------------------------------------------ resume
+
+    private static async Task<IResult> ResumeTicketAsync(JiraGesture gesture)
+    {
+        var signature = gesture.Write.Signature;
+        if ((await gesture.Database.ResolveActionSignaturesAsync([signature], gesture.Request))
+            .GetValueOrDefault(signature) is not { } action)
+            return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoAction, "This finding has no action yet.");
+        if (!Resuming.TryAdd(action, true))
+            return Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
+                "A Jira ticket is being created for this action; try again in a moment.");
+        try
+        {
+            return await ResumeHeldAsync(gesture, action);
+        }
+        finally
+        {
+            Resuming.TryRemove(action, out _);
+        }
+    }
+
+    /// <summary>
+    ///     A new ticket for a fix the engine contradicts or that came back, related to the old one, which the action
+    ///     leaves for it, back to do. The old key stays in the events the sync wrote under it.
+    /// </summary>
+    private static async Task<IResult> ResumeHeldAsync(JiraGesture gesture, string action)
+    {
+        var database = gesture.Database;
+        var stored = (await database.ReadActionsAsync([action], gesture.Request)).Single();
+        var link = await database.ReadJiraLinkAsync(action, gesture.Request);
+        if (stored.DoneAtMs is not { } doneAtMs || stored.Status != ActionStatuses.Done ||
+            link is not { State: "linked" } ||
+            await ActionVerdict.JudgeAsync(database, action, doneAtMs, true, gesture.Settings.GraceDays,
+                gesture.Request) is not ("contradicted" or "came_back"))
+            return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotResumable,
+                "Only a done action with a Jira ticket that the engine contradicts or that came back can be resumed.");
+
+        var doneDay = (int)(doneAtMs / JiraDayMs);
+        var since = await database.CountDetectionsAfterAsync(
+            [action, .. await database.ReadActionMembersAsync(action, gesture.Request)], doneDay, gesture.Request);
+        var resume = new JiraResumeFacts(link.IssueKey, doneDay, (int)Math.Min(since, int.MaxValue));
+        if (await gesture.FactsAsync(resume) is not { } facts)
+            return UnknownFindingProblem();
+        var project = await gesture.ProjectAsync(facts.Service) ?? link.ProjectKey;
+
+        var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, gesture.Write.AssigneeId),
+            gesture.Stopping);
+        if (created.Value is not { } key)
+            return JiraProblem(created.Failure, created.Detail);
+        // Best effort: the new ticket names the old one in its text whatever Jira answers here.
+        await gesture.Jira.LinkRelatesAsync(key, link.IssueKey, gesture.Stopping);
+        await database.RelinkJiraActionAsync(action, key, project, gesture.Identity, gesture.NowMs,
+            CancellationToken.None);
+        // A busy lock leaves the action done, which the sync then reads back to do from the new ticket.
+        await database.UpdateActionAsync(action, ActionStatuses.Todo, null, false, null, gesture.Identity,
+            gesture.NowMs, null, CancellationToken.None);
+        return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status201Created);
+    }
+
+    // ------------------------------------------------------------ join
+
+    /// <summary>Makes the finding a member of its twin's action, so it follows that ticket.</summary>
+    private static async Task<IResult> JoinTwinAsync(JiraGesture gesture)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
+        var action = write.ActionSignature!;
+        if (!JiraRules.AreTwins(write.Signature, action))
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+                "signature and action_signature must be twins: the same finding under another type.");
+        var resolved = await database.ResolveActionSignaturesAsync([write.Signature, action], gesture.Request);
+        if (resolved.GetValueOrDefault(action) != action)
+            return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoAction, "This finding has no action yet.");
+        if (resolved.TryGetValue(write.Signature, out var holder))
+            return holder == action
+                ? await JiraActionAnswerAsync(gesture, action, StatusCodes.Status200OK)
+                : ActionExistsProblem();
+
+        await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Identity, gesture.NowMs,
+            gesture.Request);
+        return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status200OK);
+    }
+
+    // ------------------------------------------------------------ answers
+
+    private static async Task<IResult> JiraActionAnswerAsync(JiraGesture gesture, string signature, int statusCode)
+    {
+        var action = (await gesture.Database.ReadActionsAsync([signature], CancellationToken.None)).Single();
+        var link = await gesture.Database.ReadJiraLinkAsync(signature, CancellationToken.None);
+        return TypedResults.Json(
+            new ActionResponse(action.Signature, action.Status, action.Owner, action.OwnerDisplay, action.CreatedBy,
+                action.CreatedAtMs, action.UpdatedAtMs, action.DoneAtMs, JiraLinkView.Of(link, gesture.Settings)),
+            HubJsonContext.Default.ActionResponse, statusCode: statusCode);
+    }
+
+    // What Jira answered, as the caller reads it: the Hub's own trouble with Jira is a 502, what Jira refused a 422.
+    private static JsonHttpResult<AnalysisProblem> JiraProblem(JiraFailure? failure, string? detail)
+    {
+        return failure switch
+        {
+            JiraFailure.Unauthorized => Problem(StatusCodes.Status502BadGateway, ProblemCodes.JiraUnauthorized,
+                "Jira refused the Hub's token, which may have expired."),
+            JiraFailure.Forbidden => Problem(StatusCodes.Status502BadGateway, ProblemCodes.JiraForbidden,
+                "The Hub's Jira account may not do this."),
+            JiraFailure.Unreachable => Problem(StatusCodes.Status502BadGateway, ProblemCodes.JiraUnreachable,
+                "Jira could not be reached."),
+            _ => Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.JiraRejected,
+                detail ?? "Jira refused the request.")
+        };
+    }
+
+    private static JsonHttpResult<AnalysisProblem> ActionExistsProblem()
+    {
+        return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionExists,
+            "This finding already has an action; change it with PATCH.");
+    }
+
+    private static JsonHttpResult<AnalysisProblem> ActionLinkedProblem()
+    {
+        return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionLinked,
+            "This action follows its Jira ticket; change it in Jira.");
+    }
+
+    private static JsonHttpResult<AnalysisProblem> UnknownFindingProblem()
+    {
+        return Problem(StatusCodes.Status404NotFound, ProblemCodes.UnknownFinding, "The Hub holds no such finding.");
+    }
+
+    private static JsonHttpResult<AnalysisProblem> NoProjectProblem()
+    {
+        return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+            "project is required: the service has no Jira route and Hub:Jira:DefaultProject is unset.");
+    }
+
+    // ------------------------------------------------------------ assignable people and routes
+
+    /// <summary>The people a ticket of the project can go to, for whoever may act on findings.</summary>
+    private static async Task<IResult> FindAssignableAsync(
+        HttpRequest request,
+        AccessPolicy access,
+        IJiraClient jira,
+        IOptions<HubOptions> options,
+        CancellationToken cancellationToken)
+    {
+        if (RelayIdentity(request, options.Value) is null)
+            return Problem(StatusCodes.Status403Forbidden, ProblemCodes.UnknownCaller, JiraCallerDetail);
+        if (access.Scope(request.HttpContext, AccessPermissions.ActionsWrite).IsNothing)
+            return Problem(StatusCodes.Status403Forbidden, ProblemCodes.ActionsForbidden,
+                "You may not act on findings.");
+        var project = ReadOptional(request, "project");
+        var query = ReadOptional(request, "query");
+        if (!HasValidUtf8(request.QueryString.Value) || !JiraOptions.IsProjectKey(project) ||
+            query is not { Length: <= MaxAssignableQueryChars } || query.Any(char.IsControl))
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+                "project must be a Jira project key and query 1 to 64 characters with no control character.");
+
+        var found = await jira.FindAssignableAsync(project!, query, cancellationToken);
+        return found.Value is { } people
+            ? TypedResults.Json(people, HubJsonContext.Default.IReadOnlyListJiraPerson)
+            : JiraProblem(found.Failure, found.Detail);
+    }
+
+    /// <summary>
+    ///     The project of each service the caller may route, with the same permission as naming services, and the
+    ///     default a service without one falls back on.
+    /// </summary>
+    private static async Task<IResult> GetJiraRoutesAsync(
+        HttpRequest request,
+        HubDatabase database,
+        AccessPolicy access,
+        IOptions<HubOptions> options,
+        CancellationToken cancellationToken)
+    {
+        var writes = access.Scope(request.HttpContext, AccessPermissions.LabelsWrite);
+        if (writes.IsNothing)
+            return Problem(StatusCodes.Status403Forbidden, JiraRoutes.MayNot.Code, JiraRoutes.MayNot.Detail);
+        var reads = access.Scope(request.HttpContext, AccessPermissions.FindingsRead);
+        var unscoped = reads.Patterns is null && writes.Patterns is null;
+        var routes = new List<JiraRouteView>();
+        foreach (var (service, project) in (await database.ReadJiraRoutesAsync(cancellationToken))
+                 .OrderBy(route => route.Key, StringComparer.Ordinal))
+            // Routes are Hub-wide, like service names: a scoped caller sees those of the services it may route.
+            if (unscoped || (await database.ReadLabelCopiesAsync(service, null, Routable, cancellationToken))
+                .Any(Routable))
+                routes.Add(new JiraRouteView(service, project));
+        return TypedResults.Json(new JiraRoutesResponse(options.Value.Jira!.DefaultProject, routes),
+            HubJsonContext.Default.JiraRoutesResponse);
+
+        bool Routable(AccessCopy copy)
+        {
+            return reads.Reads(copy) && writes.Writes(copy);
+        }
+    }
+
+    /// <summary>Routes a service's tickets to a project, or back to the default for a null project.</summary>
+    private static async Task<IResult> SetJiraRouteAsync(
+        HttpRequest request,
+        HubDatabase database,
+        AccessPolicy access,
+        IOptions<HubOptions> options,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (RelayIdentity(request, options.Value) is not { } identity)
+            return Problem(StatusCodes.Status403Forbidden, ProblemCodes.UnknownCaller,
+                "The Hub does not know who is asking, and a label is set in somebody's name.");
+        if (RefuseForeignRequest(request) is { } refusal)
+            return refusal;
+        var writes = access.Scope(request.HttpContext, AccessPermissions.LabelsWrite);
+        if (writes.IsNothing)
+            return Problem(StatusCodes.Status403Forbidden, JiraRoutes.MayNot.Code, JiraRoutes.MayNot.Detail);
+        var payload = await ReadBodyAsync(request, cancellationToken, MaxAckBodyBytes);
+        if (payload is null)
+            return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (JiraWrite.TryParseRoute(payload, out var error) is not { } route)
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+                error ?? "The request is invalid.");
+
+        var reads = access.Scope(request.HttpContext, AccessPermissions.FindingsRead);
+        var copies = await database.ReadLabelCopiesAsync(route.Service, null,
+            copy => reads.Reads(copy) && writes.Writes(copy), cancellationToken);
+        if (RefuseLabel(copies, reads, writes, JiraRoutes) is { } refused)
+            return refused;
+
+        await database.SetJiraRouteAsync(route.Service, route.Project, identity,
+            timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>One gesture's request, caller and collaborators, handed from the checks to the mode that runs it.</summary>
+    private sealed record JiraGesture(
+        JiraWrite Write,
+        string Identity,
+        string? DisplayName,
+        HubDatabase Database,
+        IJiraClient Jira,
+        HubOptions Options,
+        long NowMs,
+        AccessScope Reads,
+        IReadOnlyList<string>? FreezeFrom,
+        CancellationToken Stopping,
+        CancellationToken Request)
+    {
+        public JiraOptions Settings => Options.Jira!;
+
+        public Task<JiraTicketFacts?> FactsAsync(JiraResumeFacts? resume)
+        {
+            return JiraFacts.ReadAsync(Database, Options, Write.Signature, Narrowing(Reads),
+                DisplayName ?? Identity, resume, NowMs, Request);
+        }
+
+        // The body's project, else the service's route, else the default.
+        public async Task<string?> ProjectAsync(string service)
+        {
+            return Write.Project ??
+                   (await Database.ReadJiraRoutesAsync(Request)).GetValueOrDefault(service) ??
+                   Settings.DefaultProject;
+        }
+    }
+}

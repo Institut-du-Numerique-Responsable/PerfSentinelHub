@@ -1,3 +1,6 @@
+using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Storage;
+
 namespace PerfSentinelHub.Jira;
 
 public enum JiraFailure
@@ -41,3 +44,24 @@ public sealed record JiraIssueState(
 
 /// <summary>A person a ticket can go to. Id is the accountId on Cloud and the name on Data Center.</summary>
 public sealed record JiraPerson(string Id, string Display);
+
+/// <summary>
+///     A ticket link as the Hub shows it: the key and its page in Jira, the link's state (linked or broken), and
+///     what the last read of the ticket found. Category is the statusCategory key, as stored.
+/// </summary>
+public sealed record JiraLinkView(
+    string IssueKey,
+    Uri Url,
+    string State,
+    string? Category,
+    string? AssigneeDisplay,
+    long? ReadAtMs)
+{
+    /// <summary>The view of a stored link, null for none, for a reservation Jira has not answered, or without a site.</summary>
+    public static JiraLinkView? Of(JiraLinkRow? link, JiraOptions? jira)
+    {
+        if (link is not { IssueKey.Length: > 0 } || jira?.Browse(link.IssueKey) is not { } url)
+            return null;
+        return new JiraLinkView(link.IssueKey, url, link.State, link.Category, link.AssigneeDisplay, link.ReadAtMs);
+    }
+}

@@ -1,0 +1,625 @@
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
+using PerfSentinelHub.Storage;
+
+namespace PerfSentinelHub.Tests.Api;
+
+/// <summary>
+///     The Jira gestures of POST /api/actions/jira, the routes and the assignable search, over a fake Jira.
+///     Access is off, so every caller is an admin named by the proxy header; AccessRoutesTests owns the roles.
+/// </summary>
+public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<HubApplicationFactory>, IAsyncLifetime
+{
+    // The factory's clock, fixed.
+    private const long NowMs = 10_000;
+    private const string Path = "/api/actions/jira";
+
+    private readonly FakeJiraClient _jira = new();
+    private HttpClient _client = null!;
+    private WebApplicationFactory<Program> _scoped = null!;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public ValueTask InitializeAsync()
+    {
+        _scoped = WithJira(AckRelayApiTests.Scoped(factory, true, TimeSpan.FromSeconds(10)), _jira);
+        _client = _scoped.CreateClient();
+        return ValueTask.CompletedTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _client.Dispose();
+        await _scoped.DisposeAsync();
+    }
+
+    // ------------------------------------------------------------ take and assign
+
+    [Fact]
+    public async Task Take_creates_the_ticket_in_the_project_of_the_routed_service()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "routed", "pay-svc");
+        await factory.Database.SetJiraRouteAsync("pay-svc", "PAY", "alice", NowMs, Token);
+
+        using var response = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var draft = Assert.Single(_jira.Created);
+        Assert.Equal("PAY", draft.ProjectKey);
+        var body = await JsonOf(response);
+        Assert.Equal("in_progress", body["status"]!.GetValue<string>());
+        Assert.Equal("alice", body["owner"]!.GetValue<string>());
+        var jira = body["jira"]!;
+        Assert.Equal("PAY-101", jira["issue_key"]!.GetValue<string>());
+        Assert.Equal("https://acme.atlassian.net/browse/PAY-101", jira["url"]!.GetValue<string>());
+        Assert.Equal("linked", jira["state"]!.GetValue<string>());
+        Assert.Equal(new JiraLinkRow(signature, "PAY-101", "PAY", "linked", null, null, null, null),
+            await factory.Database.ReadJiraLinkAsync(signature, Token));
+    }
+
+    [Fact]
+    public async Task Take_without_a_route_goes_to_the_default_project()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "unrouted");
+
+        using var response = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("OPS", Assert.Single(_jira.Created).ProjectKey);
+        Assert.Contains("Taken from Perf Sentinel Hub by alice",
+            Flatten(Assert.Single(_jira.Created).Description), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Assign_to_the_project_of_the_body_files_a_todo_for_that_person()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "assigned", "pay-svc");
+        await factory.Database.SetJiraRouteAsync("pay-svc", "PAY", "alice", NowMs, Token);
+
+        using var response = await SendAsync(Body(signature, "assign", project: "WEB", assignee: "acc-42"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var draft = Assert.Single(_jira.Created);
+        Assert.Equal(("WEB", "acc-42"), (draft.ProjectKey, draft.AssigneeId));
+        Assert.Equal("todo", (await JsonOf(response))["status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Two_simultaneous_takes_create_one_ticket_and_the_second_is_a_409_before_Jira()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "double-click");
+        _jira.CreateGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = SendAsync(Body(signature, "take"));
+        await WaitUntilAsync(() => !_jira.Created.IsEmpty);
+        using var second = await SendAsync(Body(signature, "take"));
+        _jira.CreateGate.SetResult();
+        using var firstResponse = await first;
+
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal("action_exists", (await JsonOf(second))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        Assert.Single(_jira.Created);
+    }
+
+    [Fact]
+    public async Task A_ticket_Jira_refuses_leaves_no_action_and_answers_422_with_its_detail()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "refused");
+        _jira.CreateFailure = (JiraFailure.Rejected, "Field 'customfield_1' is required.");
+
+        using var response = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal("jira_rejected", body["code"]!.GetValue<string>());
+        Assert.Equal("Field 'customfield_1' is required.", body["detail"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionsAsync([signature], Token));
+        Assert.Null(await factory.Database.ReadJiraLinkAsync(signature, Token));
+        using var recap = await _client.GetAsync("/api/recap?period=day", Token);
+        var priority = (await JsonOf(recap))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == signature)!;
+        Assert.Null(priority["action"]);
+    }
+
+    [Theory]
+    [InlineData(JiraFailure.Unauthorized, "jira_unauthorized")]
+    [InlineData(JiraFailure.Forbidden, "jira_forbidden")]
+    [InlineData(JiraFailure.Unreachable, "jira_unreachable")]
+    public async Task A_Jira_that_cannot_be_used_is_a_502(JiraFailure failure, string code)
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "fail-" + code);
+        _jira.CreateFailure = (failure, null);
+
+        using var response = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(code, (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionsAsync([signature], Token));
+    }
+
+    // ------------------------------------------------------------ twins
+
+    [Fact]
+    public async Task A_linked_twin_is_offered_then_joined_and_create_anyway_opens_a_second_ticket()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "twin");
+        var twin = await SeedAsync("redundant_sql", "twin");
+        var third = await SeedAsync("slow_sql", "twin");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+
+        using var offered = await SendAsync(Body(twin, "take"));
+
+        Assert.Equal(HttpStatusCode.Conflict, offered.StatusCode);
+        var problem = await JsonOf(offered);
+        Assert.Equal("jira_twin_linked", problem["code"]!.GetValue<string>());
+        Assert.Equal("OPS-101", problem["issue_key"]!.GetValue<string>());
+        Assert.Equal(linked, problem["action_signature"]!.GetValue<string>());
+
+        using var joined = await SendAsync(Body(twin, "join", actionSignature: linked));
+
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+        Assert.Equal("OPS-101", (await JsonOf(joined))["jira"]!["issue_key"]!.GetValue<string>());
+        Assert.Equal([twin], await factory.Database.ReadActionMembersAsync(linked, Token));
+
+        using var anyway = await SendAsync(Body(third, "take", createAnyway: true));
+
+        Assert.Equal(HttpStatusCode.Created, anyway.StatusCode);
+        Assert.Equal(2, _jira.Created.Count);
+    }
+
+    [Fact]
+    public async Task A_joined_member_shows_its_action_in_the_recap()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "recap-member");
+        var twin = await SeedAsync("redundant_sql", "recap-member");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+        (await SendAsync(Body(twin, "join", actionSignature: linked))).Dispose();
+
+        using var recap = await _client.GetAsync("/api/recap?period=day", Token);
+
+        var priority = (await JsonOf(recap))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == twin)!;
+        Assert.Equal("OPS-101", priority["action"]!["jira"]!["issue_key"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Join_refuses_what_is_not_a_twin_or_already_has_an_action()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "join-guard");
+        var stranger = await SeedAsync("redundant_sql", "join-other");
+        var owned = await SeedAsync("slow_sql", "join-guard");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+        await factory.Database.CreateActionAsync(owned, ActionStatuses.Todo, null, null, "bob", NowMs, null, Token);
+
+        using var notTwin = await SendAsync(Body(stranger, "join", actionSignature: linked));
+        using var self = await SendAsync(Body(linked, "join", actionSignature: linked));
+        using var hasAction = await SendAsync(Body(owned, "join", actionSignature: linked));
+
+        Assert.Equal(HttpStatusCode.BadRequest, notTwin.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, self.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, hasAction.StatusCode);
+        Assert.Equal("action_exists", (await JsonOf(hasAction))["code"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionMembersAsync(linked, Token));
+    }
+
+    // ------------------------------------------------------------ link
+
+    [Fact]
+    public async Task Link_ties_a_new_action_to_a_ticket_that_exists()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "link-new");
+        _jira.Issues["OPS-7"] = new JiraIssueState("OPS-7", "indeterminate", "Bob", null, null);
+
+        using var response = await SendAsync(Body(signature, "link", issueKey: "OPS-7"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal("in_progress", body["status"]!.GetValue<string>());
+        Assert.Equal("Bob", body["jira"]!["assignee_display"]!.GetValue<string>());
+        Assert.Equal("linked", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.State);
+    }
+
+    [Fact]
+    public async Task Link_on_a_done_action_is_a_409_action_done_without_Jira()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "link-done");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Done, null, null, "bob", NowMs, null,
+            Token);
+        _jira.Issues["OPS-8"] = new JiraIssueState("OPS-8", "new", null, null, null);
+
+        using var response = await SendAsync(Body(signature, "link", issueKey: "OPS-8"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("action_done", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal(0, _jira.Calls);
+    }
+
+    [Fact]
+    public async Task Link_refuses_a_linked_or_pending_action()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "link-linked");
+        var pending = await SeedAsync("n_plus_one_sql", "link-pending");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+        await factory.Database.TryReserveJiraActionAsync(pending, ActionStatuses.Todo, null, null, "bob", NowMs,
+            null, Token);
+        _jira.Issues["OPS-9"] = new JiraIssueState("OPS-9", "new", null, null, null);
+
+        using var onLinked = await SendAsync(Body(linked, "link", issueKey: "OPS-9"));
+        using var onPending = await SendAsync(Body(pending, "link", issueKey: "OPS-9"));
+
+        Assert.Equal("action_linked", (await JsonOf(onLinked))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Conflict, onPending.StatusCode);
+        Assert.Equal("jira_link_pending", (await JsonOf(onPending))["code"]!.GetValue<string>());
+        Assert.Equal("pending", (await factory.Database.ReadJiraLinkAsync(pending, Token))!.State);
+    }
+
+    [Fact]
+    public async Task Link_to_a_key_Jira_does_not_know_is_a_422()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "link-unknown");
+
+        using var response = await SendAsync(Body(signature, "link", issueKey: "OPS-404"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("jira_issue_not_found", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionsAsync([signature], Token));
+    }
+
+    // ------------------------------------------------------------ resume
+
+    [Fact]
+    public async Task Resume_opens_a_ticket_related_to_the_old_one_and_reopens_the_action()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "resume");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "done", null, ActionStatuses.Done, 0, NowMs,
+            Token);
+        await DetectAsync(signature, 5, 3);
+
+        using var response = await SendAsync(Body(signature, "resume"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal("todo", body["status"]!.GetValue<string>());
+        Assert.Equal("OPS-102", body["jira"]!["issue_key"]!.GetValue<string>());
+        Assert.Equal(("OPS-102", "OPS-101"), Assert.Single(_jira.Links));
+        Assert.Contains("This ticket resumes OPS-101", Flatten(_jira.Created.Last().Description),
+            StringComparison.Ordinal);
+        var action = Assert.Single(await factory.Database.ReadActionsAsync([signature], Token));
+        Assert.Equal(new StoredActionEvent("done", "todo", "alice", null, "alice", NowMs), action.Events[^1]);
+    }
+
+    [Fact]
+    public async Task Resume_on_a_confirmed_action_is_a_409()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "resume-confirmed");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "done", null, ActionStatuses.Done, 0, NowMs,
+            Token);
+        await SealAsync(5);
+
+        using var response = await SendAsync(Body(signature, "resume"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("action_not_resumable", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Single(_jira.Created);
+    }
+
+    // ------------------------------------------------------------ the action follows its ticket
+
+    [Fact]
+    public async Task A_PATCH_on_a_linked_action_is_a_409()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "patch-linked");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+
+        using var request = Request("PATCH", "/api/actions", "alice");
+        request.Content = Json(new JsonObject { ["signature"] = signature, ["status"] = "done" });
+        using var response = await _client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal("action_linked", body["code"]!.GetValue<string>());
+        Assert.Equal("This action follows its Jira ticket; change it in Jira.", body["detail"]!.GetValue<string>());
+    }
+
+    // ------------------------------------------------------------ rights
+
+    [Fact]
+    public async Task A_gesture_needs_an_identity_and_never_calls_Jira_without_one()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "no-identity");
+
+        using var response = await SendAsync(Body(signature, "take"), null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("unknown_caller", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal(0, _jira.Calls);
+    }
+
+    [Fact]
+    public async Task A_viewer_reads_its_email_but_may_not_take_and_Jira_is_never_called()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "viewer");
+        await using var provider = await FakeProvider.StartAsync(new Dictionary<string, string>
+        {
+            ["viewer"] = """{"sub":"u-view","email":"view@example.internal","groups":["/viewers"]}"""
+        });
+        await using var hub = WithJira(factory.WithWebHostBuilder(builder =>
+        {
+            // The host is built inside this scope, before the provider is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            provider.Configure(builder);
+            builder.UseSetting("Hub:MetricsPort", "9464");
+            builder.ConfigureServices(services =>
+            {
+                // The factory's clock sits in 1970, where every session cookie has already expired.
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(TimeProvider.System);
+                services.PostConfigure<HubOptions>(options => options.Access = new AccessOptions
+                {
+                    Enabled = true,
+                    Admins = ["u-admin"],
+                    Projects = [new ProjectOptions { Name = "all", Patterns = [new PatternOptions { Source = "test" }] }],
+                    Roles = [new RoleOptions { Name = "viewer", Permissions = ["findings.read"] }],
+                    Grants = [new GrantOptions { Group = "/viewers", Project = "all", Role = "viewer" }]
+                });
+            });
+        }), _jira);
+        using var client = FakeProvider.Client(hub);
+        (await FakeProvider.SignInAsync(client, "viewer")).Dispose();
+        using var request = Request("POST", Path, null);
+        request.Headers.Add("Sec-Fetch-Site", "same-origin");
+        request.Content = Json(Body(signature, "take"));
+
+        using var response = await client.SendAsync(request, Token);
+        using var status = await client.GetAsync("/api/status", Token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("actions_forbidden", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal(0, _jira.Calls);
+        // The take dialog looks the caller up in Jira by the e-mail the session carries.
+        Assert.Equal("view@example.internal", (await JsonOf(status))["email"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Without_Jira_the_gesture_route_does_not_exist()
+    {
+        await using var plain = AckRelayApiTests.Scoped(factory, true, TimeSpan.FromSeconds(10));
+        using var client = plain.CreateClient();
+        using var request = Request("POST", Path, "alice");
+        request.Content = Json(Body("n_plus_one_sql:order-svc:x", "take"));
+
+        using var response = await client.SendAsync(request, Token);
+        using var status = await client.GetAsync("/api/status", Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null((await JsonOf(status))["jira"]);
+    }
+
+    [Fact]
+    public async Task Status_names_the_Jira_site()
+    {
+        using var response = await _client.GetAsync("/api/status", Token);
+
+        var jira = (await JsonOf(response))["jira"]!;
+        Assert.True(jira["enabled"]!.GetValue<bool>());
+        Assert.Equal("https://acme.atlassian.net/", jira["base_url"]!.GetValue<string>());
+        Assert.Null(jira["last_error"]);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("""{"mode":"take"}""")]
+    [InlineData("""{"signature":"..","mode":"take"}""")]
+    [InlineData("""{"signature":"s","mode":"grab"}""")]
+    [InlineData("""{"signature":"s","mode":"take","project":"ops"}""")]
+    [InlineData("""{"signature":"s","mode":"take","assignee_id":""}""")]
+    [InlineData("""{"signature":"s","mode":"link"}""")]
+    [InlineData("""{"signature":"s","mode":"link","issue_key":"OPS-"}""")]
+    [InlineData("""{"signature":"s","mode":"link","issue_key":"ops-1"}""")]
+    [InlineData("""{"signature":"s","mode":"join"}""")]
+    [InlineData("""{"signature":"s","mode":"take","create_anyway":"yes"}""")]
+    public async Task An_invalid_gesture_is_a_400_without_Jira(string body)
+    {
+        using var request = Request("POST", Path, "alice");
+        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var response = await _client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, _jira.Calls);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""{"project":"OPS"}""")]
+    [InlineData("""{"service":"order-svc"}""")]
+    [InlineData("""{"service":"order-svc","project":"ops"}""")]
+    public async Task An_invalid_route_is_a_400(string body)
+    {
+        using var request = Request("PUT", "/api/jira/routes", "alice");
+        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var response = await _client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // ------------------------------------------------------------ search and routes
+
+    [Fact]
+    public async Task The_assignable_search_asks_Jira_and_checks_its_query()
+    {
+        _jira.Assignable.Add(new JiraPerson("acc-1", "Ana Lima"));
+
+        using var found = await GetAsync("/api/jira/assignable?project=OPS&query=ana");
+        using var badProject = await GetAsync("/api/jira/assignable?project=ops&query=ana");
+        using var longQuery = await GetAsync("/api/jira/assignable?project=OPS&query=" + new string('a', 65));
+
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        var person = Assert.Single(JsonNode.Parse(await found.Content.ReadAsStringAsync(Token))!.AsArray())!;
+        Assert.Equal(("acc-1", "Ana Lima"), (person["id"]!.GetValue<string>(), person["display"]!.GetValue<string>()));
+        Assert.Equal(("OPS", "ana"), Assert.Single(_jira.Searches));
+        Assert.Equal(HttpStatusCode.BadRequest, badProject.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longQuery.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_route_is_set_read_and_cleared()
+    {
+        await SeedAsync("n_plus_one_sql", "route", "cart-svc");
+
+        using var set = await PutRouteAsync(new JsonObject { ["service"] = "cart-svc", ["project"] = "CART" });
+        using var listed = await GetAsync("/api/jira/routes");
+        var body = await JsonOf(listed);
+        using var cleared = await PutRouteAsync(new JsonObject { ["service"] = "cart-svc", ["project"] = null });
+        using var unknown = await PutRouteAsync(new JsonObject { ["service"] = "nobody", ["project"] = "X" });
+
+        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+        Assert.Equal("OPS", body["default_project"]!.GetValue<string>());
+        Assert.Contains(body["routes"]!.AsArray(), route =>
+            route!["service"]!.GetValue<string>() == "cart-svc" && route["project"]!.GetValue<string>() == "CART");
+        Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
+        Assert.False((await factory.Database.ReadJiraRoutesAsync(Token)).ContainsKey("cart-svc"));
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    // ------------------------------------------------------------ helpers
+
+    internal static WebApplicationFactory<Program> WithJira(WebApplicationFactory<Program> host, IJiraClient jira)
+    {
+        return host.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.PostConfigure<HubOptions>(options => options.Jira = new JiraOptions
+            {
+                Flavor = JiraFlavor.Cloud,
+                BaseUrl = new Uri("https://acme.atlassian.net"),
+                User = "bot@acme.com",
+                Token = "synthetic", // gitleaks:allow -- synthetic test credential
+                DefaultProject = "OPS"
+            });
+            services.RemoveAll<IJiraClient>();
+            services.AddSingleton(jira);
+        }));
+    }
+
+    private async Task<string> SeedAsync(string type, string name, string service = "order-svc")
+    {
+        var signature = $"{type}:{service}:{name}";
+        await factory.Database.UpsertBatchAsync(
+            new SourceSnapshot("test", "Test", "test", "0.26.2"),
+            FindingJson.Batch(FindingJson.Envelope(signature, type, service: service)),
+            NowMs,
+            Token);
+        return signature;
+    }
+
+    private async Task DetectAsync(string signature, int day, long detections)
+    {
+        await using var connection = await factory.Database.OpenConnectionAsync(Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              INSERT INTO detection_counts(signature, source_id, ledger_id, day, detections)
+                              VALUES ($signature, 'test', 'ledger', $day, $detections);
+                              """;
+        command.Parameters.AddWithValue("$signature", signature);
+        command.Parameters.AddWithValue("$day", day);
+        command.Parameters.AddWithValue("$detections", detections);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    private async Task SealAsync(int day)
+    {
+        await using var connection = await factory.Database.OpenConnectionAsync(Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              INSERT OR IGNORE INTO detection_days(
+                                source_id, ledger_id, day, sealed, gap, overflow_detections, shed_traces,
+                                ingest_rejected, sampling_rate, last_read_ms)
+                              VALUES ('test', 'ledger', $day, 1, 0, 0, 0, 0, 1.0, 500);
+                              """;
+        command.Parameters.AddWithValue("$day", day);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var attempt = 0; attempt < 500 && !condition(); attempt++)
+            await Task.Delay(10, Token);
+        Assert.True(condition());
+    }
+
+    private Task<HttpResponseMessage> SendAsync(JsonObject body, string? identity = "alice")
+    {
+        var request = Request("POST", Path, identity);
+        request.Content = Json(body);
+        return _client.SendAsync(request, Token);
+    }
+
+    private Task<HttpResponseMessage> PutRouteAsync(JsonObject body)
+    {
+        var request = Request("PUT", "/api/jira/routes", "alice");
+        request.Content = Json(body);
+        return _client.SendAsync(request, Token);
+    }
+
+    private Task<HttpResponseMessage> GetAsync(string path)
+    {
+        return _client.SendAsync(Request("GET", path, "alice"), Token);
+    }
+
+    private static HttpRequestMessage Request(string method, string path, string? identity)
+    {
+        var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (identity is not null)
+            request.Headers.TryAddWithoutValidation("X-Forwarded-User", identity);
+        return request;
+    }
+
+    private static StringContent Json(JsonObject body)
+    {
+        return new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+    }
+
+    private static JsonObject Body(
+        string signature,
+        string mode,
+        string? project = null,
+        string? assignee = null,
+        string? issueKey = null,
+        string? actionSignature = null,
+        bool createAnyway = false)
+    {
+        var body = new JsonObject { ["signature"] = signature, ["mode"] = mode };
+        if (project is not null) body["project"] = project;
+        if (assignee is not null) body["assignee_id"] = assignee;
+        if (issueKey is not null) body["issue_key"] = issueKey;
+        if (actionSignature is not null) body["action_signature"] = actionSignature;
+        if (createAnyway) body["create_anyway"] = true;
+        return body;
+    }
+
+    private static string Flatten(JiraText text)
+    {
+        return string.Join("\n", text.Blocks.Select(block => block switch
+        {
+            JiraParagraph paragraph => string.Concat(paragraph.Spans.Select(span => span.Text)),
+            JiraCode code => code.Text,
+            _ => ""
+        }));
+    }
+
+    private static async Task<JsonObject> JsonOf(HttpResponseMessage response)
+    {
+        return JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!.AsObject();
+    }
+}

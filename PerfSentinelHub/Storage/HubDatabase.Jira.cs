@@ -162,7 +162,7 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>Records the ticket Jira created for a reservation; the link is linked from now on.</summary>
-    public Task CompleteJiraLinkAsync(
+    public async Task CompleteJiraLinkAsync(
         string signature,
         string issueKey,
         string projectKey,
@@ -172,7 +172,8 @@ public sealed partial class HubDatabase
     {
         // Whatever the state: a stale sweep may have marked the reservation broken while Jira was answering.
         // Jira has created the ticket by now, so the write waits its turn: giving up would lose the key.
-        return WriteAsync(false, command =>
+        TouchRecapInputs();
+        await WriteAsync(false, command =>
         {
             command.CommandText = """
                                   UPDATE jira_links
@@ -183,6 +184,7 @@ public sealed partial class HubDatabase
             BindLink(command, signature, issueKey, projectKey, identity, nowMs);
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
+        TouchRecapInputs();
     }
 
     /// <summary>
@@ -218,12 +220,42 @@ public sealed partial class HubDatabase
         long nowMs,
         CancellationToken cancellationToken)
     {
-        return WriteAsync(true, command =>
+        return WriteLinkAsync(true, signature, issueKey, projectKey, identity, nowMs, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Points an action at the ticket Jira just created in place of its earlier one, which the earlier
+    ///     reading goes with. Jira has created the ticket by now, so the write waits its turn.
+    /// </summary>
+    public Task RelinkJiraActionAsync(
+        string signature,
+        string issueKey,
+        string projectKey,
+        string identity,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        return WriteLinkAsync(false, signature, issueKey, projectKey, identity, nowMs, cancellationToken);
+    }
+
+    // The request's own write gives up past the wait, a write after a Jira call does not.
+    private async Task WriteLinkAsync(
+        bool request,
+        string signature,
+        string issueKey,
+        string projectKey,
+        string identity,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        TouchRecapInputs();
+        await WriteAsync(request, command =>
         {
             command.CommandText = LinkInsert;
             BindLink(command, signature, issueKey, projectKey, identity, nowMs);
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
+        TouchRecapInputs();
     }
 
     private static void BindLink(
@@ -262,17 +294,25 @@ public sealed partial class HubDatabase
     {
         var changed = await WriteTransactionAsync(false, async (connection, transaction) =>
         {
-            await RunAsync(connection, transaction, """
-                                                    UPDATE jira_links
-                                                    SET issue_key = $issue_key, category = $category,
-                                                        assignee_display = $assignee, done_at_ms = $done_at_ms,
-                                                        read_at_ms = $at_ms
-                                                    WHERE signature = $signature;
-                                                    """, cancellationToken,
+            // The recap shows the key, the category and the assignee, so only a change of one of those moves its
+            // version; a read that found the ticket as it was only dates the link.
+            var shown = await RunAsync(connection, transaction, """
+                                                                UPDATE jira_links
+                                                                SET issue_key = $issue_key, category = $category,
+                                                                    assignee_display = $assignee, done_at_ms = $done_at_ms
+                                                                WHERE signature = $signature AND (issue_key IS NOT $issue_key
+                                                                  OR category IS NOT $category OR assignee_display IS NOT $assignee
+                                                                  OR done_at_ms IS NOT $done_at_ms);
+                                                                """, cancellationToken,
                 (SignatureParameter, signature), (IssueKeyParameter, issueKey), ("$category", category),
-                ("$assignee", assigneeDisplay), ("$done_at_ms", doneAtMs), (AtMsParameter, nowMs));
+                ("$assignee", assigneeDisplay), ("$done_at_ms", doneAtMs)) > 0;
+            await RunAsync(connection, transaction,
+                "UPDATE jira_links SET read_at_ms = $at_ms WHERE signature = $signature;", cancellationToken,
+                (SignatureParameter, signature), (AtMsParameter, nowMs));
+            if (shown)
+                TouchRecapInputs();
             return await ApplyJiraStatusAsync(connection, transaction, signature, issueKey, actionStatus,
-                doneAtMs ?? nowMs, nowMs, cancellationToken);
+                doneAtMs ?? nowMs, nowMs, cancellationToken) || shown;
         }, cancellationToken);
         if (changed)
             TouchRecapInputs();
@@ -327,15 +367,17 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>Marks a link whose ticket cannot be read, or whose reservation never got one, broken.</summary>
-    public Task MarkJiraLinkBrokenAsync(string signature, long nowMs, CancellationToken cancellationToken)
+    public async Task MarkJiraLinkBrokenAsync(string signature, long nowMs, CancellationToken cancellationToken)
     {
-        return WriteAsync(false, command =>
+        TouchRecapInputs();
+        await WriteAsync(false, command =>
         {
             command.CommandText = "UPDATE jira_links SET state = 'broken', read_at_ms = $at_ms WHERE signature = $signature;";
             command.Parameters.AddWithValue(SignatureParameter, signature);
             command.Parameters.AddWithValue(AtMsParameter, nowMs);
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
+        TouchRecapInputs();
     }
 
     /// <summary>Records that a verdict was posted to a ticket; false when it already was.</summary>
@@ -365,7 +407,7 @@ public sealed partial class HubDatabase
     ///     no-op for one that already does, this action included. The worker waits for the write lock,
     ///     a request gives up and answers 503.
     /// </summary>
-    public Task AttachActionMemberAsync(
+    public async Task AttachActionMemberAsync(
         string actionSignature,
         string memberSignature,
         string reason,
@@ -373,7 +415,9 @@ public sealed partial class HubDatabase
         long nowMs,
         CancellationToken cancellationToken)
     {
-        return WriteAsync(by != JiraSync.Identity, command =>
+        // A member shows its action in the recap.
+        TouchRecapInputs();
+        await WriteAsync(by != JiraSync.Identity, command =>
         {
             command.CommandText = """
                                   INSERT OR IGNORE INTO action_members(
@@ -387,6 +431,7 @@ public sealed partial class HubDatabase
             command.Parameters.AddWithValue(AtMsParameter, nowMs);
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
+        TouchRecapInputs();
     }
 
     /// <summary>
@@ -522,6 +567,61 @@ public sealed partial class HubDatabase
         while (await reader.ReadAsync(cancellationToken))
             pairs.Add((reader.GetString(0), reader.GetString(1)));
         return pairs;
+    }
+
+    /// <summary>The links of these actions, by signature; an action with none is absent.</summary>
+    public async Task<IReadOnlyDictionary<string, JiraLinkRow>> ReadJiraLinksAsync(
+        IReadOnlyList<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        if (signatures.Count == 0)
+            return new Dictionary<string, JiraLinkRow>(StringComparer.Ordinal);
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = JiraLinkSelect + "WHERE signature IN (SELECT value FROM json_each($signatures));";
+        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        return (await ReadJiraLinksAsync(command, cancellationToken))
+            .ToDictionary(link => link.Signature, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    ///     A linked action of another signature with the same <see cref="JiraRules.TwinKey" />, the oldest link
+    ///     first, null when none: the ticket a take on <paramref name="signature" /> is offered to join.
+    /// </summary>
+    public async Task<JiraLinkRow?> ReadLinkedTwinAsync(string signature, CancellationToken cancellationToken)
+    {
+        if (JiraRules.TwinKey(signature) is not { } key)
+            return null;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = JiraLinkSelect + """
+                                               WHERE state = 'linked' AND signature <> $signature
+                                                 AND instr(signature, ':') > 0
+                                                 AND substr(signature, instr(signature, ':') + 1) = $key
+                                               ORDER BY linked_at_ms, signature LIMIT 1;
+                                               """;
+        command.Parameters.AddWithValue(SignatureParameter, signature);
+        command.Parameters.AddWithValue("$key", key);
+        return (await ReadJiraLinksAsync(command, cancellationToken)).FirstOrDefault();
+    }
+
+    /// <summary>The detections of these signatures after <paramref name="afterDay" />, every source and ledger.</summary>
+    public async Task<long> CountDetectionsAfterAsync(
+        IReadOnlyList<string> signatures,
+        int afterDay,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT COALESCE(sum(detections), 0) FROM detection_counts
+                              WHERE signature IN (SELECT value FROM json_each($signatures)) AND day > $after_day;
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue("$after_day", afterDay);
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     // One statement in the caller's transaction; a null value binds as NULL.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,6 +8,7 @@ using PerfSentinelHub.Access;
 using PerfSentinelHub.Analysis;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
@@ -71,11 +73,13 @@ public static partial class ApiEndpoints
             HubDatabase database,
             AccessPolicy access,
             IOptions<HubOptions> hubOptions,
+            JiraHealth jiraHealth,
             CancellationToken cancellationToken) =>
         {
             if (!access.ReachesAnything(request.HttpContext))
                 return NoGrant();
             var analysis = hubOptions.Value.Analysis;
+            var jira = hubOptions.Value.Jira;
             return TypedResults.Ok(new StatusResponse(
                 "perf-sentinel-hub",
                 version,
@@ -104,7 +108,11 @@ public static partial class ApiEndpoints
                 hubOptions.Value.Cards.Enabled &&
                 !access.Scope(request.HttpContext, AccessPermissions.CardsWrite).IsNothing
                     ? engine.SupportsCard
-                    : null));
+                    : null,
+                jira?.Site is { } site
+                    ? new JiraStatus(true, site, jiraHealth.LastError, jiraHealth.LastSuccessAtMs)
+                    : null,
+                jira is null ? null : SessionEmail(request, hubOptions.Value.Auth)));
         });
         app.MapGet("/api/sources", GetSourcesAsync);
         app.MapGet("/api/sources/{sourceId}/daemon", GetDaemonViewAsync);
@@ -115,6 +123,8 @@ public static partial class ApiEndpoints
         // Never anonymous: an action is taken in somebody's name.
         app.MapPost("/api/actions", CreateActionAsync);
         app.MapPatch("/api/actions", UpdateActionAsync);
+        if (app.Services.GetRequiredService<IOptions<HubOptions>>().Value.Jira is not null)
+            MapJiraApi(app);
         // Never anonymous: a label is set in somebody's name.
         app.MapPut("/api/labels", SetLabelAsync);
         app.MapPut("/api/labels/services", SetServiceLabelAsync);
@@ -182,6 +192,15 @@ public static partial class ApiEndpoints
         app.MapGet("/health/ready", (HubDatabase database) =>
                 database.IsReady ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
             .AllowAnonymous();
+    }
+
+    // The e-mail a provider session carries, which the take dialog looks the caller up in Jira by: an e-mail
+    // claim, or the identity itself when Hub:Auth records the provider's email field as the identity.
+    private static string? SessionEmail(HttpRequest request, AuthOptions auth)
+    {
+        var user = request.HttpContext.User;
+        return Sanitized(user.FindFirst(ClaimTypes.Email)?.Value ??
+                         (auth.IdentityClaim == "email" ? SessionName(request) : null));
     }
 
     // Who the caller is, rather than any record, is refused: no permission anywhere.

@@ -51,6 +51,31 @@ public sealed class RecapInputsVersionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Every_Jira_write_the_recap_shows_moves_it_and_a_bare_read_does_not()
+    {
+        await _database.CreateActionAsync("sig", "todo", null, null, "alice", 1_000, null, Token);
+        var steps = new List<long> { _database.RecapInputsVersion };
+
+        await _database.LinkExistingActionAsync("sig", "OPS-1", "OPS", "alice", 2_000, Token);
+        steps.Add(_database.RecapInputsVersion);
+        await _database.CompleteJiraLinkAsync("sig", "OPS-2", "OPS", "alice", 3_000, Token);
+        steps.Add(_database.RecapInputsVersion);
+        await _database.RelinkJiraActionAsync("sig", "OPS-3", "OPS", "alice", 3_500, Token);
+        steps.Add(_database.RecapInputsVersion);
+        await _database.AttachActionMemberAsync("sig", "twin", "twin", "alice", 4_000, Token);
+        steps.Add(_database.RecapInputsVersion);
+        await _database.ApplyJiraReadAsync("sig", "OPS-3", "new", "Bob", "todo", null, 5_000, Token);
+        steps.Add(_database.RecapInputsVersion);
+        await _database.MarkJiraLinkBrokenAsync("sig", 6_000, Token);
+        steps.Add(_database.RecapInputsVersion);
+        var beforeBareRead = _database.RecapInputsVersion;
+        await _database.ApplyJiraReadAsync("sig", "OPS-3", "new", "Bob", "todo", null, 7_000, Token);
+
+        Assert.All(steps.Zip(steps.Skip(1)), pair => Assert.True(pair.Second > pair.First));
+        Assert.Equal(beforeBareRead, _database.RecapInputsVersion);
+    }
+
+    [Fact]
     public async Task An_action_and_a_label_move_it()
     {
         var start = _database.RecapInputsVersion;

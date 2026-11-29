@@ -101,6 +101,21 @@
         'problem.unknown_service': 'Le Hub ne détient aucun finding de ce service.',
         'problem.endpoint_label_read_only': 'Vous pouvez lire cet endpoint, mais pas le nommer.',
         'problem.service_label_read_only': 'Vous pouvez lire ce service, mais pas le nommer.',
+        'problem.action_done': 'Cette action est faite. Reprenez-la si le finding revient.',
+        'problem.action_linked': 'Cette action suit son ticket Jira. Modifiez-la dans Jira.',
+        'problem.action_not_resumable': 'Seule une action faite, liée à un ticket Jira, que le moteur contredit ou '
+            + 'qui est revenue peut être reprise.',
+        'problem.jira_twin_linked': 'Un jumeau de ce finding a déjà un ticket Jira. Rattachez-y ce finding, ou '
+            + 'créez un autre ticket.',
+        'problem.jira_link_pending': 'Un ticket Jira est en cours de création pour cette action. Réessayez dans un '
+            + 'instant.',
+        'problem.jira_unauthorized': 'Jira a refusé le jeton du Hub, peut-être expiré.',
+        'problem.jira_forbidden': 'Le compte Jira du Hub n\'a pas le droit de faire cela.',
+        'problem.jira_unreachable': 'Jira est injoignable.',
+        'problem.jira_rejected': 'Jira a refusé la requête.',
+        'problem.jira_issue_not_found': 'Jira ne connaît pas ce ticket, ou le compte du Hub ne le voit pas.',
+        'problem.jira_routes_forbidden': 'Vous ne pouvez pas choisir le projet Jira des services.',
+        'problem.jira_route_read_only': 'Vous pouvez lire ce service, mais pas choisir son projet Jira.',
         'problem.acks_not_relayed': 'Cette source ne relaie aucun acquittement.',
         'problem.acks_forbidden': 'Vous ne pouvez pas acquitter de findings sur cette source.',
         'problem.ack_read_only': 'Vous pouvez lire ce finding sur cette source, mais pas l\'y acquitter.',

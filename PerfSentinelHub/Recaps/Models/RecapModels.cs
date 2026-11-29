@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PerfSentinelHub.Jira;
 
 namespace PerfSentinelHub.Recaps;
 
@@ -169,7 +170,10 @@ public sealed record RecapAction(
     long? DoneAtMs,
     string? Confirmation,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<RecapActionEvent>? Events);
+    IReadOnlyList<RecapActionEvent>? Events,
+    // The ticket the action follows, with Hub:Jira only.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    JiraLinkView? Jira = null);
 
 public sealed record RecapActionEvent(
     string? From,

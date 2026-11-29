@@ -71,6 +71,10 @@ public static partial class ApiEndpoints
         var copies = await database.ReadFindingCopiesAsync(write.Signature, cancellationToken);
         if (RefuseCopies(copies, reads, writes) is { } refused)
             return refused;
+        // With Jira, a linked action follows its ticket and is changed there.
+        if (!create && options.Jira is not null &&
+            (await database.ReadJiraLinkAsync(write.Signature, cancellationToken))?.State == "linked")
+            return ActionLinkedProblem();
 
         // A done action keeps the finding as the caller sees it, never a copy they may not read.
         IReadOnlyList<string>? freezeFrom =

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PerfSentinelHub.Access;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 
 namespace PerfSentinelHub.Api;
 
@@ -30,7 +31,18 @@ public sealed record StatusResponse(
     // Null when cards are off or the caller holds cards.write nowhere; false when the engine has no `card`,
     // so the screen can say why it makes none; true otherwise.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    bool? Cards = null);
+    bool? Cards = null,
+    // Omitted without Hub:Jira, as is the caller's e-mail, which the take dialog searches Jira by.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    JiraStatus? Jira = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Email = null);
+
+/// <summary>
+///     The Jira link of the actions: the site tickets open on, the problem code of the failure that stands
+///     (null since the last success) and when Jira last answered the Hub.
+/// </summary>
+public sealed record JiraStatus(bool Enabled, Uri BaseUrl, string? LastError, long? LastSuccessAtMs);
 
 /// <summary>
 ///     What a run costs, reported rather than assumed: the launcher shows these
@@ -299,7 +311,17 @@ public sealed record ActionResponse(
     string CreatedBy,
     long CreatedAtMs,
     long UpdatedAtMs,
-    long? DoneAtMs);
+    long? DoneAtMs,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    JiraLinkView? Jira = null);
+
+/// <summary>A take refused because a twin's action already has a ticket, which the caller may join instead.</summary>
+public sealed record JiraTwinProblem(string Detail, string Code, string IssueKey, string ActionSignature);
+
+/// <summary>The project each service's tickets open in, and the one a service with no route falls back on.</summary>
+public sealed record JiraRoutesResponse(string? DefaultProject, IReadOnlyList<JiraRouteView> Routes);
+
+public sealed record JiraRouteView(string Service, string Project);
 
 /// <summary>One delivery of a frozen recap report: where it goes and how far it has got.</summary>
 public sealed record RecapDeliveryView(
