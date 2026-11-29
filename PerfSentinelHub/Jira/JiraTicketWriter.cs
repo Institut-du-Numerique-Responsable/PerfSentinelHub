@@ -62,7 +62,7 @@ public static class JiraTicketWriter
     public static JiraText Description(JiraTicketFacts facts)
     {
         var lang = HubLang.Normalize(facts.Language);
-        var blocks = new List<JiraBlock>
+        var blocks = new List<IJiraBlock>
         {
             Line(Label(lang, "service"), new JiraSpan(Named(facts.Service, facts.ServiceLabel)))
         };
@@ -107,7 +107,7 @@ public static class JiraTicketWriter
             "came_back" => HubText.Get(lang, "jira.verdict.came_back", when),
             _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, "This state has no comment.")
         };
-        List<JiraBlock> blocks = [Paragraph(text)];
+        List<IJiraBlock> blocks = [Paragraph(text)];
         if (hubLink is not null)
             blocks.Add(HubLink(lang, hubLink));
         return new JiraText(blocks);
@@ -128,7 +128,7 @@ public static class JiraTicketWriter
         return new JiraParagraph(value is null ? [new JiraSpan(label)] : [new JiraSpan(label + " "), value]);
     }
 
-    private static void AddText(List<JiraBlock> blocks, string label, string? value, bool code = false)
+    private static void AddText(List<IJiraBlock> blocks, string label, string? value, bool code = false)
     {
         if (!string.IsNullOrWhiteSpace(value))
             blocks.Add(Line(label, new JiraSpan(value, code)));

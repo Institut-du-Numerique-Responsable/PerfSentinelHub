@@ -45,7 +45,7 @@ public sealed record JiraWrite(
         return Parse(payload, TryReadRoute, out error);
     }
 
-    private delegate T? Reader<T>(JsonElement root, out string? error) where T : class;
+    private delegate T? Reader<out T>(JsonElement root, out string? error) where T : class;
 
     private static T? Parse<T>(ReadOnlyMemory<byte> payload, Reader<T> read, out string? error) where T : class
     {

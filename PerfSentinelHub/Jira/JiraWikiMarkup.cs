@@ -22,7 +22,7 @@ public static partial class JiraWikiMarkup
         return string.Join("\n\n", text.Blocks.Select(Block).Where(block => block.Length > 0));
     }
 
-    private static string Block(JiraBlock block)
+    private static string Block(IJiraBlock block)
     {
         return block switch
         {

@@ -557,6 +557,16 @@ public sealed record JiraLinkRow(
     long? DoneAtMs,
     long? ReadAtMs);
 
+/// <summary>The status a read of a ticket moves its action to, entering done at <c>DoneAtMs</c>.</summary>
+public sealed record JiraStatusMove(string IssueKey, string Status, long DoneAtMs);
+
+/// <summary>The states of <see cref="JiraLinkRow.State" /> the code reads; <c>broken</c> is only ever written in SQL.</summary>
+public static class JiraLinkStates
+{
+    public const string Pending = "pending";
+    public const string Linked = "linked";
+}
+
 public enum ActionWriteOutcome
 {
     Written,

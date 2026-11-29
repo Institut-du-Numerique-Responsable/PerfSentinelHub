@@ -44,36 +44,6 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         return ComputeAsync(request, null, cancellationToken);
     }
 
-    /// <summary>
-    ///     The snapshot with the ticket of each action it shows as the Hub holds it now: a kept recap lives up to a
-    ///     day, and a sync read that found a ticket as it was dates the link without computing the recap again.
-    ///     For the live screen only, and only over the rows already in the answer, so the scope stays the
-    ///     snapshot's.
-    /// </summary>
-    public async Task<RecapSnapshot> WithCurrentJiraAsync(RecapSnapshot snapshot, CancellationToken cancellationToken)
-    {
-        List<string> shown =
-        [
-            .. snapshot.Priorities.Where(priority => priority.Action is not null)
-                .Select(priority => priority.Signature).OfType<string>()
-        ];
-        if (options.Value.Jira is not { } jira || shown.Count == 0)
-            return snapshot;
-        var links = await database.ReadFollowedJiraLinksAsync(shown, cancellationToken);
-        return snapshot with
-        {
-            Priorities =
-            [
-                .. snapshot.Priorities.Select(priority => priority is { Action: { } action, Signature: { } signature }
-                    ? priority with
-                    {
-                        Action = action with { Jira = JiraLinkView.Of(links.GetValueOrDefault(signature), jira) }
-                    }
-                    : priority)
-            ]
-        };
-    }
-
     /// <summary>The same computation, telling <paramref name="progress" /> each stage it starts or passes over.</summary>
     public async Task<RecapSnapshot> ComputeAsync(
         RecapRequest request,
@@ -118,6 +88,36 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             reads.Truncated,
             NamesOf(request, coverage.Late),
             incidents);
+    }
+
+    /// <summary>
+    ///     The snapshot with the ticket of each action it shows as the Hub holds it now: a kept recap lives up to a
+    ///     day, and a sync read that found a ticket as it was dates the link without computing the recap again.
+    ///     For the live screen only, and only over the rows already in the answer, so the scope stays the
+    ///     snapshot's.
+    /// </summary>
+    public async Task<RecapSnapshot> WithCurrentJiraAsync(RecapSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        List<string> shown =
+        [
+            .. snapshot.Priorities.Where(priority => priority.Action is not null)
+                .Select(priority => priority.Signature).OfType<string>()
+        ];
+        if (options.Value.Jira is not { } jira || shown.Count == 0)
+            return snapshot;
+        var links = await database.ReadFollowedJiraLinksAsync(shown, cancellationToken);
+        return snapshot with
+        {
+            Priorities =
+            [
+                .. snapshot.Priorities.Select(priority => priority is { Action: { } action, Signature: { } signature }
+                    ? priority with
+                    {
+                        Action = action with { Jira = JiraLinkView.Of(links.GetValueOrDefault(signature), jira) }
+                    }
+                    : priority)
+            ]
+        };
     }
 
     /// <summary>

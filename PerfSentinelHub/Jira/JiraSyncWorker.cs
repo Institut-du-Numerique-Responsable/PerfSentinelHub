@@ -24,6 +24,7 @@ public sealed partial class JiraSyncWorker(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // The host is stopping: the loop ends without a failure.
         }
     }
 

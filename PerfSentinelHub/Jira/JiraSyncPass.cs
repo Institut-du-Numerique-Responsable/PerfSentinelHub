@@ -187,7 +187,7 @@ public sealed partial class JiraSyncPass(
         foreach (var action in await database.ReadActionsAsync(signatures, cancellationToken))
         {
             if (action is not { Status: ActionStatuses.Done, DoneAtMs: { } doneAtMs } ||
-                links.GetValueOrDefault(action.Signature) is not { State: "linked" } link)
+                links.GetValueOrDefault(action.Signature) is not { State: JiraLinkStates.Linked } link)
                 continue;
             if (!await CommentOneAsync(action.Signature, link.IssueKey, doneAtMs, nowMs, cancellationToken))
                 return false;
@@ -252,7 +252,7 @@ public sealed partial class JiraSyncPass(
         if (options.Value.RecapPublicUrl is not { } publicUrl)
             return null;
         var stored = (await database.QueryFindingsAsync(
-            new FindingQuery(null, null, null, 1, Signature: signature), cancellationToken)).FirstOrDefault();
+            new FindingQuery(null, null, null, 1, Signature: signature), cancellationToken)).SingleOrDefault();
         return stored is null ? null : JiraFacts.HubLink(publicUrl, RecapEnvelope.Read(stored).Service);
     }
 

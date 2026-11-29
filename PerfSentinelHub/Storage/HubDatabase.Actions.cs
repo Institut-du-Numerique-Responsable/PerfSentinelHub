@@ -254,8 +254,8 @@ public sealed partial class HubDatabase
         command.Parameters.AddWithValue(SignatureParameter, signature);
         return await command.ExecuteScalarAsync(cancellationToken) switch
         {
-            "pending" => ActionWriteOutcome.JiraPending,
-            "linked" => ActionWriteOutcome.JiraLinked,
+            JiraLinkStates.Pending => ActionWriteOutcome.JiraPending,
+            JiraLinkStates.Linked => ActionWriteOutcome.JiraLinked,
             _ => null
         };
     }

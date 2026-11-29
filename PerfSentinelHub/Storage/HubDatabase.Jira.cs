@@ -11,6 +11,7 @@ public sealed partial class HubDatabase
     private const string JiraLinkSelect =
         "SELECT signature, issue_key, project_key, state, category, assignee_display, done_at_ms, read_at_ms FROM jira_links\n";
 
+    private const string SignaturesParameter = "$signatures";
     private const string IssueKeyParameter = "$issue_key";
     private const string ProjectKeyParameter = "$project_key";
     private const string ByParameter = "$by";
@@ -74,7 +75,7 @@ public sealed partial class HubDatabase
         await using var command = connection.CreateCommand();
         command.CommandText = JiraLinkSelect + "WHERE signature = $signature;";
         command.Parameters.AddWithValue(SignatureParameter, signature);
-        return (await ReadJiraLinksAsync(command, cancellationToken)).FirstOrDefault();
+        return (await ReadJiraLinksAsync(command, cancellationToken)).SingleOrDefault();
     }
 
     /// <summary>
@@ -409,8 +410,8 @@ public sealed partial class HubDatabase
                     (SignatureParameter, signature), (IssueKeyParameter, issueKey), ("$expected", expectedIssueKey));
             if (shown)
                 TouchRecapInputs();
-            return await ApplyJiraStatusAsync(connection, transaction, signature, issueKey, actionStatus,
-                doneAtMs ?? nowMs, nowMs, cancellationToken) || shown;
+            return await ApplyJiraStatusAsync(connection, transaction, signature,
+                new JiraStatusMove(issueKey, actionStatus, doneAtMs ?? nowMs), nowMs, cancellationToken) || shown;
         }, cancellationToken);
         if (changed)
             TouchRecapInputs();
@@ -421,12 +422,11 @@ public sealed partial class HubDatabase
         SqliteConnection connection,
         SqliteTransaction transaction,
         string signature,
-        string issueKey,
-        string status,
-        long doneAtMs,
+        JiraStatusMove move,
         long nowMs,
         CancellationToken cancellationToken)
     {
+        var (issueKey, status, doneAtMs) = move;
         string currentStatus;
         string? owner;
         string? ownerDisplay;
@@ -554,7 +554,7 @@ public sealed partial class HubDatabase
                               ORDER BY signature;
                               """;
         command.Parameters.AddWithValue("$keys", JsonArray(keys));
-        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray([.. signatures]));
         var twins = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -612,7 +612,7 @@ public sealed partial class HubDatabase
                               WHERE signature IN (SELECT value FROM json_each($signatures))
                                 AND first_seen_ms > (SELECT linked_at_ms FROM jira_links WHERE signature = $action);
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray([.. signatures]));
         command.Parameters.AddWithValue("$action", actionSignature);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -641,7 +641,7 @@ public sealed partial class HubDatabase
                                 (SELECT m.action_signature FROM action_members AS m WHERE m.member_signature = s.value))
                               FROM json_each($signatures) AS s;
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray([.. signatures]));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             if (!reader.IsDBNull(1))
@@ -701,7 +701,7 @@ public sealed partial class HubDatabase
                                   SELECT action_signature, member_signature FROM action_members
                                   WHERE action_signature IN (SELECT value FROM json_each($signatures));
                                   """;
-            command.Parameters.AddWithValue("$signatures", JsonArray(actionSignatures));
+            command.Parameters.AddWithValue(SignaturesParameter, JsonArray(actionSignatures));
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
                 pairs.Add((reader.GetString(0), reader.GetString(1)));
@@ -725,7 +725,7 @@ public sealed partial class HubDatabase
                               SELECT signature FROM jira_links
                               WHERE state = 'linked' AND signature IN (SELECT value FROM json_each($signatures));
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray(signatures));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             linked.Add(reader.GetString(0));
@@ -746,7 +746,7 @@ public sealed partial class HubDatabase
                               SELECT source_id FROM finding_observations
                               WHERE signature IN (SELECT value FROM json_each($signatures));
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray(signatures));
         var sources = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -771,7 +771,7 @@ public sealed partial class HubDatabase
                                  OR predecessor_signature IN (SELECT value FROM json_each($signatures))
                               ORDER BY successor_signature, predecessor_signature;
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray([.. signatures]));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             pairs.Add((reader.GetString(0), reader.GetString(1)));
@@ -789,7 +789,7 @@ public sealed partial class HubDatabase
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = JiraLinkSelect + "WHERE signature IN (SELECT value FROM json_each($signatures));";
-        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray(signatures));
         return (await ReadJiraLinksAsync(command, cancellationToken))
             .ToDictionary(link => link.Signature, StringComparer.Ordinal);
     }
@@ -816,7 +816,7 @@ public sealed partial class HubDatabase
                                 (SELECT a.signature FROM finding_actions AS a WHERE a.signature = s.value),
                                 (SELECT m.action_signature FROM action_members AS m WHERE m.member_signature = s.value));
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray(signatures));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             followed[reader.GetString(0)] = new JiraLinkRow(
@@ -862,7 +862,7 @@ public sealed partial class HubDatabase
                               SELECT COALESCE(sum(detections), 0) FROM detection_counts
                               WHERE signature IN (SELECT value FROM json_each($signatures)) AND day > $after_day;
                               """;
-        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        command.Parameters.AddWithValue(SignaturesParameter, JsonArray(signatures));
         command.Parameters.AddWithValue("$after_day", afterDay);
         return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
     }

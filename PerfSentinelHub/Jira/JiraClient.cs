@@ -23,6 +23,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
     private const int BatchSize = 50;
     private const int DetailLimit = 500;
     private const long BodyLimit = 8 * 1024 * 1024;
+    private const string FieldsKey = "fields";
     private const string Unreadable = "Jira's answer could not be read.";
     private const int MaxRetryAfterSeconds = 300;
     private static readonly string[] IssueFields = ["status", "assignee", "statuscategorychangedate", "resolutiondate"];
@@ -147,7 +148,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         return CallAsync(method, path, body, _ => JiraResult<bool>.Success(true), cancellationToken);
     }
 
-    private JsonNode IssueBody(JiraIssueDraft draft)
+    private JsonObject IssueBody(JiraIssueDraft draft)
     {
         var (issueType, labels, extraFields) = _jira.Settings(draft.ProjectKey);
         // The operator's extra fields first, so the fields the Hub sets itself always win.
@@ -159,13 +160,13 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         fields["description"] = Body(draft.Description);
         if (draft.AssigneeId is not null)
             fields["assignee"] = new JsonObject { [IsCloud ? "accountId" : "name"] = draft.AssigneeId };
-        return new JsonObject { ["fields"] = fields };
+        return new JsonObject { [FieldsKey] = fields };
     }
 
     // ADF on Cloud, wiki markup on Data Center.
     private JsonNode Body(JiraText text)
     {
-        return IsCloud ? JiraAdf.Render(text) : JsonValue.Create(JiraWikiMarkup.Render(text))!;
+        return IsCloud ? JiraAdf.Render(text) : JsonValue.Create(JiraWikiMarkup.Render(text));
     }
 
     // JsonArray.Add<T> is not AOT safe, and the params constructor is.
@@ -203,7 +204,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
 
     private JsonObject SearchBody(string jql, string? nextPageToken, int startAt)
     {
-        var body = new JsonObject { ["jql"] = jql, ["fields"] = Strings(IssueFields), ["maxResults"] = BatchSize };
+        var body = new JsonObject { ["jql"] = jql, [FieldsKey] = Strings(IssueFields), ["maxResults"] = BatchSize };
         if (!IsCloud)
             body["startAt"] = startAt;
         else if (nextPageToken is not null)
@@ -226,10 +227,10 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
             ? null
             : new JiraIssueState(
                 key,
-                Text(At(issue, "fields", "status", "statusCategory", "key")) ?? "undefined",
-                Text(At(issue, "fields", "assignee", "displayName")),
-                Millis(Text(At(issue, "fields", "statuscategorychangedate"))),
-                Millis(Text(At(issue, "fields", "resolutiondate"))));
+                Text(At(issue, FieldsKey, "status", "statusCategory", "key")) ?? "undefined",
+                Text(At(issue, FieldsKey, "assignee", "displayName")),
+                Millis(Text(At(issue, FieldsKey, "statuscategorychangedate"))),
+                Millis(Text(At(issue, FieldsKey, "resolutiondate"))));
     }
 
     private IReadOnlyList<JiraPerson> PeopleOf(JsonNode? node)

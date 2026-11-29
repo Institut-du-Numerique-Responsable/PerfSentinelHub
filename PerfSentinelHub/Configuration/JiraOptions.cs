@@ -65,12 +65,12 @@ public sealed record JiraOptions
     // Only meaningful once the validator has accepted the section, which guarantees a BaseUrl. It still reads
     // without throwing before that, since the binder reads every getter: null! there, never an exception.
     public Uri ApiRoot => Flavor == JiraFlavor.Cloud && CloudId is not null
-        ? new Uri(GatewayRoot + CloudId + "/")
+        ? new Uri(GatewayRoot + CloudId + '/')
         : Site!;
 
     // The site with a trailing slash, which ticket pages hang off; null until a validated section guarantees it.
     public Uri? Site => BaseUrl is { IsAbsoluteUri: true }
-        ? new Uri(BaseUrl.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/")
+        ? new Uri(BaseUrl.GetLeftPart(UriPartial.Path).TrimEnd('/') + '/')
         : null;
 
     /// <summary>The page of a ticket on the site, <c>{BaseUrl}browse/{key}</c>.</summary>

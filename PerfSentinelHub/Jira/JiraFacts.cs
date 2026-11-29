@@ -31,7 +31,7 @@ public static class JiraFacts
 #pragma warning restore S107
     {
         var stored = (await database.QueryFindingsAsync(
-            new FindingQuery(null, null, null, 1, Signature: signature, Access: reads), cancellationToken)).FirstOrDefault();
+            new FindingQuery(null, null, null, 1, Signature: signature, Access: reads), cancellationToken)).SingleOrDefault();
         if (stored is null)
             return null;
 
@@ -39,7 +39,7 @@ public static class JiraFacts
         var fromMs = nowMs - PeriodDays * DayMs;
         var windowed = (await database.QueryFindingsAsync(
             new FindingQuery(null, null, null, 1, FromMs: fromMs, ToMs: nowMs, Signature: signature, Access: reads),
-            cancellationToken)).FirstOrDefault();
+            cancellationToken)).SingleOrDefault();
         var finding = RecapEnvelope.Read(stored);
         var endpointLabels = await database.ReadEndpointLabelsAsync([(finding.Service, finding.Endpoint)],
             cancellationToken);

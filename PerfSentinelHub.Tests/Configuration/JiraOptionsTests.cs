@@ -13,55 +13,67 @@ public sealed class JiraOptionsTests
 {
     private const string ApiToken = "jira-api-token"; // gitleaks:allow -- synthetic test credential
 
-    public static TheoryData<JiraOptions, string> Refused => new()
-    {
-        { Cloud() with { Flavor = null }, "Hub:Jira:Flavor" },
-        { Cloud() with { Flavor = (JiraFlavor)7 }, "Hub:Jira:Flavor" },
-        { Cloud() with { BaseUrl = new Uri("jira", UriKind.Relative) }, "Hub:Jira:BaseUrl" },
-        { Cloud() with { BaseUrl = new Uri("ftp://acme.atlassian.net") }, "Hub:Jira:BaseUrl" },
+    private static readonly (JiraOptions Jira, string Key)[] RefusedCases =
+    [
+        (Cloud() with { Flavor = null }, "Hub:Jira:Flavor"),
+        (Cloud() with { Flavor = (JiraFlavor)7 }, "Hub:Jira:Flavor"),
+        (Cloud() with { BaseUrl = new Uri("jira", UriKind.Relative) }, "Hub:Jira:BaseUrl"),
+        (Cloud() with { BaseUrl = new Uri("ftp://acme.atlassian.net") }, "Hub:Jira:BaseUrl"),
         // Built from its parts so the secret scanners read no credential in the source.
-        { Cloud() with { BaseUrl = new UriBuilder("https", "acme.atlassian.net") { UserName = "bot", Password = "pw" }.Uri }, "Hub:Jira:BaseUrl" },
-        { Cloud() with { BaseUrl = null }, "Hub:Jira:BaseUrl" },
-        { DataCenter() with { BaseUrl = null, CloudId = null }, "Hub:Jira:BaseUrl" },
+        (Cloud() with { BaseUrl = new UriBuilder("https", "acme.atlassian.net") { UserName = "bot", Password = "pw" }.Uri }, "Hub:Jira:BaseUrl"),
+        (Cloud() with { BaseUrl = null }, "Hub:Jira:BaseUrl"),
+        (DataCenter() with { BaseUrl = null, CloudId = null }, "Hub:Jira:BaseUrl"),
         // The ticket link names the site even when the calls go through the gateway.
-        { Cloud() with { BaseUrl = null, CloudId = "0f1e2d3c-aaaa-bbbb-cccc-0123456789ab" }, "Hub:Jira:BaseUrl" },
-        { DataCenter() with { CloudId = "abc" }, "Hub:Jira:CloudId" },
-        { Cloud() with { CloudId = "../other" }, "Hub:Jira:CloudId" },
-        { Cloud() with { User = null }, "Hub:Jira:User" },
-        { Cloud() with { User = " " }, "Hub:Jira:User" },
-        { DataCenter() with { User = "bot" }, "Hub:Jira:User" },
-        { Cloud() with { Token = null }, "Hub:Jira:Token" },
-        { DataCenter() with { Token = "" }, "Hub:Jira:Token" },
-        { Cloud() with { DefaultProject = "ops" }, "Hub:Jira:DefaultProject" },
-        { Cloud() with { DefaultProject = "1OPS" }, "Hub:Jira:DefaultProject" },
-        { Cloud() with { DefaultProject = "OPS\n" }, "Hub:Jira:DefaultProject" },
-        { Cloud() with { DefaultProject = new string('A', 21) }, "Hub:Jira:DefaultProject" },
-        { Cloud() with { ExtraFields = "[1]" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "\"text\"" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "null" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"a\":" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"project\":{\"key\":\"X\"}}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"issuetype\":{}}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"summary\":\"x\"}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"description\":\"x\"}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"labels\":[]}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { ExtraFields = "{\"assignee\":{}}" }, "Hub:Jira:ExtraFields" },
-        { Cloud() with { PollInterval = TimeSpan.FromSeconds(59) }, "Hub:Jira:PollInterval" },
-        { Cloud() with { PollInterval = TimeSpan.FromMinutes(61) }, "Hub:Jira:PollInterval" },
-        { Cloud() with { GraceDays = -1 }, "Hub:Jira:GraceDays" },
-        { Cloud() with { GraceDays = 15 }, "Hub:Jira:GraceDays" },
-        { Cloud() with { Language = "de" }, "Hub:Jira:Language" },
-        { Cloud() with { Projects = Projects(("ops", new JiraProjectOptions())) }, "Hub:Jira:Projects" },
-        { Cloud() with { Projects = Projects(("OPS-1", new JiraProjectOptions())) }, "Hub:Jira:Projects" },
-        {
+        (Cloud() with { BaseUrl = null, CloudId = "0f1e2d3c-aaaa-bbbb-cccc-0123456789ab" }, "Hub:Jira:BaseUrl"),
+        (DataCenter() with { CloudId = "abc" }, "Hub:Jira:CloudId"),
+        (Cloud() with { CloudId = "../other" }, "Hub:Jira:CloudId"),
+        (Cloud() with { User = null }, "Hub:Jira:User"),
+        (Cloud() with { User = " " }, "Hub:Jira:User"),
+        (DataCenter() with { User = "bot" }, "Hub:Jira:User"),
+        (Cloud() with { Token = null }, "Hub:Jira:Token"),
+        (DataCenter() with { Token = "" }, "Hub:Jira:Token"),
+        (Cloud() with { DefaultProject = "ops" }, "Hub:Jira:DefaultProject"),
+        (Cloud() with { DefaultProject = "1OPS" }, "Hub:Jira:DefaultProject"),
+        (Cloud() with { DefaultProject = "OPS\n" }, "Hub:Jira:DefaultProject"),
+        (Cloud() with { DefaultProject = new string('A', 21) }, "Hub:Jira:DefaultProject"),
+        (Cloud() with { ExtraFields = "[1]" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "\"text\"" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "null" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"a\":" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"project\":{\"key\":\"X\"}}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"issuetype\":{}}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"summary\":\"x\"}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"description\":\"x\"}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"labels\":[]}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { ExtraFields = "{\"assignee\":{}}" }, "Hub:Jira:ExtraFields"),
+        (Cloud() with { PollInterval = TimeSpan.FromSeconds(59) }, "Hub:Jira:PollInterval"),
+        (Cloud() with { PollInterval = TimeSpan.FromMinutes(61) }, "Hub:Jira:PollInterval"),
+        (Cloud() with { GraceDays = -1 }, "Hub:Jira:GraceDays"),
+        (Cloud() with { GraceDays = 15 }, "Hub:Jira:GraceDays"),
+        (Cloud() with { Language = "de" }, "Hub:Jira:Language"),
+        (Cloud() with { Projects = Projects(("ops", new JiraProjectOptions())) }, "Hub:Jira:Projects"),
+        (Cloud() with { Projects = Projects(("OPS-1", new JiraProjectOptions())) }, "Hub:Jira:Projects"),
+        (
             Cloud() with { Projects = Projects(("OPS", new JiraProjectOptions(null, null, "{\"labels\":[]}"))) },
             "Hub:Jira:Projects:OPS:ExtraFields"
-        },
-        {
+        ),
+        (
             Cloud() with { Projects = Projects(("OPS", new JiraProjectOptions(null, null, "{}x"))) },
             "Hub:Jira:Projects:OPS:ExtraFields"
+        )
+    ];
+
+    // JiraOptions is not serializable, so Test Explorer lists a row by its index and the setting it names.
+    public static TheoryData<int, string> Refused
+    {
+        get
+        {
+            var rows = new TheoryData<int, string>();
+            for (var index = 0; index < RefusedCases.Length; index++)
+                rows.Add(index, RefusedCases[index].Key);
+            return rows;
         }
-    };
+    }
 
     [Fact]
     public async Task An_absent_section_leaves_the_integration_off()
@@ -121,9 +133,9 @@ public sealed class JiraOptionsTests
 
     [Theory]
     [MemberData(nameof(Refused))]
-    public void A_wrong_setting_is_refused_and_named(JiraOptions jira, string key)
+    public void A_wrong_setting_is_refused_and_named(int index, string key)
     {
-        var failure = Assert.Single(Failures(jira));
+        var failure = Assert.Single(Failures(RefusedCases[index].Jira));
 
         Assert.Contains(key, failure, StringComparison.Ordinal);
     }

@@ -101,26 +101,6 @@ public static class RecapViews
     }
 
     /// <summary>
-    ///     The engineering view of a frozen report: the snapshot as it holds it, but for the person Jira assigned
-    ///     a ticket to, who reads by name as an owner does in <see cref="Frozen(RecapSnapshot)" />.
-    /// </summary>
-    public static RecapSnapshot FrozenTech(RecapSnapshot tech)
-    {
-        return tech with
-        {
-            Priorities =
-            [
-                .. tech.Priorities.Select(priority => priority.Action?.Jira is { AssigneeDisplay: { } assignee } jira
-                    ? priority with
-                    {
-                        Action = priority.Action with { Jira = jira with { AssigneeDisplay = NameOrNull(assignee) } }
-                    }
-                    : priority)
-            ]
-        };
-    }
-
-    /// <summary>
     ///     <see cref="Frozen(RecapSnapshot)" /> with each plain sentence in <paramref name="lang" />, for the webhook:
     ///     the snapshot stores English, and a type this Hub has no sentence for keeps its own.
     /// </summary>
@@ -146,6 +126,26 @@ public static class RecapViews
                 CameBack = In(lang, moves.CameBack),
                 DoneStillDetected = In(lang, moves.DoneStillDetected)
             }
+        };
+    }
+
+    /// <summary>
+    ///     The engineering view of a frozen report: the snapshot as it holds it, but for the person Jira assigned
+    ///     a ticket to, who reads by name as an owner does in <see cref="Frozen(RecapSnapshot)" />.
+    /// </summary>
+    public static RecapSnapshot FrozenTech(RecapSnapshot tech)
+    {
+        return tech with
+        {
+            Priorities =
+            [
+                .. tech.Priorities.Select(priority => priority.Action?.Jira is { AssigneeDisplay: { } assignee } jira
+                    ? priority with
+                    {
+                        Action = priority.Action with { Jira = jira with { AssigneeDisplay = NameOrNull(assignee) } }
+                    }
+                    : priority)
+            ]
         };
     }
 

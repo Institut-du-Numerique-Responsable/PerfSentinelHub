@@ -8,7 +8,7 @@ public sealed class JiraRenderTests
     // Every piece of wiki markup the engine's or a label's text could carry, in one string.
     private const string Hostile = "{code}x{code} [~admin] |a|b| *gras* h1. titre\nligne";
 
-    private static JiraText One(params JiraBlock[] blocks)
+    private static JiraText One(params IJiraBlock[] blocks)
     {
         return new JiraText(blocks);
     }

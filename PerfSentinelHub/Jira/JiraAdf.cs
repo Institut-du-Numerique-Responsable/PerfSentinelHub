@@ -8,12 +8,14 @@ namespace PerfSentinelHub.Jira;
 /// </summary>
 public static class JiraAdf
 {
+    private const string ContentKey = "content";
+
     public static JsonObject Render(JiraText text)
     {
-        return new JsonObject { ["type"] = "doc", ["version"] = 1, ["content"] = Array(text.Blocks.Select(Block)) };
+        return new JsonObject { ["type"] = "doc", ["version"] = 1, [ContentKey] = Array(text.Blocks.Select(Block)) };
     }
 
-    private static JsonObject? Block(JiraBlock block)
+    private static JsonObject? Block(IJiraBlock block)
     {
         return block switch
         {
@@ -34,7 +36,7 @@ public static class JiraAdf
     private static JsonObject? Paragraph(IReadOnlyList<JiraSpan> spans)
     {
         var content = Array(spans.Select(Span));
-        return content.Count == 0 ? null : new JsonObject { ["type"] = "paragraph", ["content"] = content };
+        return content.Count == 0 ? null : new JsonObject { ["type"] = "paragraph", [ContentKey] = content };
     }
 
     private static JsonObject? Code(string text)
@@ -44,15 +46,15 @@ public static class JiraAdf
             : new JsonObject
             {
                 ["type"] = "codeBlock",
-                ["content"] = Array([new JsonObject { ["type"] = "text", ["text"] = text }])
+                [ContentKey] = Array([new JsonObject { ["type"] = "text", ["text"] = text }])
             };
     }
 
     private static JsonObject? Bullets(IReadOnlyList<IReadOnlyList<JiraSpan>> items)
     {
         var content = Array(items.Select(Paragraph).Where(paragraph => paragraph is not null).Select(paragraph =>
-            new JsonObject { ["type"] = "listItem", ["content"] = Array([paragraph]) }));
-        return content.Count == 0 ? null : new JsonObject { ["type"] = "bulletList", ["content"] = content };
+            new JsonObject { ["type"] = "listItem", [ContentKey] = Array([paragraph]) }));
+        return content.Count == 0 ? null : new JsonObject { ["type"] = "bulletList", [ContentKey] = content };
     }
 
     private static JsonObject? Span(JiraSpan span)

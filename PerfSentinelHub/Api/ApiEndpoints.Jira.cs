@@ -79,8 +79,9 @@ public static partial class ApiEndpoints
             request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim), database, jira, options.Value,
             timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), reads, writes,
             reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)],
+            request.HttpContext.Response,
             // Jira's answer and the writes after it outlive the request: a closed tab must not lose a ticket.
-            lifetime.ApplicationStopping, cancellationToken, request.HttpContext.Response);
+            lifetime.ApplicationStopping, cancellationToken);
         return write.Mode switch
         {
             JiraWrite.Link => await LinkTicketAsync(gesture),
@@ -128,8 +129,8 @@ public static partial class ApiEndpoints
         var (write, database) = (gesture.Write, gesture.Database);
         var take = write.Mode == JiraWrite.Take;
         if (!await database.TryReserveJiraActionAsync(write.Signature,
-                take ? ActionStatuses.InProgress : ActionStatuses.Todo, take ? gesture.Identity : null,
-                take ? gesture.DisplayName : null, gesture.Identity, gesture.NowMs, gesture.FreezeFrom, gesture.Request))
+                take ? ActionStatuses.InProgress : ActionStatuses.Todo, take ? gesture.Caller : null,
+                take ? gesture.DisplayName : null, gesture.Caller, gesture.NowMs, gesture.FreezeFrom, gesture.Request))
             return ActionExistsProblem();
 
         var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, write.AssigneeId), gesture.Stopping);
@@ -143,7 +144,7 @@ public static partial class ApiEndpoints
             return JiraProblem(created, gesture.Response);
         }
 
-        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
+        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Caller, gesture.NowMs,
             CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
     }
@@ -153,7 +154,7 @@ public static partial class ApiEndpoints
     {
         var (write, database) = (gesture.Write, gesture.Database);
         var previous = await database.ReadJiraLinkAsync(write.Signature, gesture.Request);
-        if (!await database.TryReserveJiraLinkAsync(write.Signature, gesture.Identity, gesture.NowMs, gesture.Request))
+        if (!await database.TryReserveJiraLinkAsync(write.Signature, gesture.Caller, gesture.NowMs, gesture.Request))
             return await RefuseLinkAsync(gesture) ?? LinkPendingProblem();
 
         var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, write.AssigneeId), gesture.Stopping);
@@ -165,12 +166,12 @@ public static partial class ApiEndpoints
             return JiraProblem(created, gesture.Response);
         }
 
-        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
+        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Caller, gesture.NowMs,
             CancellationToken.None);
         // A busy lock leaves the owner as it was; the ticket is linked either way.
         if (write.Mode == JiraWrite.Take)
-            await database.UpdateActionAsync(write.Signature, null, gesture.Identity, true, gesture.DisplayName,
-                gesture.Identity, gesture.NowMs, null, CancellationToken.None);
+            await database.UpdateActionAsync(write.Signature, null, gesture.Caller, true, gesture.DisplayName,
+                gesture.Caller, gesture.NowMs, null, CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
     }
 
@@ -249,7 +250,7 @@ public static partial class ApiEndpoints
     private static async Task<bool> ResumesByLinkAsync(JiraGesture gesture)
     {
         var link = await gesture.Database.ReadJiraLinkAsync(gesture.Write.Signature, gesture.Request);
-        return link is not { State: "pending" } &&
+        return link is not { State: JiraLinkStates.Pending } &&
                await ResumableDoneAtAsync(gesture, gesture.Write.Signature, link) is not null;
     }
 
@@ -265,23 +266,23 @@ public static partial class ApiEndpoints
         var (write, database) = (gesture.Write, gesture.Database);
         var project = issueKey[..issueKey.LastIndexOf('-')];
         if (existing && !resumed)
-            return await database.LinkExistingActionAsync(write.Signature, issueKey, project, gesture.Identity,
+            return await database.LinkExistingActionAsync(write.Signature, issueKey, project, gesture.Caller,
                 gesture.NowMs, gesture.Request);
         if (existing)
         {
             // A resume replaces the old ticket, under the turn it holds; as a resume leaves it, with its event,
             // and a busy lock leaves it to the read below.
-            await database.RelinkJiraActionAsync(write.Signature, issueKey, project, gesture.Identity,
+            await database.RelinkJiraActionAsync(write.Signature, issueKey, project, gesture.Caller,
                 gesture.NowMs, gesture.Request);
             await database.UpdateActionAsync(write.Signature, ActionStatuses.Todo, null, false, null,
-                gesture.Identity, gesture.NowMs, null, CancellationToken.None);
+                gesture.Caller, gesture.NowMs, null, CancellationToken.None);
             return true;
         }
 
-        if (!await database.TryReserveJiraActionAsync(write.Signature, status, null, null, gesture.Identity,
+        if (!await database.TryReserveJiraActionAsync(write.Signature, status, null, null, gesture.Caller,
                 gesture.NowMs, gesture.FreezeFrom, gesture.Request))
             return false;
-        await database.CompleteJiraLinkAsync(write.Signature, issueKey, project, gesture.Identity, gesture.NowMs,
+        await database.CompleteJiraLinkAsync(write.Signature, issueKey, project, gesture.Caller, gesture.NowMs,
             CancellationToken.None);
         return true;
     }
@@ -297,8 +298,8 @@ public static partial class ApiEndpoints
                 "This action is done; resume it if the finding comes back.");
         return (await gesture.Database.ReadJiraLinkAsync(signature, gesture.Request))?.State switch
         {
-            "linked" => ActionLinkedProblem(),
-            "pending" => LinkPendingProblem(),
+            JiraLinkStates.Linked => ActionLinkedProblem(),
+            JiraLinkStates.Pending => LinkPendingProblem(),
             _ => null
         };
     }
@@ -336,7 +337,7 @@ public static partial class ApiEndpoints
         var link = await database.ReadJiraLinkAsync(action, gesture.Request);
         // A ticket being created, or linked and never read, is one the sync has yet to bring back to do: resumed
         // now, it would be a third. A broken link keeps the unread mark of the reservation it was restored from.
-        if (link is { State: "pending" } or { State: "linked", ReadAtMs: null } ||
+        if (link is { State: JiraLinkStates.Pending } or { State: JiraLinkStates.Linked, ReadAtMs: null } ||
             await ResumableDoneAtAsync(gesture, action, link) is not { } doneAtMs)
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotResumable,
                 "Only a done action that the engine contradicts or that came back can be resumed.");
@@ -344,7 +345,7 @@ public static partial class ApiEndpoints
         var doneDay = (int)(doneAtMs / JiraDayMs);
         var since = await database.CountDetectionsAfterAsync(
             [action, .. await database.ReadActionMembersAsync(action, gesture.Request)], doneDay, gesture.Request);
-        var previousKey = link is { State: "linked" } ? link.IssueKey : null;
+        var previousKey = link is { State: JiraLinkStates.Linked } ? link.IssueKey : null;
         var resume = new JiraResumeFacts(previousKey, doneDay, (int)Math.Min(since, int.MaxValue));
         if (await gesture.FactsAsync(resume) is not { } facts)
             return UnknownFindingProblem();
@@ -357,10 +358,10 @@ public static partial class ApiEndpoints
         if (created.Value is not { } key)
             return JiraProblem(created, gesture.Response);
         // Recorded before the best-effort call below, whose cancellation at shutdown would otherwise lose the ticket.
-        await database.RelinkJiraActionAsync(action, key, project, gesture.Identity, gesture.NowMs,
+        await database.RelinkJiraActionAsync(action, key, project, gesture.Caller, gesture.NowMs,
             CancellationToken.None);
         // A busy lock leaves the action done, which the sync then reads back to do from the new ticket.
-        await database.UpdateActionAsync(action, ActionStatuses.Todo, null, false, null, gesture.Identity,
+        await database.UpdateActionAsync(action, ActionStatuses.Todo, null, false, null, gesture.Caller,
             gesture.NowMs, null, CancellationToken.None);
         // Best effort: the new ticket names the old one in its text whatever Jira answers here.
         if (previousKey is not null)
@@ -377,8 +378,9 @@ public static partial class ApiEndpoints
         var stored = (await gesture.Database.ReadActionsAsync([action], gesture.Request)).SingleOrDefault();
         if (stored is not { Status: ActionStatuses.Done, DoneAtMs: { } doneAtMs })
             return null;
-        return await ActionVerdict.JudgeAsync(gesture.Database, action, doneAtMs, link is { State: "linked" },
-            gesture.Settings.GraceDays, gesture.Request) is "contradicted" or "came_back"
+        return await ActionVerdict.JudgeAsync(gesture.Database, action, doneAtMs,
+            link is { State: JiraLinkStates.Linked }, gesture.Settings.GraceDays, gesture.Request)
+            is "contradicted" or "came_back"
             ? doneAtMs
             : null;
     }
@@ -405,7 +407,7 @@ public static partial class ApiEndpoints
         if (await RefuseUnlinkedAsync(gesture, action) is { } unlinked)
             return unlinked;
 
-        if (!await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Identity,
+        if (!await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Caller,
                 gesture.NowMs, gesture.Request))
         {
             // A no-op: the twin filed an action of its own meanwhile, or a join of this one beat this join to it.
@@ -422,8 +424,8 @@ public static partial class ApiEndpoints
     {
         return (await gesture.Database.ReadJiraLinkAsync(action, gesture.Request))?.State switch
         {
-            "linked" => null,
-            "pending" => LinkPendingProblem(),
+            JiraLinkStates.Linked => null,
+            JiraLinkStates.Pending => LinkPendingProblem(),
             _ => Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotLinked,
                 "This action has no Jira ticket to join.")
         };
@@ -589,7 +591,7 @@ public static partial class ApiEndpoints
     /// <summary>One gesture's request, caller and collaborators, handed from the checks to the mode that runs it.</summary>
     private sealed record JiraGesture(
         JiraWrite Write,
-        string Identity,
+        string Caller,
         string? DisplayName,
         HubDatabase Database,
         IJiraClient Jira,
@@ -598,9 +600,9 @@ public static partial class ApiEndpoints
         AccessScope Reads,
         AccessScope Writes,
         IReadOnlyList<string>? FreezeFrom,
+        HttpResponse Response,
         CancellationToken Stopping,
-        CancellationToken Request,
-        HttpResponse Response)
+        CancellationToken Request)
     {
         public JiraOptions Settings => Options.Jira!;
 
@@ -619,7 +621,7 @@ public static partial class ApiEndpoints
         public Task<JiraTicketFacts?> FactsAsync(JiraResumeFacts? resume)
         {
             return JiraFacts.ReadAsync(Database, Options, Write.Signature, Narrowing(Reads),
-                DisplayName ?? Identity, resume, NowMs, Request);
+                DisplayName ?? Caller, resume, NowMs, Request);
         }
 
         // The body's project, else the service's route, else the default.
