@@ -29,7 +29,7 @@ public static class JiraAdf
     // JsonArray.Add<T> is not AOT safe, and the params constructor is: the nodes go in as one array.
     private static JsonArray Array(IEnumerable<JsonObject?> nodes)
     {
-        return [.. nodes.OfType<JsonNode>().ToArray()];
+        return [.. nodes.OfType<JsonNode>()];
     }
 
     // ADF refuses an empty text node, so an empty span or paragraph is left out rather than sent.
