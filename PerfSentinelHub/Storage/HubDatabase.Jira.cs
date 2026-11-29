@@ -189,7 +189,7 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     Removes the action and the link a reservation made when Jira refused the ticket, with the first
-    ///     event: nothing of the attempt stays. A link that has its key is left alone. Jira has answered
+    ///     event and any member attached meanwhile: nothing of the attempt stays. A link that has its key is left alone. Jira has answered
     ///     by now, so the write waits its turn: giving up would leave the reservation blocking a retry.
     /// </summary>
     public async Task AbandonJiraReservationAsync(string signature, CancellationToken cancellationToken)
@@ -205,6 +205,7 @@ public sealed partial class HubDatabase
             await RunAsync(connection, transaction, """
                                                     DELETE FROM finding_action_events WHERE signature = $signature;
                                                     DELETE FROM finding_actions WHERE signature = $signature;
+                                                    DELETE FROM action_members WHERE action_signature = $signature;
                                                     """, cancellationToken, (SignatureParameter, signature));
             return true;
         }, cancellationToken);
@@ -586,13 +587,15 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>
-    ///     A linked action of another signature with the same <see cref="JiraRules.TwinKey" />, the oldest link
-    ///     first, null when none: the ticket a take on <paramref name="signature" /> is offered to join.
+    ///     The linked actions of other signatures with the same <see cref="JiraRules.TwinKey" />, the oldest link
+    ///     first: the tickets a take on <paramref name="signature" /> is offered to join.
     /// </summary>
-    public async Task<JiraLinkRow?> ReadLinkedTwinAsync(string signature, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<JiraLinkRow>> ReadLinkedTwinsAsync(
+        string signature,
+        CancellationToken cancellationToken)
     {
         if (JiraRules.TwinKey(signature) is not { } key)
-            return null;
+            return [];
 
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
@@ -600,11 +603,11 @@ public sealed partial class HubDatabase
                                                WHERE state = 'linked' AND signature <> $signature
                                                  AND instr(signature, ':') > 0
                                                  AND substr(signature, instr(signature, ':') + 1) = $key
-                                               ORDER BY linked_at_ms, signature LIMIT 1;
+                                               ORDER BY linked_at_ms, signature;
                                                """;
         command.Parameters.AddWithValue(SignatureParameter, signature);
         command.Parameters.AddWithValue("$key", key);
-        return (await ReadJiraLinksAsync(command, cancellationToken)).FirstOrDefault();
+        return await ReadJiraLinksAsync(command, cancellationToken);
     }
 
     /// <summary>The detections of these signatures after <paramref name="afterDay" />, every source and ledger.</summary>

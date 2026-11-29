@@ -106,6 +106,18 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task Abandoning_a_reservation_frees_the_members_attached_to_it()
+    {
+        await Reserve("abandoned-members");
+        await Database.AttachActionMemberAsync("abandoned-members", "its-twin", "twin", "alice", 100, Token);
+
+        await Database.AbandonJiraReservationAsync("abandoned-members", Token);
+
+        Assert.Empty(await Database.ReadActionMembersAsync("abandoned-members", Token));
+        Assert.Empty(await Database.ResolveActionSignaturesAsync(["its-twin"], Token));
+    }
+
+    [Fact]
     public async Task Abandoning_never_removes_a_completed_link_or_its_action()
     {
         await Reserve("completed");

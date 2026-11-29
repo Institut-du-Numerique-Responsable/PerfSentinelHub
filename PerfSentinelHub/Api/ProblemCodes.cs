@@ -53,6 +53,7 @@ public static class ProblemCodes
     public const string ActionDone = "action_done";
     public const string ActionLinked = "action_linked";
     public const string ActionNotResumable = "action_not_resumable";
+    public const string ActionNotLinked = "action_not_linked";
     public const string JiraTwinLinked = "jira_twin_linked";
     public const string JiraLinkPending = "jira_link_pending";
     public const string JiraUnauthorized = "jira_unauthorized";

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Jira;
 using PerfSentinelHub.Storage;
@@ -19,6 +20,7 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     // The factory's clock, fixed.
     private const long NowMs = 10_000;
     private const string Path = "/api/actions/jira";
+    private const long DayMs = 86_400_000;
 
     private readonly FakeJiraClient _jira = new();
     private HttpClient _client = null!;
@@ -131,8 +133,7 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     [Theory]
     [InlineData(JiraFailure.Unauthorized, "jira_unauthorized")]
     [InlineData(JiraFailure.Forbidden, "jira_forbidden")]
-    [InlineData(JiraFailure.Unreachable, "jira_unreachable")]
-    public async Task A_Jira_that_cannot_be_used_is_a_502(JiraFailure failure, string code)
+    public async Task A_Jira_that_refuses_the_Hub_is_a_502_and_leaves_no_action(JiraFailure failure, string code)
     {
         var signature = await SeedAsync("n_plus_one_sql", "fail-" + code);
         _jira.CreateFailure = (failure, null);
@@ -142,6 +143,44 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.Equal(code, (await JsonOf(response))["code"]!.GetValue<string>());
         Assert.Empty(await factory.Database.ReadActionsAsync([signature], Token));
+    }
+
+    [Fact]
+    public async Task An_unreachable_Jira_is_a_502_that_keeps_the_reservation_since_the_ticket_may_exist()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "fail-unreachable");
+        _jira.CreateFailure = (JiraFailure.Unreachable, null);
+
+        using var response = await SendAsync(Body(signature, "take"));
+        using var retry = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("jira_unreachable", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Single(await factory.Database.ReadActionsAsync([signature], Token));
+        Assert.Equal("pending", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.State);
+        // A retry never opens a second ticket.
+        Assert.Equal(HttpStatusCode.Conflict, retry.StatusCode);
+        Assert.Single(_jira.Created);
+    }
+
+    [Fact]
+    public async Task A_finding_not_seen_for_a_month_is_still_taken()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "a-month-ago");
+        var clock = new FakeTimeProvider(DateTimeOffset.FromUnixTimeMilliseconds(NowMs + 30 * DayMs));
+        await using var later = _scoped.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(clock);
+        }));
+        using var client = later.CreateClient();
+        using var request = Request("POST", Path, "alice");
+        request.Content = Json(Body(signature, "take"));
+
+        using var response = await client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Single(_jira.Created);
     }
 
     // ------------------------------------------------------------ twins
@@ -207,6 +246,28 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.Conflict, hasAction.StatusCode);
         Assert.Equal("action_exists", (await JsonOf(hasAction))["code"]!.GetValue<string>());
         Assert.Empty(await factory.Database.ReadActionMembersAsync(linked, Token));
+    }
+
+    [Fact]
+    public async Task Join_needs_an_action_whose_ticket_exists()
+    {
+        var unlinked = await SeedAsync("n_plus_one_sql", "join-unlinked");
+        var pending = await SeedAsync("n_plus_one_sql", "join-pending");
+        await factory.Database.CreateActionAsync(unlinked, ActionStatuses.Todo, null, null, "bob", NowMs, null,
+            Token);
+        await factory.Database.TryReserveJiraActionAsync(pending, ActionStatuses.Todo, null, null, "bob", NowMs,
+            null, Token);
+        var toUnlinked = await SeedAsync("redundant_sql", "join-unlinked");
+        var toPending = await SeedAsync("redundant_sql", "join-pending");
+
+        using var onUnlinked = await SendAsync(Body(toUnlinked, "join", actionSignature: unlinked));
+        using var onPending = await SendAsync(Body(toPending, "join", actionSignature: pending));
+
+        Assert.Equal(HttpStatusCode.Conflict, onUnlinked.StatusCode);
+        Assert.Equal("action_not_linked", (await JsonOf(onUnlinked))["code"]!.GetValue<string>());
+        Assert.Equal("jira_link_pending", (await JsonOf(onPending))["code"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionMembersAsync(unlinked, Token));
+        Assert.Empty(await factory.Database.ReadActionMembersAsync(pending, Token));
     }
 
     // ------------------------------------------------------------ link
@@ -348,38 +409,11 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     public async Task A_viewer_reads_its_email_but_may_not_take_and_Jira_is_never_called()
     {
         var signature = await SeedAsync("n_plus_one_sql", "viewer");
-        await using var provider = await FakeProvider.StartAsync(new Dictionary<string, string>
-        {
-            ["viewer"] = """{"sub":"u-view","email":"view@example.internal","groups":["/viewers"]}"""
-        });
-        await using var hub = WithJira(factory.WithWebHostBuilder(builder =>
-        {
-            // The host is built inside this scope, before the provider is disposed.
-            // ReSharper disable once AccessToDisposedClosure
-            provider.Configure(builder);
-            builder.UseSetting("Hub:MetricsPort", "9464");
-            builder.ConfigureServices(services =>
-            {
-                // The factory's clock sits in 1970, where every session cookie has already expired.
-                services.RemoveAll<TimeProvider>();
-                services.AddSingleton(TimeProvider.System);
-                services.PostConfigure<HubOptions>(options => options.Access = new AccessOptions
-                {
-                    Enabled = true,
-                    Admins = ["u-admin"],
-                    Projects = [new ProjectOptions { Name = "all", Patterns = [new PatternOptions { Source = "test" }] }],
-                    Roles = [new RoleOptions { Name = "viewer", Permissions = ["findings.read"] }],
-                    Grants = [new GrantOptions { Group = "/viewers", Project = "all", Role = "viewer" }]
-                });
-            });
-        }), _jira);
+        await using var provider = await FakeProvider.StartAsync(Users);
+        await using var hub = AccessHub(provider);
         using var client = FakeProvider.Client(hub);
         (await FakeProvider.SignInAsync(client, "viewer")).Dispose();
-        using var request = Request("POST", Path, null);
-        request.Headers.Add("Sec-Fetch-Site", "same-origin");
-        request.Content = Json(Body(signature, "take"));
-
-        using var response = await client.SendAsync(request, Token);
+        using var response = await client.SendAsync(Browser(Body(signature, "take")), Token);
         using var status = await client.GetAsync("/api/status", Token);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -387,6 +421,35 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         Assert.Equal(0, _jira.Calls);
         // The take dialog looks the caller up in Jira by the e-mail the session carries.
         Assert.Equal("view@example.internal", (await JsonOf(status))["email"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_scoped_caller_learns_nothing_of_an_action_at_a_source_it_cannot_read()
+    {
+        var hidden = await SeedAsync("n_plus_one_sql", "hidden-twin", source: "other");
+        await factory.Database.CreateActionAsync(hidden, ActionStatuses.Done, "carol", null, "carol", 0, null, Token);
+        await factory.Database.LinkExistingActionAsync(hidden, "SEC-1", "SEC", "carol", NowMs, Token);
+        var joining = await SeedAsync("redundant_sql", "hidden-twin");
+        var member = await SeedAsync("slow_sql", "hidden-twin");
+        await factory.Database.AttachActionMemberAsync(hidden, member, "twin", "carol", NowMs, Token);
+        var taking = await SeedAsync("chatty_service", "hidden-twin");
+        await using var provider = await FakeProvider.StartAsync(Users);
+        await using var hub = AccessHub(provider);
+        using var client = FakeProvider.Client(hub);
+        (await FakeProvider.SignInAsync(client, "scoped")).Dispose();
+
+        using var join = await client.SendAsync(Browser(Body(joining, "join", actionSignature: hidden)), Token);
+        using var resume = await client.SendAsync(Browser(Body(member, "resume")), Token);
+        using var take = await client.SendAsync(Browser(Body(taking, "take")), Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, join.StatusCode);
+        Assert.Equal("unknown_finding", (await JsonOf(join))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.NotFound, resume.StatusCode);
+        Assert.Equal("unknown_finding", (await JsonOf(resume))["code"]!.GetValue<string>());
+        // The hidden twin is never offered: the take opens a ticket of its own.
+        Assert.Equal(HttpStatusCode.Created, take.StatusCode);
+        Assert.Equal([member], await factory.Database.ReadActionMembersAsync(hidden, Token));
+        Assert.Equal(["OPS"], _jira.Created.Select(draft => draft.ProjectKey));
     }
 
     [Fact]
@@ -512,11 +575,76 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         }));
     }
 
-    private async Task<string> SeedAsync(string type, string name, string service = "order-svc")
+    // viewer reads both sources and acts on nothing; scoped reads and acts at the test source only.
+    private static readonly Dictionary<string, string> Users = new(StringComparer.Ordinal)
+    {
+        ["viewer"] = """{"sub":"u-view","email":"view@example.internal","groups":["/viewers"]}""",
+        ["scoped"] = """{"sub":"u-scoped","email":"scoped@example.internal","groups":["/test-team"]}"""
+    };
+
+    // Access on, over the test source and another one, with the factory's clock replaced: in 1970 every
+    // session cookie has already expired.
+    private WebApplicationFactory<Program> AccessHub(FakeProvider provider)
+    {
+        return WithJira(factory.WithWebHostBuilder(builder =>
+        {
+            provider.Configure(builder);
+            builder.UseSetting("Hub:MetricsPort", "9464");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(TimeProvider.System);
+                services.PostConfigure<HubOptions>(options =>
+                {
+                    options.Sources =
+                    [
+                        .. options.Sources,
+                        new SourceOptions
+                        {
+                            Id = "other", Name = "Other", Environment = "test", BaseUrl = new Uri("http://127.0.0.1:3")
+                        }
+                    ];
+                    options.Access = new AccessOptions
+                    {
+                        Enabled = true,
+                        Admins = ["u-admin"],
+                        Projects =
+                        [
+                            new ProjectOptions { Name = "test", Patterns = [new PatternOptions { Source = "test" }] },
+                            new ProjectOptions { Name = "other", Patterns = [new PatternOptions { Source = "other" }] }
+                        ],
+                        Roles =
+                        [
+                            new RoleOptions { Name = "viewer", Permissions = ["findings.read"] },
+                            new RoleOptions { Name = "actor", Permissions = ["findings.read", "actions.write"] }
+                        ],
+                        Grants =
+                        [
+                            new GrantOptions { Group = "/viewers", Project = "test", Role = "viewer" },
+                            new GrantOptions { Group = "/viewers", Project = "other", Role = "viewer" },
+                            new GrantOptions { Group = "/test-team", Project = "test", Role = "actor" }
+                        ]
+                    };
+                });
+            });
+        }), _jira);
+    }
+
+    // A browser's own write: the launcher's fetch carries same-origin, and a session rather than a header names it.
+    private static HttpRequestMessage Browser(JsonObject body)
+    {
+        var request = Request("POST", Path, null);
+        request.Headers.Add("Sec-Fetch-Site", "same-origin");
+        request.Content = Json(body);
+        return request;
+    }
+
+    private async Task<string> SeedAsync(string type, string name, string service = "order-svc",
+        string source = "test")
     {
         var signature = $"{type}:{service}:{name}";
         await factory.Database.UpsertBatchAsync(
-            new SourceSnapshot("test", "Test", "test", "0.26.2"),
+            new SourceSnapshot(source, source == "test" ? "Test" : "Other", "test", "0.26.2"),
             FindingJson.Batch(FindingJson.Envelope(signature, type, service: service)),
             NowMs,
             Token);

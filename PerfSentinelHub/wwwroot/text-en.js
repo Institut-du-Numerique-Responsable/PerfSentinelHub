@@ -102,6 +102,7 @@
         'problem.service_label_read_only': 'You can read this service but not name it.',
         'problem.action_done': 'This action is done; resume it if the finding comes back.',
         'problem.action_linked': 'This action follows its Jira ticket; change it in Jira.',
+        'problem.action_not_linked': 'This action has no Jira ticket to join.',
         'problem.action_not_resumable': 'Only a done action with a Jira ticket that the engine contradicts or that '
             + 'came back can be resumed.',
         'problem.jira_twin_linked': 'A twin of this finding already has a Jira ticket; join it or create another one.',

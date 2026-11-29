@@ -9,7 +9,7 @@ namespace PerfSentinelHub.Jira;
 
 /// <summary>
 ///     What a ticket says about a finding, read from the Hub's store as the caller sees it: the copies they read,
-///     the labels the Hub holds and the last seven days for the volume and the carbon, the recap's default week.
+///     the labels the Hub holds and the last seven days for the volume and the carbon, the recap's default week, whenever the finding was last seen.
 /// </summary>
 public static class JiraFacts
 {
@@ -30,13 +30,16 @@ public static class JiraFacts
         CancellationToken cancellationToken)
 #pragma warning restore S107
     {
-        var fromMs = nowMs - PeriodDays * DayMs;
         var stored = (await database.QueryFindingsAsync(
-            new FindingQuery(null, null, null, 1, FromMs: fromMs, ToMs: nowMs, Signature: signature, Access: reads),
-            cancellationToken)).FirstOrDefault();
+            new FindingQuery(null, null, null, 1, Signature: signature, Access: reads), cancellationToken)).FirstOrDefault();
         if (stored is null)
             return null;
 
+        // A windowed read leaves out a finding the window did not see, so it only gives the volume.
+        var fromMs = nowMs - PeriodDays * DayMs;
+        var windowed = (await database.QueryFindingsAsync(
+            new FindingQuery(null, null, null, 1, FromMs: fromMs, ToMs: nowMs, Signature: signature, Access: reads),
+            cancellationToken)).FirstOrDefault();
         var finding = RecapEnvelope.Read(stored);
         var endpointLabels = await database.ReadEndpointLabelsAsync([(finding.Service, finding.Endpoint)],
             cancellationToken);
@@ -50,7 +53,7 @@ public static class JiraFacts
             finding.Endpoint,
             endpointLabels.GetValueOrDefault((finding.Service, finding.Endpoint)),
             finding.Template,
-            finding.AvoidableIoOps ?? 0,
+            windowed?.Volume?.AvoidableIoOps ?? 0,
             RecapCo2.Estimate([.. carbon.Select(row => row.Day)]).Grams,
             finding.Suggestion,
             finding.SuggestedFix?.Recommendation,

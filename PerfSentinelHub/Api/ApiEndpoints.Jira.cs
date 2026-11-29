@@ -76,7 +76,7 @@ public static partial class ApiEndpoints
 
         var gesture = new JiraGesture(write, identity,
             request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim), database, jira, options.Value,
-            timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), reads,
+            timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), reads, writes,
             reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)],
             // Jira's answer and the writes after it outlive the request: a closed tab must not lose a ticket.
             lifetime.ApplicationStopping, cancellationToken);
@@ -97,7 +97,7 @@ public static partial class ApiEndpoints
         // A member of another action is covered by it already.
         if ((await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request)).Count > 0)
             return ActionExistsProblem();
-        if (!write.CreateAnyway && await database.ReadLinkedTwinAsync(write.Signature, gesture.Request) is { } twin)
+        if (!write.CreateAnyway && await ReadableTwinAsync(gesture) is { } twin)
             return TypedResults.Json(
                 new JiraTwinProblem("A twin of this finding already has a Jira ticket; join it or create another one.",
                     ProblemCodes.JiraTwinLinked, twin.IssueKey, twin.Signature),
@@ -116,13 +116,25 @@ public static partial class ApiEndpoints
         var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, write.AssigneeId), gesture.Stopping);
         if (created.Value is not { } key)
         {
-            await database.AbandonJiraReservationAsync(write.Signature, CancellationToken.None);
+            // Unreachable covers a timeout and a 5xx, after which the ticket may exist: the reservation stays
+            // pending, the sweep marks it broken and the person links the ticket by hand if Jira made one.
+            if (created.Failure != JiraFailure.Unreachable)
+                await database.AbandonJiraReservationAsync(write.Signature, CancellationToken.None);
             return JiraProblem(created.Failure, created.Detail);
         }
 
         await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
             CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
+    }
+
+    // The oldest linked twin the caller reads; one it cannot read is as if there were none.
+    private static async Task<JiraLinkRow?> ReadableTwinAsync(JiraGesture gesture)
+    {
+        foreach (var twin in await gesture.Database.ReadLinkedTwinsAsync(gesture.Write.Signature, gesture.Request))
+            if (await gesture.ReadsAsync(twin.Signature))
+                return twin;
+        return null;
     }
 
     private static JiraIssueDraft Draft(string project, JiraTicketFacts facts, string? assigneeId)
@@ -197,6 +209,8 @@ public static partial class ApiEndpoints
         if ((await gesture.Database.ResolveActionSignaturesAsync([signature], gesture.Request))
             .GetValueOrDefault(signature) is not { } action)
             return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoAction, "This finding has no action yet.");
+        if (action != signature && await gesture.RefuseOtherAsync(action) is { } refused)
+            return refused;
         if (!Resuming.TryAdd(action, true))
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
                 "A Jira ticket is being created for this action; try again in a moment.");
@@ -258,6 +272,8 @@ public static partial class ApiEndpoints
         if (!JiraRules.AreTwins(write.Signature, action))
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
                 "signature and action_signature must be twins: the same finding under another type.");
+        if (await gesture.RefuseOtherAsync(action) is { } refused)
+            return refused;
         var resolved = await database.ResolveActionSignaturesAsync([write.Signature, action], gesture.Request);
         if (resolved.GetValueOrDefault(action) != action)
             return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoAction, "This finding has no action yet.");
@@ -265,10 +281,25 @@ public static partial class ApiEndpoints
             return holder == action
                 ? await JiraActionAnswerAsync(gesture, action, StatusCodes.Status200OK)
                 : ActionExistsProblem();
+        if (await RefuseUnlinkedAsync(gesture, action) is { } unlinked)
+            return unlinked;
 
         await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Identity, gesture.NowMs,
             gesture.Request);
         return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status200OK);
+    }
+
+    // A member follows a ticket: one still being created could be refused and leave it in no action at all.
+    private static async Task<IResult?> RefuseUnlinkedAsync(JiraGesture gesture, string action)
+    {
+        return (await gesture.Database.ReadJiraLinkAsync(action, gesture.Request))?.State switch
+        {
+            "linked" => null,
+            "pending" => Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
+                "A Jira ticket is being created for this action; try again in a moment."),
+            _ => Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotLinked,
+                "This action has no Jira ticket to join.")
+        };
     }
 
     // ------------------------------------------------------------ answers
@@ -427,11 +458,24 @@ public static partial class ApiEndpoints
         HubOptions Options,
         long NowMs,
         AccessScope Reads,
+        AccessScope Writes,
         IReadOnlyList<string>? FreezeFrom,
         CancellationToken Stopping,
         CancellationToken Request)
     {
         public JiraOptions Settings => Options.Jira!;
+
+        // Another finding the gesture reaches, an action or a twin, judged as the gesture's own: unreadable
+        // answers as unknown, so the caller learns nothing of it.
+        public async Task<IResult?> RefuseOtherAsync(string signature)
+        {
+            return RefuseCopies(await Database.ReadFindingCopiesAsync(signature, Request), Reads, Writes);
+        }
+
+        public async Task<bool> ReadsAsync(string signature)
+        {
+            return (await Database.ReadFindingCopiesAsync(signature, Request)).Any(Reads.Reads);
+        }
 
         public Task<JiraTicketFacts?> FactsAsync(JiraResumeFacts? resume)
         {
