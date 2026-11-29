@@ -9516,6 +9516,8 @@
     const JIRA_CATEGORY_STATUS = {new: 'todo', indeterminate: 'in_progress', done: 'done'};
     const JIRA_SEARCH_DELAY_MS = 300;
     let recapJiraSearchTimer = 0;
+    // The latest read of the Jira status, so an older answer that lands later is dropped.
+    let jiraStatusSeq = 0;
 
     /** Jira is configured on this Hub: Take and Assign open a ticket, and a linked action follows it. */
     function recapJiraOn() {
@@ -9533,12 +9535,15 @@
 
     /**
      * The Jira block of the status, read again with each recap: the shell read it once, and the banner comes
-     * and goes with the Hub's last read of Jira. A failed read leaves the banner as it was.
+     * and goes with the Hub's last read of Jira. Only the latest read lands, and only a change redraws, so a
+     * late answer neither brings an old banner back nor takes the focus. A failed read leaves it as it was.
      */
     function loadJiraStatus() {
         if (!recapJiraOn()) return;
+        const sequence = ++jiraStatusSeq;
         getJson('/api/status').then(function (status) {
-            if (!status || !state.status) return;
+            if (sequence !== jiraStatusSeq || !status || !state.status) return;
+            if (JSON.stringify(status.jira) === JSON.stringify(state.status.jira)) return;
             state.status.jira = status.jira;
             if (currentScreen() === 'recap') render();
         }).catch(function () {

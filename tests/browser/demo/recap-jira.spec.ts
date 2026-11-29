@@ -20,6 +20,8 @@ async function dressRecap(page: Page, dress: (snapshot: any) => void): Promise<v
 
 // The failure the dressed status says stands, read at each request so a test can change it.
 let jiraError: string | null = "jira_unauthorized";
+// The next status answer, once, held back 1.5 s with the failure it names: an old answer a newer one overtakes.
+let slowError: string | undefined;
 
 /** The Hub's status with Jira on, failing to read it since an hour, and the caller's e-mail. */
 async function withJira(page: Page): Promise<void> {
@@ -28,10 +30,13 @@ async function withJira(page: Page): Promise<void> {
     let hub: any = null;
     await page.route((url) => url.pathname === "/api/status", async (route: Route) => {
         hub ??= await (await route.fetch()).json();
+        const slow = slowError;
+        slowError = undefined;
         const jira = {
-            enabled: true, base_url: "https://jira.example.com/", last_error: jiraError,
+            enabled: true, base_url: "https://jira.example.com/", last_error: slow ?? jiraError,
             last_success_at_ms: Date.now() - 3_600_000
         };
+        if (slow !== undefined) await new Promise((resolve) => setTimeout(resolve, 1_500));
         await route.fulfill({json: {...hub, jira, email: "alice@example.com"}});
     });
     await page.route((url) => url.pathname === "/api/jira/routes",
@@ -59,6 +64,7 @@ const rows = (page: Page) => page.locator(".recap-row");
 
 test.beforeEach(async ({page}) => {
     jiraError = "jira_unauthorized";
+    slowError = undefined;
     await withJira(page);
     await dressRecap(page, linkFirst);
     await page.goto(RECAP);
@@ -90,6 +96,22 @@ test("the banner follows the Hub's last read of Jira at each recap load, with no
     jiraError = "jira_rate_limited";
     await page.evaluate(() => { location.hash = "#/recap?view=tech&period=week"; });
     await expect(banner).toContainText("The Hub can no longer read Jira (too many requests) since");
+});
+
+test("a slow status answer overtaken by a newer one leaves the banner as the newer says", async ({page}) => {
+    const banner = page.getByText(/The Hub can no longer read Jira/);
+    await expect(banner).toBeVisible();
+
+    // The first load's status still says the token is refused, and lands after the second's.
+    jiraError = null;
+    slowError = "jira_unauthorized";
+    const slow = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/status");
+    await page.evaluate(() => { location.hash = "#/recap?view=tech&period=day"; });
+    await slow;
+    await page.evaluate(() => { location.hash = "#/recap?view=tech&period=week"; });
+    await expect(banner).toHaveCount(0);
+    await page.waitForTimeout(2_000);
+    await expect(banner).toHaveCount(0);
 });
 
 test("Take opens the dialog with the project and the caller filled in", async ({page}) => {

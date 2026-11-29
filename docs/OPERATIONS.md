@@ -519,8 +519,8 @@ event `2702`. A `jira_forbidden` is the account losing a permission on a project
 `SSL_CERT_FILE` as for a source, see
 [An https source with a private CA](CONFIGURATION.md#an-https-source-with-a-private-ca). A
 `jira_rate_limited` is Jira answering `429`: the pass stops before any write, as for the others,
-and the next one tries again. "Take" and "Assign" then answer `503 jira_rate_limited`, reserve
-nothing, and can be repeated after the `Retry-After` Jira sent.
+and the next one tries again. "Take", "Assign", "Resume" and "Link to Jira" then answer `503
+jira_rate_limited`, reserve nothing, and can be repeated after the `Retry-After` Jira sent.
 
 **A ticket that timed out.** When Jira did not answer a "Take" or an "Assign", the ticket may exist.
 The action stays reserved for at least 10 minutes. The first pass after that turns it manual again,
