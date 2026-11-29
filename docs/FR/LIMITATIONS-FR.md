@@ -260,7 +260,8 @@ devant lui.
 Avec `Hub:Jira` posé, Jira porte le statut d'une action et le Hub porte ce que Jira ne sait pas
 dire, à savoir si le moteur confirme la correction. Il en affirme moins que cette phrase ne le
 laisse penser. Data Center avant 8.14 n'a pas de jeton d'accès personnel, et n'est pas pris en
-charge.
+charge. Atlassian met fin à Data Center le 28 mars 2029, et sa prise en charge par le Hub s'arrête
+à la même date.
 
 **Jira est lu, pas entendu.** Le Hub ne prend aucun webhook. Il lit les tickets toutes les
 `Hub:Jira:PollInterval`, cinq minutes par défaut : un statut changé dans Jira atteint donc le récap

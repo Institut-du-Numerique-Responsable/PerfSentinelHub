@@ -241,7 +241,8 @@ to OAuth needs the organisation's relay in front of it.
 
 With `Hub:Jira` set, Jira carries an action's status and the Hub carries what Jira cannot say,
 whether the engine confirms the fix. It claims less than that sentence may suggest. Data Center
-before 8.14 has no personal access token, and is not supported.
+before 8.14 has no personal access token, and is not supported. Atlassian ends Data Center on
+28 March 2029, and the Hub's support for it ends with it.
 
 **Jira is read, not heard.** The Hub takes no webhook. It reads the tickets every
 `Hub:Jira:PollInterval`, five minutes by default, so a status changed in Jira reaches the recap up
