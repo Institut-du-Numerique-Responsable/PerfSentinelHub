@@ -24,6 +24,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
     private const int DetailLimit = 500;
     private const long BodyLimit = 8 * 1024 * 1024;
     private const string Unreadable = "Jira's answer could not be read.";
+    private const int MaxRetryAfterSeconds = 300;
     private static readonly string[] IssueFields = ["status", "assignee", "statuscategorychangedate", "resolutiondate"];
 
     private readonly JiraOptions _jira = options.Value.Jira
@@ -286,7 +287,9 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             await response.Content.LoadIntoBufferAsync(BodyLimit, limit.Token);
             var answer = Parse(await response.Content.ReadAsByteArrayAsync(limit.Token));
-            return response.IsSuccessStatusCode ? read(answer) : Failure<T>(response.StatusCode, answer);
+            return response.IsSuccessStatusCode
+                ? read(answer)
+                : Failure<T>(response.StatusCode, answer, response.Headers.RetryAfter?.Delta);
         }
         catch (Exception exception) when (exception is HttpRequestException ||
                                           (exception is OperationCanceledException &&
@@ -323,18 +326,25 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         }
     }
 
-    // 5xx and 429 are Jira not being there right now, anything else not listed is Jira refusing the request.
-    private JiraResult<T> Failure<T>(HttpStatusCode status, JsonNode? answer)
+    // 5xx is Jira not being there right now, 429 Jira processing nothing until later, anything else not listed
+    // Jira refusing the request. Only the seconds form of a 429's Retry-After is kept, a date is not.
+    private JiraResult<T> Failure<T>(HttpStatusCode status, JsonNode? answer, TimeSpan? retryAfter)
     {
         var failure = status switch
         {
             HttpStatusCode.Unauthorized => JiraFailure.Unauthorized,
             HttpStatusCode.Forbidden => JiraFailure.Forbidden,
             HttpStatusCode.NotFound => JiraFailure.NotFound,
-            HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError => JiraFailure.Unreachable,
+            HttpStatusCode.TooManyRequests => JiraFailure.RateLimited,
+            >= HttpStatusCode.InternalServerError => JiraFailure.Unreachable,
             _ => JiraFailure.Rejected
         };
-        return JiraResult<T>.Failed(failure, Detail(status, answer));
+        return JiraResult<T>.Failed(failure, Detail(status, answer)) with
+        {
+            RetryAfterSeconds = failure == JiraFailure.RateLimited && retryAfter is { } delay
+                ? (int)Math.Min(delay.TotalSeconds, MaxRetryAfterSeconds)
+                : null
+        };
     }
 
     // The errorMessages and the errors Jira wrote, as "field: message", else the status alone.

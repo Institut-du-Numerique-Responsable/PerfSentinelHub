@@ -1220,7 +1220,7 @@ that a `400` or a `404` comes first, that `PATCH` is `409` with the code `action
 ```
 
 `base_url` is the site the ticket links open. `last_error` is the problem code of the failure that
-stands, `jira_unauthorized`, `jira_forbidden` or `jira_unreachable`, and `null` since Jira last
+stands, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable` or `jira_rate_limited`, and `null` since Jira last
 answered the sync. `last_success_at_ms` is when it did, `null` before the first time. While a
 failure stands, the actions keep their last known status. `email` is the caller's e-mail, from the
 session's e-mail claim or, when `Hub:Auth:IdentityClaim` is `email`, the identity itself, and is
@@ -1304,7 +1304,8 @@ actions_forbidden`), the body (`400`, `413` over 8 KiB), then the finding (`404 
 | `422 jira_rejected`              | Jira refused the request, such as a required field the ticket lacks. `detail` is Jira's own explanation, 500 characters at most, with no URL, header or token |
 | `502 jira_unauthorized`          | Jira refused the Hub's token, which may have expired                                                                                                      |
 | `502 jira_forbidden`             | The Hub's Jira account may not do this                                                                                                                    |
-| `502 jira_unreachable`           | Jira did not answer within `Hub:HttpTimeout`, or answered `429` or `5xx`                                                                                  |
+| `502 jira_unreachable`           | Jira did not answer within `Hub:HttpTimeout`, or answered `5xx`                                                                                           |
+| `503 jira_rate_limited`          | Jira answered `429`: it processed nothing. `Retry-After` carries Jira's own, in seconds and 300 at most, when it sent one. Try again then                  |
 
 A refusal writes nothing, but for the `502 jira_unreachable` of a `take` or an `assign`. The ticket
 may exist then, so the Hub keeps the action reserved: another `take` answers `409
@@ -1946,7 +1947,7 @@ its `{"reason":"…"}` with no `detail`. A response with no body (`413`, `415`, 
 - Analyses: `analysis_engine_missing`, `detection_knob_unsupported`, `fetch_concurrency_unsupported`, `analysis_forbidden`.
 - Terminal sign-in and tokens: `browser_session_required`, `browser_not_allowed`, `unknown_token`, `session_ending`, `invalid_user_code`, `no_pending_sign_in`, `too_many_user_codes`.
 - Findings, actions and labels: `actions_forbidden`, `action_read_only`, `unknown_finding`, `action_exists`, `no_action`, `endpoint_labels_forbidden`, `service_labels_forbidden`, `unknown_endpoint`, `unknown_service`, `endpoint_label_read_only`, `service_label_read_only`.
-- Jira tickets of the actions: `action_done`, `action_linked`, `action_not_resumable`, `action_not_linked`, `jira_twin_linked`, `jira_link_pending`, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable`, `jira_rejected`, `jira_issue_not_found`, `jira_routes_forbidden`, `jira_route_read_only`.
+- Jira tickets of the actions: `action_done`, `action_linked`, `action_not_resumable`, `action_not_linked`, `jira_twin_linked`, `jira_link_pending`, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable`, `jira_rate_limited`, `jira_rejected`, `jira_issue_not_found`, `jira_routes_forbidden`, `jira_route_read_only`.
 - Acknowledgments and their relay to a daemon: `acks_not_relayed`, `acks_forbidden`, `ack_read_only`, `unknown_finding_at_source`, `unknown_ack_at_source`, `daemon_unreachable`, `daemon_timeout`, `daemon_refused_signature`, `daemon_refused_credential`, `daemon_ack_not_found`, `daemon_already_acked`, `daemon_acks_disabled`, `daemon_ack_store_full`, `daemon_unexpected_answer`, `not_a_daemon`.
 - Recaps: `invalid_recap_query`, `recap_reports_forbidden`.
 - Cards: `invalid_card_query`, `cards_forbidden`, `card_sources_forbidden`, `card_engine_missing`, `cards_busy`, `card_not_rendered`, `card_field_undrawable`, `card_organisation_undrawable`, `card_domain_too_long`, `card_language_unsupported`, `card_country_unsupported`, `card_domain_missing`, `card_attachment_unchecked`, `card_key_forbidden`, `card_key_failed`, `unknown_card_key`, `invalid_revocation_date`.

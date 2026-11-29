@@ -4,7 +4,8 @@ namespace PerfSentinelHub.Jira;
 
 /// <summary>
 ///     How the Hub's last calls to Jira went, for <c>/api/status</c>: the problem code of the failure that stands
-///     (<c>jira_unauthorized</c>, <c>jira_forbidden</c> or <c>jira_unreachable</c>), null since a success, and when
+///     (<c>jira_unauthorized</c>, <c>jira_forbidden</c>, <c>jira_unreachable</c> or
+///     <c>jira_rate_limited</c>), null since a success, and when
 ///     Jira last answered. The sync writes it, and each write tells whether the state changed, so the sync logs
 ///     a transition once rather than every pass.
 /// </summary>
@@ -38,6 +39,7 @@ public sealed class JiraHealth
             JiraFailure.Unauthorized => ProblemCodes.JiraUnauthorized,
             JiraFailure.Forbidden => ProblemCodes.JiraForbidden,
             JiraFailure.Unreachable => ProblemCodes.JiraUnreachable,
+            JiraFailure.RateLimited => ProblemCodes.JiraRateLimited,
             _ => null
         };
     }

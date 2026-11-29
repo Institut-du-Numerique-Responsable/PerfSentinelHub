@@ -59,6 +59,7 @@ public static class ProblemCodes
     public const string JiraUnauthorized = "jira_unauthorized";
     public const string JiraForbidden = "jira_forbidden";
     public const string JiraUnreachable = "jira_unreachable";
+    public const string JiraRateLimited = "jira_rate_limited";
     public const string JiraRejected = "jira_rejected";
     public const string JiraIssueNotFound = "jira_issue_not_found";
     public const string JiraRoutesForbidden = "jira_routes_forbidden";

@@ -23,6 +23,7 @@ internal sealed class FakeJiraClient : IJiraClient
     public ConcurrentQueue<IReadOnlyList<string>> Batches { get; } = new();
     public ConcurrentQueue<(string Key, JiraText Body)> Comments { get; } = new();
     public (JiraFailure Failure, string? Detail)? CreateFailure { get; set; }
+    public int? CreateRetryAfterSeconds { get; set; }
     public JiraFailure? ReadFailure { get; set; }
     public JiraFailure? CommentFailure { get; set; }
     public Exception? CommentException { get; set; }
@@ -41,7 +42,10 @@ internal sealed class FakeJiraClient : IJiraClient
         if (CreateGate is { } gate)
             await gate.Task.WaitAsync(cancellationToken);
         if (CreateFailure is { } failure)
-            return JiraResult<string>.Failed(failure.Failure, failure.Detail);
+            return JiraResult<string>.Failed(failure.Failure, failure.Detail) with
+            {
+                RetryAfterSeconds = CreateRetryAfterSeconds
+            };
         var key = draft.ProjectKey + "-" + (100 + Interlocked.Increment(ref _next));
         Issues[key] = new JiraIssueState(key, "new", null, null, null);
         return JiraResult<string>.Success(key);

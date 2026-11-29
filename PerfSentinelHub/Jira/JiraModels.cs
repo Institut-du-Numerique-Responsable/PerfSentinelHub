@@ -10,7 +10,10 @@ public enum JiraFailure
     Forbidden,
     NotFound,
     Rejected,
-    Unreachable
+    Unreachable,
+
+    /// <summary>A 429: Jira processed nothing and asks the Hub to slow down.</summary>
+    RateLimited
 }
 
 /// <summary>
@@ -19,6 +22,9 @@ public enum JiraFailure
 /// </summary>
 public sealed record JiraResult<T>(T? Value, JiraFailure? Failure, string? Detail)
 {
+    /// <summary>The seconds of a 429's Retry-After, capped at 300; null for any other answer or a date.</summary>
+    public int? RetryAfterSeconds { get; init; }
+
     public static JiraResult<T> Success(T value)
     {
         return new JiraResult<T>(value, null, null);

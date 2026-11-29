@@ -343,7 +343,7 @@ public sealed class JiraClientTests
     [InlineData(HttpStatusCode.BadRequest, JiraFailure.Rejected)]
     [InlineData(HttpStatusCode.InternalServerError, JiraFailure.Unreachable)]
     [InlineData(HttpStatusCode.BadGateway, JiraFailure.Unreachable)]
-    [InlineData(HttpStatusCode.TooManyRequests, JiraFailure.Unreachable)]
+    [InlineData(HttpStatusCode.TooManyRequests, JiraFailure.RateLimited)]
     [InlineData(HttpStatusCode.Redirect, JiraFailure.Rejected)]
     public async Task An_http_status_maps_to_its_failure(HttpStatusCode status, JiraFailure expected)
     {
@@ -353,6 +353,29 @@ public sealed class JiraClientTests
 
         Assert.Equal(expected, result.Failure);
         Assert.Null(result.Value);
+    }
+
+    [Theory]
+    [InlineData("120", 120)]
+    [InlineData("9999", 300)]
+    [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", null)]
+    [InlineData(null, null)]
+    public async Task A_429_carries_the_seconds_of_Jira_s_Retry_After_capped_at_five_minutes(
+        string? header,
+        int? expected)
+    {
+        var fake = new FakeJiraHandler().Answer((_, _) =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("") };
+            if (header is not null)
+                response.Headers.TryAddWithoutValidation("Retry-After", header);
+            return Task.FromResult(response);
+        });
+
+        var result = await Client(fake, Cloud()).CreateIssueAsync(new JiraIssueDraft("OPS", "Fix it", Text, null), Ct);
+
+        Assert.Equal(JiraFailure.RateLimited, result.Failure);
+        Assert.Equal(expected, result.RetryAfterSeconds);
     }
 
     [Fact]

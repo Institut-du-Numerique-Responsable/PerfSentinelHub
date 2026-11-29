@@ -665,7 +665,10 @@ test("the Jira words of the recap read as the specification writes them", () => 
             "Le Hub ne parvient plus à lire Jira ({reason}) depuis {date}."],
         "recap.jira.reason.jira_unauthorized": ["token refused, perhaps expired", "jeton refusé, peut-être expiré"],
         "recap.jira.reason.jira_forbidden": ["insufficient rights", "droits insuffisants"],
-        "recap.jira.reason.jira_unreachable": ["Jira unreachable", "Jira injoignable"]
+        "recap.jira.reason.jira_unreachable": ["Jira unreachable", "Jira injoignable"],
+        "recap.jira.reason.jira_rate_limited": ["too many requests", "trop de requêtes"],
+        "problem.jira_rate_limited": ["Jira limits the number of requests. Try again in a moment.",
+            "Jira limite le nombre de requêtes. Réessayez dans un instant."]
     };
     for (const [key, [en, fr]] of Object.entries(copy)) {
         assert.equal(TEXT.en[key], en, key);

@@ -291,6 +291,45 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task A_rate_limited_take_is_a_503_with_Jira_s_Retry_After_and_leaves_no_action()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "rate-limited");
+        _jira.CreateFailure = (JiraFailure.RateLimited, null);
+        _jira.CreateRetryAfterSeconds = 30;
+
+        using var response = await SendAsync(Body(signature, "take"));
+        using var retry = await SendAsync(Body(signature, "assign"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("jira_rate_limited", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal(TimeSpan.FromSeconds(30), response.Headers.RetryAfter?.Delta);
+        Assert.Empty(await factory.Database.ReadActionsAsync([signature], Token));
+        Assert.Null(await factory.Database.ReadJiraLinkAsync(signature, Token));
+        // Jira processed nothing, so a retry asks it again rather than waiting on a reservation.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, retry.StatusCode);
+        Assert.Equal(2, _jira.Created.Count);
+    }
+
+    [Fact]
+    public async Task A_rate_limited_ticket_gives_an_existing_action_back_its_broken_link()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "existing-rate-limited");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Todo, null, null, "bob", NowMs, null,
+            Token);
+        await factory.Database.LinkExistingActionAsync(signature, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.MarkJiraLinkBrokenAsync(signature, "OPS-5", NowMs, Token);
+        _jira.CreateFailure = (JiraFailure.RateLimited, null);
+
+        using var response = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Null(response.Headers.RetryAfter);
+        var link = (await factory.Database.ReadJiraLinkAsync(signature, Token))!;
+        Assert.Equal(("OPS-5", "broken"), (link.IssueKey, link.State));
+        Assert.Null(Assert.Single(await factory.Database.ReadActionsAsync([signature], Token)).Owner);
+    }
+
+    [Fact]
     public async Task A_finding_not_seen_for_a_month_is_still_taken()
     {
         var signature = await SeedAsync("n_plus_one_sql", "a-month-ago");

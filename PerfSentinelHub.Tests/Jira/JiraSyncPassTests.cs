@@ -174,6 +174,22 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
         Assert.Equal(ActionStatuses.Done, (await ActionAsync("n_plus_one_sql:order-svc:a")).Status);
     }
 
+    [Fact]
+    public async Task A_rate_limited_read_changes_nothing_and_warns_once()
+    {
+        await LinkAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        _jira.Issues["OPS-1"] = new JiraIssueState("OPS-1", "done", null, 97 * DayMs, null);
+        _jira.ReadFailure = JiraFailure.RateLimited;
+
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Equal(ActionStatuses.Todo, (await ActionAsync("n_plus_one_sql:order-svc:a")).Status);
+        Assert.Null((await _database.ReadJiraLinkAsync("n_plus_one_sql:order-svc:a", Token))!.ReadAtMs);
+        Assert.Equal("jira_rate_limited", _health.LastError);
+        Assert.Single(_logger.Warnings);
+    }
+
     // ------------------------------------------------------------ comments
 
     [Fact]
@@ -205,6 +221,24 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
         await PassAsync();
 
         Assert.Single(_jira.Comments);
+    }
+
+    [Fact]
+    public async Task A_rate_limited_comment_stops_the_pass_and_is_posted_at_the_next()
+    {
+        await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        await DetectAsync("n_plus_one_sql:order-svc:a", 95, 3);
+        _jira.CommentFailure = JiraFailure.RateLimited;
+
+        await PassAsync();
+        Assert.Empty(_jira.Comments);
+        Assert.Equal("jira_rate_limited", _health.LastError);
+
+        _jira.CommentFailure = null;
+        await PassAsync();
+
+        Assert.Single(_jira.Comments);
+        Assert.Null(_health.LastError);
     }
 
     [Fact]

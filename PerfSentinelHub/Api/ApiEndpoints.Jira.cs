@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -79,7 +80,7 @@ public static partial class ApiEndpoints
             timeProvider.GetUtcNow().ToUnixTimeMilliseconds(), reads, writes,
             reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)],
             // Jira's answer and the writes after it outlive the request: a closed tab must not lose a ticket.
-            lifetime.ApplicationStopping, cancellationToken);
+            lifetime.ApplicationStopping, cancellationToken, request.HttpContext.Response);
         return write.Mode switch
         {
             JiraWrite.Link => await LinkTicketAsync(gesture),
@@ -135,10 +136,11 @@ public static partial class ApiEndpoints
         if (created.Value is not { } key)
         {
             // Unreachable covers a timeout and a 5xx, after which the ticket may exist: the reservation stays
-            // pending, the sweep marks it broken and the person links the ticket by hand if Jira made one.
+            // pending, the sweep marks it broken and the person links the ticket by hand if Jira made one. A 429
+            // is Jira processing nothing, abandoned as a refusal is.
             if (created.Failure != JiraFailure.Unreachable)
                 await database.AbandonJiraReservationAsync(write.Signature, CancellationToken.None);
-            return JiraProblem(created.Failure, created.Detail);
+            return JiraProblem(created, gesture.Response);
         }
 
         await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
@@ -160,7 +162,7 @@ public static partial class ApiEndpoints
             // As for a new action, but the action was there before: only its link goes back.
             if (created.Failure != JiraFailure.Unreachable)
                 await database.RestoreJiraReservationAsync(write.Signature, previous, CancellationToken.None);
-            return JiraProblem(created.Failure, created.Detail);
+            return JiraProblem(created, gesture.Response);
         }
 
         await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
@@ -230,7 +232,7 @@ public static partial class ApiEndpoints
             return read.Failure == JiraFailure.NotFound
                 ? Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.JiraIssueNotFound,
                     "Jira knows no such ticket, or the Hub's account cannot see it.")
-                : JiraProblem(read.Failure, read.Detail);
+                : JiraProblem(read, gesture.Response);
 
         var status = JiraRules.ActionStatus(issue.Category);
         if (!await TieTicketAsync(gesture, holder is not null, resumed, issue.Key, status))
@@ -353,7 +355,7 @@ public static partial class ApiEndpoints
         var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, gesture.Write.AssigneeId),
             gesture.Stopping);
         if (created.Value is not { } key)
-            return JiraProblem(created.Failure, created.Detail);
+            return JiraProblem(created, gesture.Response);
         // Recorded before the best-effort call below, whose cancellation at shutdown would otherwise lose the ticket.
         await database.RelinkJiraActionAsync(action, key, project, gesture.Identity, gesture.NowMs,
             CancellationToken.None);
@@ -439,10 +441,13 @@ public static partial class ApiEndpoints
             HubJsonContext.Default.ActionResponse, statusCode: statusCode);
     }
 
-    // What Jira answered, as the caller reads it: the Hub's own trouble with Jira is a 502, what Jira refused a 422.
-    private static JsonHttpResult<AnalysisProblem> JiraProblem(JiraFailure? failure, string? detail)
+    // What Jira answered, as the caller reads it: the Hub's own trouble with Jira is a 502, a rate limit a 503
+    // with Jira's own Retry-After, what Jira refused a 422.
+    private static JsonHttpResult<AnalysisProblem> JiraProblem<T>(JiraResult<T> result, HttpResponse response)
     {
-        return failure switch
+        if (result.RetryAfterSeconds is { } seconds)
+            response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        return result.Failure switch
         {
             JiraFailure.Unauthorized => Problem(StatusCodes.Status502BadGateway, ProblemCodes.JiraUnauthorized,
                 "Jira refused the Hub's token, which may have expired."),
@@ -450,8 +455,10 @@ public static partial class ApiEndpoints
                 "The Hub's Jira account may not do this."),
             JiraFailure.Unreachable => Problem(StatusCodes.Status502BadGateway, ProblemCodes.JiraUnreachable,
                 "Jira could not be reached."),
+            JiraFailure.RateLimited => Problem(StatusCodes.Status503ServiceUnavailable, ProblemCodes.JiraRateLimited,
+                "Jira limits the number of requests; try again in a moment."),
             _ => Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.JiraRejected,
-                detail ?? "Jira refused the request.")
+                result.Detail ?? "Jira refused the request.")
         };
     }
 
@@ -509,7 +516,7 @@ public static partial class ApiEndpoints
         var found = await jira.FindAssignableAsync(project!, query, cancellationToken);
         return found.Value is { } people
             ? TypedResults.Json(people, HubJsonContext.Default.IReadOnlyListJiraPerson)
-            : JiraProblem(found.Failure, found.Detail);
+            : JiraProblem(found, request.HttpContext.Response);
     }
 
     /// <summary>
@@ -592,7 +599,8 @@ public static partial class ApiEndpoints
         AccessScope Writes,
         IReadOnlyList<string>? FreezeFrom,
         CancellationToken Stopping,
-        CancellationToken Request)
+        CancellationToken Request,
+        HttpResponse Response)
     {
         public JiraOptions Settings => Options.Jira!;
 

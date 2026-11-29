@@ -556,7 +556,10 @@ démarrage et ne redémarre pas quand seul un Secret change. Le passage suivant 
 `last_error`, et journalise l'événement `2702`. Un `jira_forbidden` est le compte qui perd une
 permission sur un projet. Un `jira_unreachable` est le réseau, un proxy ou une CA privée que le Hub
 n'approuve pas : posez `SSL_CERT_FILE` comme pour une source, voir
-[Une source https avec une CA privée](CONFIGURATION-FR.md#une-source-https-avec-une-ca-privée).
+[Une source https avec une CA privée](CONFIGURATION-FR.md#une-source-https-avec-une-ca-privée). Un
+`jira_rate_limited` est Jira qui répond `429` : le passage s'arrête avant toute écriture, comme pour
+les autres, et le suivant réessaie. "Prendre" et "Affecter" répondent alors `503 jira_rate_limited`,
+ne réservent rien, et peuvent être relancés après le `Retry-After` que Jira a envoyé.
 
 **Un ticket dont l'appel a dépassé le délai.** Quand Jira n'a pas répondu à un "Prendre" ou à un
 "Affecter", le ticket peut exister. L'action reste réservée au moins 10 minutes. Le premier passage
