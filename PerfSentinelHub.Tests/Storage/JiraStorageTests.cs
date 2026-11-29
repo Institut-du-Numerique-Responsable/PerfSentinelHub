@@ -311,6 +311,17 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task An_attach_says_whether_it_attached()
+    {
+        await Database.CreateActionAsync("attach-own", ActionStatuses.Todo, null, null, "alice", 100, null, Token);
+
+        Assert.True(await Database.AttachActionMemberAsync("attach-a", "attach-x", "twin", "alice", 100, Token));
+        Assert.False(await Database.AttachActionMemberAsync("attach-a", "attach-x", "twin", "alice", 150, Token));
+        Assert.False(await Database.AttachActionMemberAsync("attach-b", "attach-x", "twin", "alice", 150, Token));
+        Assert.False(await Database.AttachActionMemberAsync("attach-a", "attach-own", "twin", "alice", 150, Token));
+    }
+
+    [Fact]
     public async Task A_signature_resolves_to_its_own_action_or_the_one_it_is_a_member_of()
     {
         await Database.CreateActionAsync("resolve-parent", ActionStatuses.Todo, null, null, "alice", 100, null, Token);

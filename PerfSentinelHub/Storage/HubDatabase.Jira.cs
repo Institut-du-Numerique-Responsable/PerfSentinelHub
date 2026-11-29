@@ -535,10 +535,10 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     Makes a finding a member of an action. A finding belongs to one action at most, so it is a
-    ///     no-op for one that already does, this action included, and for one with an action of its own.
-    ///     The worker waits for the write lock, a request gives up and answers 503.
+    ///     no-op for one that already does, this action included, and for one with an action of its own:
+    ///     false then. The worker waits for the write lock, a request gives up and answers 503.
     /// </summary>
-    public async Task AttachActionMemberAsync(
+    public async Task<bool> AttachActionMemberAsync(
         string actionSignature,
         string memberSignature,
         string reason,
@@ -548,7 +548,7 @@ public sealed partial class HubDatabase
     {
         // A member shows its action in the recap.
         TouchRecapInputs();
-        await WriteAsync(by != JiraSync.Identity, command =>
+        var attached = await WriteAsync(by != JiraSync.Identity, async command =>
         {
             command.CommandText = """
                                   INSERT OR IGNORE INTO action_members(
@@ -561,9 +561,10 @@ public sealed partial class HubDatabase
             command.Parameters.AddWithValue("$reason", reason);
             command.Parameters.AddWithValue(ByParameter, by);
             command.Parameters.AddWithValue(AtMsParameter, nowMs);
-            return command.ExecuteNonQueryAsync(cancellationToken);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
         }, cancellationToken);
         TouchRecapInputs();
+        return attached;
     }
 
     /// <summary>

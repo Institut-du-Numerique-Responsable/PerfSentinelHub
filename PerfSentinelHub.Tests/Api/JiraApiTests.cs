@@ -381,6 +381,42 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Joining_twice_is_a_200_and_a_join_the_twin_s_own_action_won_is_a_409()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "join-twice");
+        var twin = await SeedAsync("redundant_sql", "join-twice");
+        var raced = await SeedAsync("slow_sql", "join-twice");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+
+        using var first = await SendAsync(Body(twin, "join", actionSignature: linked));
+        using var second = await SendAsync(Body(twin, "join", actionSignature: linked));
+        // The twin files an action of its own after the join read it had none, as a simultaneous take would.
+        await ExecuteAsync($"""
+                            CREATE TRIGGER race_own_action BEFORE INSERT ON action_members
+                            WHEN NEW.member_signature = '{raced}'
+                            BEGIN
+                              INSERT INTO finding_actions(signature, status, created_by, created_at_ms, updated_at_ms)
+                              VALUES ('{raced}', 'todo', 'bob', 1, 1);
+                              SELECT RAISE(IGNORE);
+                            END;
+                            """);
+        try
+        {
+            using var lost = await SendAsync(Body(raced, "join", actionSignature: linked));
+
+            Assert.Equal(HttpStatusCode.Conflict, lost.StatusCode);
+            Assert.Equal("action_exists", (await JsonOf(lost))["code"]!.GetValue<string>());
+        }
+        finally
+        {
+            await ExecuteAsync("DROP TRIGGER race_own_action;");
+        }
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK], [first.StatusCode, second.StatusCode]);
+        Assert.Equal([twin], await factory.Database.ReadActionMembersAsync(linked, Token));
+    }
+
+    [Fact]
     public async Task Join_needs_an_action_whose_ticket_exists()
     {
         var unlinked = await SeedAsync("n_plus_one_sql", "join-unlinked");
@@ -604,6 +640,51 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
             var link = (await factory.Database.ReadJiraLinkAsync(signature, Token))!;
             Assert.Equal((key, "linked"), (link.IssueKey, link.State));
         }
+    }
+
+    [Fact]
+    public async Task Resume_is_accepted_after_a_refused_take_gave_a_broken_link_back()
+    {
+        // The reservation Jira refused is restored to broken but stays unread: the ticket it replaced was read.
+        var signature = await SeedAsync("n_plus_one_sql", "resume-restored");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Todo, null, null, "bob", 0, null, Token);
+        await factory.Database.LinkExistingActionAsync(signature, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.MarkJiraLinkBrokenAsync(signature, "OPS-5", NowMs, Token);
+        _jira.CreateFailure = (JiraFailure.Rejected, "Summary is too long.");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+        _jira.CreateFailure = null;
+        await factory.Database.UpdateActionAsync(signature, ActionStatuses.Done, null, false, null, "bob", 0, null,
+            Token);
+        await DetectAsync(signature, 5, 3);
+        var restored = (await factory.Database.ReadJiraLinkAsync(signature, Token))!;
+        Assert.Equal(("broken", null), (restored.State, restored.ReadAtMs));
+
+        using var response = await SendAsync(Body(signature, "resume"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("linked", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.State);
+    }
+
+    [Fact]
+    public async Task A_link_that_resumes_waits_for_a_resume_on_the_same_action_and_ties_no_second_ticket()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "resume-then-link");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Done, null, null, "bob", 0, null, Token);
+        await DetectAsync(signature, 5, 3);
+        _jira.Issues["OPS-60"] = new JiraIssueState("OPS-60", "new", null, null, null);
+        _jira.CreateGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var resume = SendAsync(Body(signature, "resume"));
+        await WaitUntilAsync(() => !_jira.Created.IsEmpty);
+        using var link = await SendAsync(Body(signature, "link", issueKey: "OPS-60"));
+        _jira.CreateGate.SetResult();
+        using var resumed = await resume;
+
+        Assert.Equal(HttpStatusCode.Conflict, link.StatusCode);
+        Assert.Equal("jira_link_pending", (await JsonOf(link))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Created, resumed.StatusCode);
+        Assert.Single(_jira.Created);
+        Assert.Equal("OPS-101", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.IssueKey);
     }
 
     // ------------------------------------------------------------ the action follows its ticket
@@ -929,6 +1010,14 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         command.Parameters.AddWithValue("$signature", signature);
         command.Parameters.AddWithValue("$day", day);
         command.Parameters.AddWithValue("$detections", detections);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = await factory.Database.OpenConnectionAsync(Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
         await command.ExecuteNonQueryAsync(Token);
     }
 

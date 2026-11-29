@@ -202,7 +202,26 @@ public static partial class ApiEndpoints
             .GetValueOrDefault(write.Signature);
         if (holder is not null && holder != write.Signature)
             return ActionExistsProblem();
-        var resumed = holder is not null && await ResumesByLinkAsync(gesture);
+        if (holder is null || !await ResumesByLinkAsync(gesture))
+            return await LinkHeldAsync(gesture, holder, false);
+
+        // As a resume, it takes the action's turn: of the two, the second would orphan the first's ticket.
+        if (!Resuming.TryAdd(holder, true))
+            return LinkPendingProblem();
+        try
+        {
+            // Judged again, as the resume that held the turn may have made the ticket this one would replace.
+            return await LinkHeldAsync(gesture, holder, await ResumesByLinkAsync(gesture));
+        }
+        finally
+        {
+            Resuming.TryRemove(holder, out _);
+        }
+    }
+
+    private static async Task<IResult> LinkHeldAsync(JiraGesture gesture, string? holder, bool resumed)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
         if (holder is not null && !resumed && await RefuseLinkAsync(gesture) is { } refused)
             return refused;
 
@@ -308,8 +327,10 @@ public static partial class ApiEndpoints
     {
         var database = gesture.Database;
         var link = await database.ReadJiraLinkAsync(action, gesture.Request);
-        // A link never read is a ticket the sync has yet to bring back to do: resumed now, it would be a third.
-        if (link is { ReadAtMs: null } || await ResumableDoneAtAsync(gesture, action, link) is not { } doneAtMs)
+        // A ticket being created, or linked and never read, is one the sync has yet to bring back to do: resumed
+        // now, it would be a third. A broken link keeps the unread mark of the reservation it was restored from.
+        if (link is { State: "pending" } or { State: "linked", ReadAtMs: null } ||
+            await ResumableDoneAtAsync(gesture, action, link) is not { } doneAtMs)
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotResumable,
                 "Only a done action that the engine contradicts or that came back can be resumed.");
 
@@ -376,8 +397,15 @@ public static partial class ApiEndpoints
         if (await RefuseUnlinkedAsync(gesture, action) is { } unlinked)
             return unlinked;
 
-        await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Identity, gesture.NowMs,
-            gesture.Request);
+        if (!await database.AttachActionMemberAsync(action, write.Signature, "twin", gesture.Identity,
+                gesture.NowMs, gesture.Request))
+        {
+            // A no-op: the twin filed an action of its own meanwhile, or a join of this one beat this join to it.
+            var now = await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request);
+            if (now.GetValueOrDefault(write.Signature) != action)
+                return ActionExistsProblem();
+        }
+
         return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status200OK);
     }
 
