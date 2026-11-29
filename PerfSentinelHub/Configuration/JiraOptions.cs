@@ -64,6 +64,8 @@ public sealed record JiraOptions
     // Where every Jira call goes: the gateway on Cloud with a CloudId, the base URL otherwise, trailing slash on.
     // Only meaningful once the validator has accepted the section, which guarantees a BaseUrl. It still reads
     // without throwing before that, since the binder reads every getter: null! there, never an exception.
+    // The '/' below is the URL path separator a relative Jira route resolves against, not a file path.
+#pragma warning disable S1075
     public Uri ApiRoot => Flavor == JiraFlavor.Cloud && CloudId is not null
         ? new Uri(GatewayRoot + CloudId + '/')
         : Site!;
@@ -72,6 +74,7 @@ public sealed record JiraOptions
     public Uri? Site => BaseUrl is { IsAbsoluteUri: true }
         ? new Uri(BaseUrl.GetLeftPart(UriPartial.Path).TrimEnd('/') + '/')
         : null;
+#pragma warning restore S1075
 
     /// <summary>The page of a ticket on the site, <c>{BaseUrl}browse/{key}</c>.</summary>
     public Uri? Browse(string issueKey)
