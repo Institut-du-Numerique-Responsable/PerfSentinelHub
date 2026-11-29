@@ -110,7 +110,7 @@ test("a linked twin is offered first, another ticket second", async ({page}) => 
     expect(sent[1]).toMatchObject({mode: "join", action_signature: "twin-sig"});
 });
 
-test("an action with no ticket links one opened by hand", async ({page}) => {
+test("an action with no ticket links one opened by hand, or gets one created", async ({page}) => {
     await page.unrouteAll({behavior: "ignoreErrors"});
     await withJira(page);
     await dressRecap(page, (snapshot) => {
@@ -128,12 +128,21 @@ test("an action with no ticket links one opened by hand", async ({page}) => {
     await page.reload();
     const row = rows(page).nth(1);
     await row.locator(".recap-action button", {hasText: "Link to Jira"}).click();
+    // Both ways in one dialog: create first, the key of a ticket opened by hand beside it.
+    await expect(row.locator(".recap-jira-person")).toBeFocused();
+    await expect(row.locator(".recap-jira-project")).toHaveValue("PERF");
     const key = row.locator(".recap-jira-key");
-    await expect(key).toBeFocused();
     await key.fill("PERF-9");
     await key.press("Enter");
     await expect.poll(() => sent.length).toBe(1);
     expect(sent[0]).toMatchObject({mode: "link", issue_key: "PERF-9"});
+
+    await page.reload();
+    await rows(page).nth(1).locator(".recap-action button", {hasText: "Link to Jira"}).click();
+    await rows(page).nth(1).getByRole("button", {name: "Create the ticket"}).click();
+    await expect.poll(() => sent.length).toBe(2);
+    // Created as an assign, which keeps the action's owner.
+    expect(sent[1]).toEqual({signature: sent[0].signature, mode: "assign", project: "PERF"});
 });
 
 test("a fix that came back is resumed from What moved", async ({page}) => {
@@ -154,9 +163,19 @@ test("a fix that came back is resumed from What moved", async ({page}) => {
         await route.fulfill({status: 201, json: {signature: "back-sig", status: "todo"}});
     });
     await page.reload();
-    await page.locator("[data-moves-group='came_back'] button", {hasText: "Resume"}).click();
+    const line = page.locator("[data-moves-group='came_back'] li").first();
+    await line.locator("button", {hasText: "Resume"}).click();
+    // The same dialog as a take, under the line: nothing is sent before the ticket is described.
+    const person = line.locator(".recap-jira-person");
+    await expect(person).toBeFocused();
+    expect(sent).toHaveLength(0);
+    await expect(line.locator(".recap-jira-project")).toHaveValue("PERF");
+    await expect(line.locator(".recap-jira-key")).toHaveCount(0);
+    await person.fill("Alice Martin");
+    await expect(line.locator("#recap-jira-people option")).toHaveCount(1);
+    await line.getByRole("button", {name: "Create the ticket"}).click();
     await expect.poll(() => sent.length).toBe(1);
-    expect(sent[0]).toEqual({signature: "back-sig", mode: "resume"});
+    expect(sent[0]).toEqual({signature: "back-sig", mode: "resume", project: "PERF", assignee_id: "acc-1"});
 });
 
 test("the first card of a service routes its tickets to a project", async ({page}) => {

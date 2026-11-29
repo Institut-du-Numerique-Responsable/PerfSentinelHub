@@ -104,8 +104,8 @@
         'problem.action_done': 'Cette action est faite. Reprenez-la si le finding revient.',
         'problem.action_linked': 'Cette action suit son ticket Jira. Modifiez-la dans Jira.',
         'problem.action_not_linked': 'Cette action n\'a pas de ticket Jira auquel se rattacher.',
-        'problem.action_not_resumable': 'Seule une action faite, liée à un ticket Jira, que le moteur contredit ou '
-            + 'qui est revenue peut être reprise.',
+        'problem.action_not_resumable': 'Seule une action faite que le moteur contredit ou qui est revenue peut '
+            + 'être reprise.',
         'problem.jira_twin_linked': 'Un jumeau de ce finding a déjà un ticket Jira. Rattachez-y ce finding, ou '
             + 'créez un autre ticket.',
         'problem.jira_link_pending': 'Un ticket Jira est en cours de création pour cette action. Réessayez dans un '

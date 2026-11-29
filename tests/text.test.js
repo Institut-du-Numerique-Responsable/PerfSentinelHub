@@ -640,7 +640,7 @@ const RECAP_FUNCTIONS = ["recapRoute", "goRecap", "loadRecap", "readRecapReports
     "recapSendRaw", "recapJiraOn", "recapJiraBanner", "recapJiraLinked", "recapJiraLinkButton", "recapJiraOpen",
     "recapJiraDialog", "recapJiraCreateFields", "recapJiraKeyField", "recapJiraTwinChoice", "recapJiraSubmit",
     "recapJiraFailed", "recapJiraSearch", "recapJiraResume", "loadJiraRoutes", "recapJiraKey", "recapJiraPeople",
-    "recapJiraCancel", "recapJiraSelf", "recapTake"];
+    "recapJiraCancel", "recapJiraSelf", "recapTake", "recapJiraCreateMode"];
 
 test("the Jira words of the recap read as the specification writes them", () => {
     // French verbatim from the design; English its twin.

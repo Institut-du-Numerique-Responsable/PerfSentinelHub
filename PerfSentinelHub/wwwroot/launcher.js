@@ -2803,7 +2803,8 @@
     /**
      * Whether a line of What moved offers Resume: a fix that came back or is still detected, in the tech
      * view (which alone sends signatures), with Jira on, to a caller who may act somewhere. Its action,
-     * when the screen holds it, must be done and follow a ticket; one it does not hold the Hub judges.
+     * when the screen holds it, must be done, with a ticket or without (done in the Hub before Jira); one
+     * it does not hold the Hub judges.
      * @param {string} group
      * @param {{signature?: string}} move
      * @param {import('../types').HubStatus | null | undefined} status
@@ -2815,8 +2816,7 @@
         if (group !== 'came_back' && group !== 'done_still_detected') return false;
         if (!move.signature || !(status && status.jira && status.jira.enabled)) return false;
         if (!Array.isArray(sources) || !sources.some(source => permits(source, 'actions.write'))) return false;
-        return action === undefined
-            || Boolean(action && action.status === 'done' && action.jira && action.jira.state === 'linked');
+        return action === undefined || Boolean(action && action.status === 'done');
     }
 
     /**

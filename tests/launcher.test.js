@@ -2158,7 +2158,7 @@ test("a ticket read says how many minutes ago", () => {
     }
 });
 
-test("resume is offered on a done Jira action that came back, to a caller who may act", () => {
+test("resume is offered on a done action that came back, to a caller who may act", () => {
     const jira = {jira: {enabled: true, base_url: "https://acme.atlassian.net/", last_error: null,
         last_success_at_ms: 1}};
     const move = {signature: "n_plus_one_sql:api:GET /a:abc"};
@@ -2179,7 +2179,9 @@ test("resume is offered on a done Jira action that came back, to a caller who ma
         "a reader");
     assert.equal(PSL.recapResumable("came_back", move, jira, null, linked), false, "no sources read");
     assert.equal(PSL.recapResumable("came_back", move, jira, acting, null), false, "no action");
-    assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "done"}), false, "no ticket");
+    // Done in the Hub before Jira, or its ticket broke: the new ticket relates to none.
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "done"}), true);
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "done", jira: {state: "broken"}}), true);
     assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "todo", jira: {state: "linked"}}),
         false, "not done");
 });

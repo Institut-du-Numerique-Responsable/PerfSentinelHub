@@ -9031,7 +9031,7 @@
         if (naming) kids.push(recapNameEditor(naming));
         if (!management && state.recapAssigning === priority.signature) kids.push(recapAssignEditor(priority));
         const jira = management ? null : state.recapJira;
-        if (jira && jira.row === priority.signature) kids.push(...recapJiraDialog(priority, jira.mode));
+        if (jira && jira.row === priority.signature && jira.mode !== 'resume') kids.push(...recapJiraDialog(priority, jira.mode));
         const failure = management ? null : state.recapRowError[priority.signature];
         if (failure) kids.push(el('p', {class: 'recap-alert', role: 'alert', text: failure}));
         return el('li', {class: 'run-card recap-row'}, kids);
@@ -9612,7 +9612,7 @@
             person: '', people: [], key: '', rejected: null, twin: null
         };
         state.recapJira = dialog;
-        renderFocus(mode === 'link' ? '.recap-jira-key' : '.recap-jira-person');
+        renderFocus('.recap-jira-person');
         if (mode === 'take') recapJiraSelf(dialog);
     }
 
@@ -9646,24 +9646,34 @@
     }
 
     /**
-     * The dialog, in a line or two of its own under the row: the ticket to create, the existing one to
-     * tie the finding to, or the choice a linked twin offers.
-     * @param {RecapPriority} priority
-     * @param {string} mode
+     * The dialog, in a line or two of its own under the row: the ticket to create and, to link or once Jira
+     * refused it, the existing one to tie the finding to; or the choice a linked twin offers. A resumed fix is
+     * done, which a link refuses, so it gets the creation alone.
+     * @param {RecapPriority | import('../types').RecapMove} priority
+     * @param {string} mode take, assign, link or resume.
      * @returns {HTMLElement[]}
      */
     function recapJiraDialog(priority, mode) {
         const dialog = /** @type {JiraDialog} */ (state.recapJira);
         const busy = Boolean(state.recapBusy[/** @type {string} */ (priority.signature)]);
         if (dialog.twin) return [recapJiraTwinChoice(priority, dialog, busy)];
-        if (mode === 'link') return [recapJiraKeyField(priority, dialog, busy, true)];
         /** @type {HTMLElement[]} */
         const parts = [recapJiraCreateFields(priority, dialog, busy)];
         if (dialog.rejected !== null) {
-            parts.push(el('p', {class: 'recap-alert', role: 'alert', text: t('recap.jira.rejected', {detail: dialog.rejected})}),
-                recapJiraKeyField(priority, dialog, busy, false));
+            parts.push(el('p', {class: 'recap-alert', role: 'alert', text: t('recap.jira.rejected', {detail: dialog.rejected})}));
+        }
+        if (mode === 'link' || (mode !== 'resume' && dialog.rejected !== null)) {
+            parts.push(recapJiraKeyField(priority, dialog, busy));
         }
         return parts;
+    }
+
+    /**
+     * What creating sends from the dialog: a link creates as an assign does, which keeps the action's owner.
+     * @param {string} mode
+     */
+    function recapJiraCreateMode(mode) {
+        return mode === 'link' ? 'assign' : mode;
     }
 
     /**
@@ -9684,7 +9694,7 @@
     /**
      * The project, prefilled with the service's route or the default, and the person, looked up in Jira
      * 300 ms after the last key from two characters on.
-     * @param {RecapPriority} priority
+     * @param {RecapPriority | import('../types').RecapMove} priority
      * @param {JiraDialog} dialog
      * @param {boolean} busy
      */
@@ -9733,7 +9743,7 @@
                 return;
             }
             recapJiraSubmit(signature, {
-                signature: signature, mode: dialog.mode, project: project.value.trim() || undefined,
+                signature: signature, mode: recapJiraCreateMode(dialog.mode), project: project.value.trim() || undefined,
                 assignee_id: picked ? picked.id : undefined
             }, '.recap-jira-person');
         });
@@ -9765,12 +9775,11 @@
 
     /**
      * The key of a ticket opened by hand. In its own form, so Enter there links rather than creates.
-     * @param {RecapPriority} priority
+     * @param {RecapPriority | import('../types').RecapMove} priority
      * @param {JiraDialog} dialog
      * @param {boolean} busy
-     * @param {boolean} alone True when it is the whole dialog, which then carries Cancel.
      */
-    function recapJiraKeyField(priority, dialog, busy, alone) {
+    function recapJiraKeyField(priority, dialog, busy) {
         const signature = /** @type {string} */ (priority.signature);
         const input = el('input', {
             class: 'recap-input recap-jira-key', type: 'text', maxlength: '32', value: dialog.key,
@@ -9786,7 +9795,7 @@
         });
         const form = el('form', {
             class: 'recap-name', 'aria-label': t('recap.jira.dialog', {subject: priority.service + ' ' + (priority.endpoint || '')})
-        }, [input, link, alone ? recapJiraCancel(busy) : null, alone ? recapPending(busy) : null]);
+        }, [input, link]);
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             const key = input.value.trim();
@@ -9797,7 +9806,7 @@
 
     /**
      * A twin of the finding already has a ticket: joining it comes first, another ticket second.
-     * @param {RecapPriority} priority
+     * @param {RecapPriority | import('../types').RecapMove} priority
      * @param {JiraDialog} dialog
      * @param {boolean} busy
      */
@@ -9816,7 +9825,7 @@
                 return choice.display === dialog.person.trim();
             });
             recapJiraSubmit(signature, {
-                signature: signature, mode: dialog.mode, project: dialog.project.trim() || undefined,
+                signature: signature, mode: recapJiraCreateMode(dialog.mode), project: dialog.project.trim() || undefined,
                 assignee_id: picked ? picked.id : undefined, create_anyway: true
             }, '.recap-jira-join');
         });
@@ -9888,7 +9897,8 @@
     }
 
     /**
-     * Resume on a line of What moved: a new ticket for a fix that came back, related to the old one.
+     * Resume on a line of What moved: a new ticket for a fix that came back, related to the old one if it had
+     * one, opened from the dialog under the line.
      * @param {import('../types').RecapMove} item
      * @param {string} group
      * @returns {Child[]}
@@ -9905,11 +9915,15 @@
             'aria-label': t('recap.jira.resume.aria', {subject: item.service + ' ' + (item.endpoint || '')}),
             disabled: busy ? 'disabled' : null
         });
+        // The same dialog as a take: the new ticket's project and person are chosen before it is opened.
         button.addEventListener('click', function () {
-            recapWrite(signature, 'POST', '/api/actions/jira', {signature: signature, mode: 'resume'});
+            recapJiraOpen(/** @type {RecapPriority} */ (/** @type {unknown} */ (item)), 'resume');
         });
+        const jira = state.recapJira;
+        const open = jira && jira.row === signature && jira.mode === 'resume';
         const failure = state.recapRowError[signature];
-        return [button, recapPending(busy), failure ? el('p', {class: 'recap-alert', role: 'alert', text: failure}) : null];
+        return [button, ...(open ? recapJiraDialog(item, 'resume') : []),
+            failure ? el('p', {class: 'recap-alert', role: 'alert', text: failure}) : null];
     }
 
     /**
