@@ -474,8 +474,8 @@ this.
 
 1. It turns manual again the actions whose ticket Jira never answered for, once their reservation is
    older than 10 minutes. The action keeps its status.
-2. It attaches to each linked action the twins and the lineage successors that appeared since, so
-   that a finding whose diagnosis switched stays under the same ticket.
+2. It attaches to each linked action the twins and the lineage successors first seen after the
+   link, so that a finding whose diagnosis switched stays under the same ticket.
 3. It reads the tickets of the actions that follow one and are not done, plus those done for less
    than 30 days, which is what lets a ticket reopened in Jira reopen its action. It searches 50
    keys at a time. A key the search does not return is read alone: that follows a ticket moved to

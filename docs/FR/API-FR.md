@@ -786,7 +786,9 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   `Hub:Jira`, une action qui suit un ticket porte aussi `jira`, le ticket tel que lu en dernier
   (voir [Le lien Jira](#le-lien-jira)), et ses jours comptent à partir du jour où elle est passée à
   terminé plus `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
-  qui en est membre montre cette action.
+  qui en est membre montre cette action, avec `member: true`, et l'écran n'en offre aucune commande
+  sur cette ligne : le finding suit l'action de son jumeau, dont il montre le ticket quand il y en a
+  un.
 - **Libellés.** Une priorité et chaque élément de mouvement portent `label`, le nom métier que
   quelqu'un a donné à l'endpoint dont ils viennent (voir [Libellés d'endpoint](#libellés-dendpoint)),
   ou `null`, et `service_label`, le nom métier de leur service, ou `null`. Les deux clés sont
@@ -927,8 +929,11 @@ bougé est archivée et envoyée nulle part. Le corps ne porte que la vue de pil
 est le snapshot `pilotage` décrit plus haut, il ne contient donc aucune clé d'ingénierie, et aucun
 `endpoint` : une ligne sans libellé garde son `label` à `null` et son `service`, rien de plus. Une
 action a un `owner` à `null` et ne porte que le nom du responsable, dans `owner_display`, comme la
-page jointe le montre : aucun e-mail ni compte n'arrive chez le destinataire. La vue d'ingénierie
-arrive chez le destinataire sous forme de lien, jamais de contenu. Les phrases `plain` de `recap` sont
+page jointe le montre : aucun e-mail ni compte n'arrive chez le destinataire. Une action qui suit un
+ticket Jira porte `jira` sous la forme `{"issue_key": "OPS-12", "category": "indeterminate"}`, et
+rien de plus : la clé nomme un projet et un numéro qu'un lecteur retrouve dans son propre Jira, sans
+le site Jira, ni la page du ticket, ni l'état du lien, ni la personne à qui Jira l'a affecté. La vue
+d'ingénierie arrive chez le destinataire sous forme de lien, jamais de contenu. Les phrases `plain` de `recap` sont
 dans le `Language` de l'abonnement. Toutes les clés et toutes les autres valeurs sont les mêmes dans
 les deux langues.
 
@@ -1025,8 +1030,12 @@ un (`An unnamed step in Payment`, `in Payment`, et `Scope: Payment` pour un filt
 responsable d'une action est le nom qu'une personne lit (`Alice Martin` pour `alice.martin@acme.com`
 ou `Alice.Martin@Acme.com`, `Alice` pour `Alice <alice@acme.com>`), et l'identité derrière (un
 e-mail, un nom `local:`, un sujet) n'est ni dans le texte, ni dans un `title`, ni dans l'îlot de
-données. Un responsable dont il ne reste aucun nom une fois l'e-mail retiré n'apparaît pas. La page
-`tech` garde cette identité au survol. Un id qui n'est pas 32 caractères hexadécimaux minuscules, un
+données. Un responsable dont il ne reste aucun nom une fois l'e-mail retiré n'apparaît pas. Aucune
+des deux pages n'a le responsable d'un ticket Jira comme identité. `pilotage` réduit `jira` à
+`issue_key` et `category`, comme le webhook, et le dit en texte à côté de l'action, sans lien :
+`Suivi dans Jira : OPS-12, en cours`. `tech` garde `issue_key`, `url`, `state` et `category` du
+ticket, avec le responsable comme le nom qu'une personne lit, de la façon dont un responsable d'action
+se lit dans `pilotage`. La page `tech` garde l'identité d'un responsable d'action au survol. Un id qui n'est pas 32 caractères hexadécimaux minuscules, un
 id inconnu et une vue que le rapport ne contient pas sont tous `404`. Les rapports sont purgés après
 `Hub:Recaps:Retention`.
 
@@ -1284,9 +1293,12 @@ formule lui-même porte `{"detail":"…"}`.
 Avec `Hub:Jira` posé, une action peut suivre un ticket Jira, voir
 [CONFIGURATION-FR.md](CONFIGURATION-FR.md#lien-jira). Sans lui, les routes ci-dessous n'existent pas
 et `/api/status` ne dit rien de Jira. `POST /api/actions` est inchangé et dépose toujours une action
-sans ticket. `PATCH /api/actions` aussi, sauf sur une action qui suit un ticket : Jira porte son
-statut, donc ce `PATCH` est un `409` avec le code `action_linked` et
-`This action follows its Jira ticket; change it in Jira.`, quel que soit son corps.
+sans ticket, sauf pour un finding membre d'une autre action (voir `join` plus bas), qui n'en a pas à
+lui : `409 action_exists`. `PATCH /api/actions` est inchangé aussi, sauf sur une action qui suit un
+ticket ou dont le ticket est en cours de création. Une fois l'appelant, le corps et le finding
+vérifiés, de sorte qu'un `400` ou un `404` passe avant, ce `PATCH` est un `409` avec le code
+`action_linked` et `This action follows its Jira ticket; change it in Jira.`, puisque Jira porte son
+statut, ou `409 jira_link_pending` tant que le ticket est en cours de création.
 
 **`GET /api/status`** gagne `jira` et `email` :
 
@@ -1323,9 +1335,13 @@ pas. La boîte de dialogue de "Prendre" cherche dans Jira avec lui.
   ticket va à la personne que `assignee_id` nomme, s'il y en a une. Jira porte alors qui y travaille.
 - **`link`** relie le finding à un ticket que quelqu'un a ouvert à la main. Le Hub le demande
   d'abord à Jira, et l'action prend le statut du ticket tout de suite plutôt qu'à la prochaine
-  lecture. Un finding sans action en reçoit une.
+  lecture. Un finding sans action en reçoit une. Une action terminée est refusée, sauf celle que le
+  moteur contredit ou qui est revenue, jugée comme `resume` la juge : c'est ainsi qu'un ticket créé
+  par un `resume` sans réponse de Jira est rattaché à l'action, qui repasse alors à faire avec un
+  événement, comme un `resume` la laisse.
 - **`resume`** ouvre un nouveau ticket pour une action terminée que le moteur contredit ou qui est
-  revenue. Il relie le nouveau ticket à l'ancien par un lien Jira de type `Relates`, et l'action
+  revenue, sur toutes les sources et jugée comme le récap la juge : à partir du jour terminé plus
+  `Hub:Jira:GraceDays` tant qu'elle suit un ticket, du jour terminé lui-même sinon. Il relie le nouveau ticket à l'ancien par un lien Jira de type `Relates`, et l'action
   repasse à faire et suit le nouveau ticket. L'ancienne clé reste dans les événements de l'action.
   Une correction faite dans le Hub avant Jira, ou dont le ticket est rompu, n'a pas d'ancien
   ticket : le nouveau dit plutôt quand elle a été faite.
@@ -1334,8 +1350,10 @@ pas. La boîte de dialogue de "Prendre" cherche dans Jira avec lui.
   diffèrent que par le type du finding, sinon `400`. L'action du jumeau doit suivre un ticket.
 
 Le Hub fait aussi grandir une action de lui-même. À chaque lecture de Jira, un jumeau ou un
-successeur de filiation apparu après le lien et sans action propre devient membre de l'action, et
-aucun ticket n'est créé. Le verdict du moteur est alors jugé sur les signatures de tous ses membres.
+successeur de filiation que le Hub a vu pour la première fois après la pose du lien (selon le
+`first_seen_ms` du finding) et sans action propre devient membre de l'action, et aucun ticket n'est
+créé. Un jumeau déjà là au moment du lien reste tel quel : un `take` sur lui répond `409
+jira_twin_linked`, puis `join` ou `create_anyway`. Le verdict du moteur est alors jugé sur les signatures de tous ses membres.
 
 Une réponse est `201` quand un ticket a été créé (`take`, `assign`, `resume`) et `200` sinon, avec
 l'action telle que `POST /api/actions` la répond, plus `jira` dès qu'elle suit un ticket :
@@ -1345,14 +1363,15 @@ l'action telle que `POST /api/actions` la répond, plus `jira` dès qu'elle suit
  "owner_display": "Ada Lovelace", "created_by": "ada@example.com", "created_at_ms": 1760000000000,
  "updated_at_ms": 1760000000000, "done_at_ms": null,
  "jira": {"issue_key": "OPS-12", "url": "https://example.atlassian.net/browse/OPS-12",
-          "state": "linked", "category": null, "assignee_display": null, "read_at_ms": null}}
+          "state": "linked", "category": null}}
 ```
 
 `state` vaut `linked`, ou `broken` quand Jira ne montre plus le ticket, ce qui rend l'action de
 nouveau manuelle avec son dernier statut. `category` est la catégorie de statut du ticket telle que
 Jira la donne : `new` se lit à faire, `indeterminate` en cours et `done` terminé, et le Hub compare
-cette clé, jamais le nom du statut. `category`, `assignee_display` et `read_at_ms` valent `null`
-jusqu'à la première lecture, toutes les `Hub:Jira:PollInterval`. La clé et la page sont celles du
+cette clé, jamais le nom du statut. `category` vaut `null` jusqu'à la première lecture, toutes les
+`Hub:Jira:PollInterval`, et `read_at_ms`, l'heure de cette lecture, est absent jusque-là, comme
+`assignee_display` tant que le ticket n'a pas de responsable. La clé et la page sont celles du
 ticket tel que lu en dernier : un ticket déplacé vers un autre projet est suivi sous sa nouvelle clé.
 `jira` est absent pour une action sans ticket, et `GET /api/recap` le porte sur chaque `action` de la
 même façon.
@@ -1366,12 +1385,12 @@ unknown_finding`, `403 action_read_only`). Il refuse ensuite avec :
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `400 invalid_request`            | Une règle du corps. Aucun projet donné, routé ni par défaut : `project is required: the service has no Jira route and Hub:Jira:DefaultProject is unset.`. Un `join` de signatures qui ne sont pas jumelles |
 | `404 no_action`                  | `resume`, ou `join` vers un finding qui n'a pas d'action                                                                                                  |
-| `409 action_exists`              | Le finding appartient déjà à une action autre que celle demandée, comme membre d'une autre. Le second de deux `take` simultanés est refusé ici aussi, avant tout appel à Jira, donc un seul ticket est créé |
-| `409 action_done`                | `take`, `assign` ou `link` sur une action terminée. Elle garde son verdict, et `resume` s'offre si le moteur la contredit ou si elle est revenue          |
+| `409 action_exists`              | Le finding appartient déjà à une action autre que celle demandée, comme membre d'une autre. Le second de deux `take` simultanés reçoit ce code ou `409 jira_link_pending`, avant tout appel à Jira, donc un seul ticket est créé |
+| `409 action_done`                | `take`, `assign` ou `link` sur une action terminée. Elle garde son verdict, et `resume` s'offre si le moteur la contredit ou si elle est revenue, `link` aussi alors |
 | `409 action_linked`              | L'action suit déjà un ticket                                                                                                                              |
 | `409 jira_link_pending`          | Un ticket est en cours de création pour l'action, ou un `resume` la concernant tourne. Réessayez dans un instant                                           |
 | `409 jira_twin_linked`           | `take` ou `assign` sur un finding sans action dont le jumeau suit un ticket. Le corps ajoute `issue_key` et `action_signature` : rejoignez-le avec `join`, ou répétez avec `create_anyway: true` |
-| `409 action_not_resumable`       | `resume` d'une action qui n'est pas terminée, que le moteur ne contredit pas et qu'il ne voit pas revenir, ou dont le ticket est en cours de création      |
+| `409 action_not_resumable`       | `resume` d'une action qui n'est pas terminée, que le moteur ne contredit pas et qu'il ne voit pas revenir, dont le ticket est en cours de création, ou dont le Hub n'a pas lu le ticket depuis qu'il est lié |
 | `409 action_not_linked`          | `join` vers une action qui ne suit aucun ticket                                                                                                            |
 | `422 jira_issue_not_found`       | `link` : Jira ne connaît pas ce ticket, ou le compte du Hub ne le voit pas                                                                                 |
 | `422 jira_rejected`              | Jira a refusé la requête, par exemple un champ obligatoire absent du ticket. `detail` est l'explication de Jira elle-même, 500 caractères au plus, sans URL, en-tête ni jeton |
@@ -1383,7 +1402,9 @@ Un refus n'écrit rien, sauf le `502 jira_unreachable` d'un `take` ou d'un `assi
 alors exister, donc le Hub garde l'action réservée : un autre `take` répond `409 jira_link_pending`
 pendant au moins 10 minutes. Le premier passage de synchronisation après cela rend l'action de
 nouveau manuelle, avec son statut et sans lien, et `link` rattache le ticket si Jira l'a créé. Un
-`resume` ne réserve rien : après un `502 jira_unreachable`, regardez dans Jira avant de réessayer.
+`resume` ne réserve rien : après un `502 jira_unreachable`, regardez dans Jira avant de réessayer, et
+rattachez avec `link` un ticket qu'il a créé. L'écran le dit dans les deux cas, le ticket a peut-être
+été créé.
 
 **`GET /api/jira/assignable?project=OPS&query=ada`** liste les personnes à qui un ticket du projet
 peut aller, pour un appelant que le Hub sait nommer et qui détient `actions.write` quelque part.

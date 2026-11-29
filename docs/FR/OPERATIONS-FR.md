@@ -509,8 +509,8 @@ prend aucun webhook, donc ce qu'il sait d'un ticket est ce qu'il a lu en dernier
 
 1. Il rend de nouveau manuelles les actions dont Jira n'a jamais répondu pour le ticket, une fois
    leur réservation vieille de plus de 10 minutes. L'action garde son statut.
-2. Il rattache à chaque action liée les jumeaux et les successeurs de filiation apparus depuis, pour
-   qu'un finding dont le diagnostic a basculé reste sous le même ticket.
+2. Il rattache à chaque action liée les jumeaux et les successeurs de filiation vus pour la première
+   fois après le lien, pour qu'un finding dont le diagnostic a basculé reste sous le même ticket.
 3. Il lit les tickets des actions qui en suivent un et ne sont pas terminées, plus ceux terminés
    depuis moins de 30 jours, ce qui permet à un ticket rouvert dans Jira de rouvrir son action. Il
    cherche 50 clés à la fois. Une clé que la recherche ne renvoie pas est lue seule : cela suit un

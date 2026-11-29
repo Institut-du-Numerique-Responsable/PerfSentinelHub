@@ -728,7 +728,9 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   unreachable never confirms. The judgment stays within the filters of the request. With
   `Hub:Jira`, an action that follows a ticket also carries `jira`, the ticket as last read (see
   [The Jira link](#the-jira-link)), and its days count from the done day plus `Hub:Jira:GraceDays`,
-  over its own signature and its members'. A finding that is a member shows that action.
+  over its own signature and its members'. A finding that is a member shows that action, with
+  `member: true`, and the screen offers no control of it on that row: the finding follows its twin's
+  action, whose ticket it shows when there is one.
 - **Labels.** A priority and every movement item carry `label`, the business name someone gave
   to the endpoint they come from (see [Endpoint labels](#endpoint-labels)), or `null`, and
   `service_label`, the business name of their service, or `null`. Both keys are always there,
@@ -857,7 +859,10 @@ archived and sent nowhere. The body carries the management view only: the `recap
 `pilotage` snapshot described above, so it holds none of the engineering keys, and no `endpoint` at
 all: a row that has no label keeps its `null` `label` and its `service`, nothing more. An action has
 a `null` `owner` and carries the owner's name only, in `owner_display`, as the attached page shows it:
-no e-mail or account reaches a receiver. The engineering view reaches a receiver as a link, never as
+no e-mail or account reaches a receiver. An action that follows a Jira ticket carries `jira` as
+`{"issue_key": "OPS-12", "category": "indeterminate"}` and nothing more: the key names a project and a
+number a reader finds in their own Jira, with neither the Jira site, the ticket's page, its link state
+nor the person Jira assigned it to. The engineering view reaches a receiver as a link, never as
 content. The `plain` sentences of `recap` are in the subscription's `Language`. Every key and every
 other value is the same in both languages.
 
@@ -950,7 +955,11 @@ service, it uses the service's business name when someone gave one (`An unnamed 
 (`Alice Martin` for `alice.martin@acme.com` or `Alice.Martin@Acme.com`, `Alice` for
 `Alice <alice@acme.com>`), and the identity behind it (an e-mail, a `local:` name, a subject) is in
 neither the text, a `title` nor the data island. An owner that leaves no name once the e-mail is
-gone shows no owner. The `tech` page keeps that identity on hover. An id that is not 32 lowercase
+gone shows no owner. Neither page has a Jira ticket's assignee as an identity. `pilotage` reduces
+`jira` to `issue_key` and `category`, as the webhook does, and says it as text beside the action, with
+no link: `Tracked in Jira: OPS-12, in progress`. `tech` keeps the ticket's `issue_key`, `url`, `state`
+and `category`, with the assignee as the name a person reads, the way an owner reads in `pilotage`.
+The `tech` page keeps an owner's identity on hover. An id that is not 32 lowercase
 hex, an unknown id and a view the report does not hold are all `404`. Reports are purged after
 `Hub:Recaps:Retention`.
 
@@ -1192,9 +1201,12 @@ changes nothing appends nothing. Every refusal the Hub words itself carries
 With `Hub:Jira` set, an action can follow a Jira ticket, see
 [CONFIGURATION.md](CONFIGURATION.md#jira-link). Without it the routes below do not exist and
 `/api/status` says nothing of Jira. `POST /api/actions` is unchanged and still files an action with
-no ticket. So is `PATCH /api/actions`, except on an action that follows a ticket: Jira carries its
-status, so that `PATCH` is `409` with the code `action_linked` and
-`This action follows its Jira ticket; change it in Jira.`, whatever its body.
+no ticket, but for a finding that is a member of another action (see `join` below), which has none of
+its own: `409 action_exists`. `PATCH /api/actions` is unchanged too, except on an action that follows
+a ticket or whose ticket is being created. Once the caller, the body and the finding are checked, so
+that a `400` or a `404` comes first, that `PATCH` is `409` with the code `action_linked` and
+`This action follows its Jira ticket; change it in Jira.`, since Jira carries its status, or
+`409 jira_link_pending` while the ticket is being created.
 
 **`GET /api/status`** gains `jira` and `email`:
 
@@ -1230,9 +1242,12 @@ absent when the Hub has none. The dialog of "Take" searches Jira by it.
   ticket goes to the person `assignee_id` names, if any. Jira then carries who works on it.
 - **`link`** ties the finding to a ticket someone opened by hand. The Hub asks Jira for it first,
   and the action takes the ticket's status at once rather than at the next read. A finding with no
-  action gets one.
-- **`resume`** opens a new ticket for a done action that the engine contradicts or that came back.
-  It relates the new ticket to the old one with a Jira link of the type `Relates`, and the action
+  action gets one. A done action is refused, but for one the engine contradicts or that came back,
+  judged as `resume` judges it: that is how a ticket a `resume` made without Jira answering is tied
+  to the action, which then goes back to do with an event, as a `resume` leaves it.
+- **`resume`** opens a new ticket for a done action that the engine contradicts or that came back,
+  over every source and judged as the recap judges it: from the done day plus `Hub:Jira:GraceDays`
+  while it follows a ticket, from the done day itself otherwise. It relates the new ticket to the old one with a Jira link of the type `Relates`, and the action
   goes back to do and follows the new ticket. The old key stays in the action's events. A fix done
   in the Hub before Jira, or whose ticket broke, has no old ticket: the new one says when it was
   done instead.
@@ -1240,9 +1255,11 @@ absent when the Hub has none. The dialog of "Take" searches Jira by it.
   signatures are twins when they share the service, the endpoint and the template hash and differ
   by the finding type only, otherwise `400`. The twin's action must follow a ticket.
 
-The Hub also grows an action by itself. At each read of Jira, a twin or a lineage successor that
-appeared after the link and has no action of its own becomes a member of the action, and no ticket
-is created. The engine's verdict is then judged over the signatures of all its members.
+The Hub also grows an action by itself. At each read of Jira, a twin or a lineage successor that the
+Hub first saw after the link was made (by the finding's `first_seen_ms`) and that has no action of
+its own becomes a member of the action, and no ticket is created. A twin already there at the link
+is left as it is: a `take` on it answers `409 jira_twin_linked`, then `join` or `create_anyway`.
+The engine's verdict is then judged over the signatures of all its members.
 
 An answer is `201` when a ticket was created (`take`, `assign`, `resume`) and `200` otherwise, with
 the action as `POST /api/actions` answers it, plus `jira` once it follows a ticket:
@@ -1252,14 +1269,15 @@ the action as `POST /api/actions` answers it, plus `jira` once it follows a tick
  "owner_display": "Ada Lovelace", "created_by": "ada@example.com", "created_at_ms": 1760000000000,
  "updated_at_ms": 1760000000000, "done_at_ms": null,
  "jira": {"issue_key": "OPS-12", "url": "https://example.atlassian.net/browse/OPS-12",
-          "state": "linked", "category": null, "assignee_display": null, "read_at_ms": null}}
+          "state": "linked", "category": null}}
 ```
 
 `state` is `linked`, or `broken` once Jira no longer shows the ticket, which makes the action
 manual again with its last status. `category` is the ticket's status category as Jira gives it:
 `new` reads to do, `indeterminate` in progress and `done` done, and the Hub compares that key,
-never the status's name. `category`, `assignee_display` and `read_at_ms` are `null` until the first
-read, every `Hub:Jira:PollInterval`. The key and the page are those of the ticket as last read: a
+never the status's name. `category` is `null` until the first read, every `Hub:Jira:PollInterval`, and
+`read_at_ms`, the time of that read, is absent until then, as is `assignee_display` while the ticket
+has no assignee. The key and the page are those of the ticket as last read: a
 ticket moved to another project is followed under its new key. `jira` is absent for an action with
 no ticket, and `GET /api/recap` carries it on each `action` the same way.
 
@@ -1272,12 +1290,12 @@ actions_forbidden`), the body (`400`, `413` over 8 KiB), then the finding (`404 
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `400 invalid_request`            | A body rule. No project is given, routed or defaulted: `project is required: the service has no Jira route and Hub:Jira:DefaultProject is unset.`. A `join` of signatures that are not twins |
 | `404 no_action`                  | `resume`, or `join` onto a finding that has no action                                                                                                     |
-| `409 action_exists`              | The finding already belongs to an action other than the one asked for, as a member of another one. The second of two simultaneous takes is refused here too, before Jira is called, so one ticket is created |
-| `409 action_done`                | `take`, `assign` or `link` on a done action. It keeps its verdict, and `resume` is offered if the engine contradicts it or it comes back                  |
+| `409 action_exists`              | The finding already belongs to an action other than the one asked for, as a member of another one. The second of two simultaneous takes gets this or `409 jira_link_pending`, before Jira is called, so one ticket is created |
+| `409 action_done`                | `take`, `assign` or `link` on a done action. It keeps its verdict, and `resume` is offered if the engine contradicts it or it comes back, as is `link` then |
 | `409 action_linked`              | The action already follows a ticket                                                                                                                       |
 | `409 jira_link_pending`          | A ticket is being created for the action, or a `resume` of it is running. Try again in a moment                                                           |
 | `409 jira_twin_linked`           | `take` or `assign` on a finding with no action, whose twin follows a ticket. The body adds `issue_key` and `action_signature`: `join` it, or repeat with `create_anyway: true` |
-| `409 action_not_resumable`       | `resume` of an action that is not done, that the engine neither contradicts nor sees come back, or whose ticket is being created                           |
+| `409 action_not_resumable`       | `resume` of an action that is not done, that the engine neither contradicts nor sees come back, whose ticket is being created, or whose ticket the Hub has not read since it was linked |
 | `409 action_not_linked`          | `join` onto an action that follows no ticket                                                                                                               |
 | `422 jira_issue_not_found`       | `link`: Jira knows no such ticket, or the Hub's account cannot see it                                                                                      |
 | `422 jira_rejected`              | Jira refused the request, such as a required field the ticket lacks. `detail` is Jira's own explanation, 500 characters at most, with no URL, header or token |
@@ -1289,7 +1307,8 @@ A refusal writes nothing, but for the `502 jira_unreachable` of a `take` or an `
 may exist then, so the Hub keeps the action reserved: another `take` answers `409
 jira_link_pending` for at least 10 minutes. The first sync pass after that turns the action manual
 again, with its status and without a link, and `link` attaches the ticket if Jira made it. A `resume`
-reserves nothing: after a `502 jira_unreachable`, look in Jira before trying again.
+reserves nothing: after a `502 jira_unreachable`, look in Jira before trying again, and tie a ticket it
+made with `link`. The screen says so in both cases, the ticket may have been created.
 
 **`GET /api/jira/assignable?project=OPS&query=ada`** lists the people a ticket of the project can go
 to, for a caller the Hub can name who holds `actions.write` somewhere. `project` is a Jira project

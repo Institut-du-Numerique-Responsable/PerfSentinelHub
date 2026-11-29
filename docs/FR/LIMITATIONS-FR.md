@@ -308,7 +308,10 @@ avec "Lier à Jira". Le Hub ne connaît pas le type d'un champ et envoie la vale
 **Un délai dépassé peut cacher un ticket.** Quand Jira ne répond pas à temps à un "Prendre" ou à un
 "Affecter", le ticket peut exister. L'action reste réservée au moins 10 minutes, puis redevient
 manuelle, et "Lier à Jira" rattache le ticket si Jira l'a créé. Un "Reprendre" qui dépasse le délai ne
-réserve rien : regardez dans Jira avant de réessayer, sinon un second ticket s'ouvre.
+réserve rien : regardez dans Jira avant de réessayer, sinon un second ticket s'ouvre, et rattachez un
+ticket qu'il a créé avec "Lier à Jira", que propose la ligne d'une correction contredite. Tant que la
+synchronisation n'a pas lu le nouveau ticket d'une action reprise, "Reprendre" est refusé, pour qu'une
+reprise dont le retour à faire a tardé n'en ouvre pas un troisième.
 
 **Aucune correspondance de personnes.** Le Hub ne tient aucune correspondance entre ses identités et
 les comptes de Jira. "Prendre" ne présélectionne l'appelant que quand une recherche dans Jira par
@@ -319,9 +322,12 @@ d'affichage que Jira a donné à la dernière lecture, pas une identité du Hub.
 
 **Jumeaux et successeurs.** Deux findings du même service, du même endpoint et du même gabarit qui ne
 diffèrent que par leur type sont jumeaux, et celui dont le diagnostic a basculé garde son ticket au
-lieu d'en ouvrir un second. Un jumeau ou un successeur de filiation qui apparaît après le lien
-rejoint l'action au passage suivant, et le verdict les couvre tous. Un jumeau qui a déjà un ticket est
-proposé à la personne suivante qui prend l'autre, qui peut tout de même en ouvrir un à elle.
+lieu d'en ouvrir un second. Un jumeau ou un successeur de filiation que le Hub voit pour la première
+fois après le lien rejoint l'action au passage suivant, et le verdict les couvre tous. Celui qui était
+déjà là quand le ticket a été lié ne la rejoint pas de lui-même : la personne qui le prend se voit
+d'abord proposer ce ticket, et peut tout de même en ouvrir un à elle. Le Hub date un finding par la
+première détection que ses daemons ont signalée, donc un jumeau détecté juste avant le lien mais
+enregistré juste après compte comme déjà là.
 
 **Le texte d'un ticket sur Data Center.** Ce que disent le moteur et les libellés entre dans un
 ticket échappé, pour qu'un endpoint ou un gabarit ne puisse pas lancer une macro, un lien ou une

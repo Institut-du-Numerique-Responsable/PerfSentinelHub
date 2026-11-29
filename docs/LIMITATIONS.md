@@ -285,7 +285,9 @@ with "Link to Jira". The Hub does not know a field's type and sends the value as
 **A timeout may hide a ticket.** When Jira does not answer a "Take" or an "Assign" in time, the
 ticket may exist. The action stays reserved for at least 10 minutes, then turns manual again, and
 "Link to Jira" attaches the ticket if Jira made it. A "Resume" that times out reserves nothing: look
-in Jira before trying again, or a second ticket opens.
+in Jira before trying again, or a second ticket opens, and tie a ticket it made with "Link to Jira",
+which the row of a contradicted fix offers. While the sync has not read a resumed action's new ticket
+yet, "Resume" is refused, so a resume whose return to do was delayed cannot open a third.
 
 **No match of people.** The Hub keeps no correspondence between its identities and Jira's accounts.
 "Take" pre-selects the caller only when a search in Jira by the session's e-mail, or by the
@@ -295,9 +297,11 @@ linked action shows is the display name Jira gave at the last read, not a Hub id
 
 **Twins and successors.** Two findings of the same service, endpoint and template that differ by
 their type only are twins, and one whose diagnosis switched keeps its ticket instead of opening a
-second one. A twin or a lineage successor that appears after the link joins the action at the next
-pass, and the verdict covers all of them. A twin that already has a ticket is offered to the next
-person who takes the other, who may still open one of its own.
+second one. A twin or a lineage successor the Hub first sees after the link joins the action at the
+next pass, and the verdict covers all of them. One that was already there when the ticket was linked
+does not join by itself: whoever takes it is offered that ticket first, and may still open one of its
+own. The Hub dates a finding by the first detection its daemons reported, so a twin detected just
+before the link but stored just after it counts as already there.
 
 **The text of a ticket on Data Center.** What the engine and the labels say goes into a ticket
 escaped, so that an endpoint or a template cannot start a macro, a link or a mention. On Data Center,

@@ -12,15 +12,19 @@ All notable changes to PerfSentinelHub are recorded here.
   lets the person change, and offer the project's assignable people, instead of filing an action by
   hand. An action that follows a ticket takes its status from the ticket's status category, read
   every `Hub:Jira:PollInterval` (five minutes by default). Its status is changed in Jira, and a
-  `PATCH /api/actions` on it answers `409` (`action_linked`). The Hub never moves, closes or
-  reopens a ticket, and creates one only when someone clicks.
+  `PATCH /api/actions` on it answers `409` (`action_linked`, or `jira_link_pending` while its ticket
+  is being created). The Hub never moves, closes or reopens a ticket, and creates one only when
+  someone clicks.
 - The engine's verdict goes to the ticket as a comment, once per change of verdict (confirmed,
   contradicted, came back). A linked action is judged from the day it went done plus
   `Hub:Jira:GraceDays` (two by default), over its own signature and over its twins and lineage
-  successors, which join the action by themselves and share its ticket. "Resume" opens a new
-  ticket, related to the old one, for a fix the engine contradicts or that came back, and "Link to
-  Jira" ties a finding to a ticket opened by hand. The recap says when the Hub cannot read Jira,
-  and `/api/status` carries `jira` (`last_error`, `last_success_at_ms`) and the caller's `email`.
+  successors first seen after the link, which join the action by themselves and share its ticket.
+  A finding that follows another's action shows it on its row, read only, and gets no action of its
+  own. "Resume" opens a new ticket, related to the old one, for a fix the engine contradicts or that
+  came back, and "Link to Jira" ties a finding to a ticket opened by hand, the one a resume Jira did
+  not answer may have made included. The recap says when the Hub cannot read Jira, and
+  `/api/status` carries `jira` (`last_error`, `last_success_at_ms`) and the caller's `email`. A
+  frozen management report and the recap webhook name a ticket by its key and status category only.
 - `POST /api/actions/jira` (modes `take`, `assign`, `link`, `resume` and `join`), `GET
   /api/jira/assignable`, and `GET` and `PUT /api/jira/routes`, which route a service's tickets to
   a Jira project beside its name on the recap screen. Their refusals carry the codes

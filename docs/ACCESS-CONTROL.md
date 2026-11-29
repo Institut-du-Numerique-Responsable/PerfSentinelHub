@@ -174,6 +174,10 @@ does not depend on the provider at all.
 | `GET /api/sources/{sourceId}/daemon`                                   | `sources.read` at that source as a whole                        | `404`                   |
 | `POST /api/sources/{sourceId}/acks` and `/acks/revoke`                 | `findings.read` and `acks.write` on the finding at that source  | `404`, `403`            |
 | `POST` and `PATCH /api/actions`                                        | `findings.read` and `actions.write` on one copy of the finding, and somebody to name | `404`, `403` |
+| `POST /api/actions/jira`, with `Hub:Jira` only                         | `findings.read` and `actions.write` on one copy of the finding, and somebody to name | `404`, `403` |
+| `GET /api/jira/assignable`, with `Hub:Jira` only                       | `actions.write` somewhere, and somebody to name                 | `403`                   |
+| `GET /api/jira/routes`, with `Hub:Jira` only                           | `labels.write` somewhere; lists the services the caller reads and may route | `403`         |
+| `PUT /api/jira/routes`, with `Hub:Jira` only                           | `findings.read` and `labels.write` on one copy of a finding of the service, and somebody to name | `404`, `403` |
 | `PUT /api/labels`                                                      | `findings.read` and `labels.write` on one copy of a finding at the endpoint, and somebody to name | `404`, `403` |
 | `PUT /api/labels/services`                                             | `findings.read` and `labels.write` on one copy of a finding of the service, and somebody to name | `404`, `403` |
 | `POST /api/analyses`                                                   | `analyses.run` and the run's read rule, below                   | `403`                   |
@@ -190,6 +194,10 @@ does not depend on the provider at all.
 `GET /api/sources` lists only the sources where the caller holds something, each with a
 `permissions` array (absent with access off). A source missing from that list is
 answered as an unknown one everywhere, `400` on a filter and `404` on a route.
+
+An action is global to its signature, whatever the source. A finding that is a member of another
+action, its twin's for instance, shows that action's Jira ticket key on its row to whoever reads the
+finding, and never the signature of the action it follows.
 
 ### Status codes
 
