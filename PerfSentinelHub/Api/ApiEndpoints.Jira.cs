@@ -191,7 +191,9 @@ public static partial class ApiEndpoints
 
     /// <summary>
     ///     Ties the finding to a ticket somebody opened by hand, once Jira says it exists. A done action, a linked
-    ///     one and one whose ticket is being created are refused before Jira is asked.
+    ///     one and one whose ticket is being created are refused before Jira is asked, but for a done one the
+    ///     engine contradicts or that came back: that is a resume whose ticket Jira made without answering, and
+    ///     it takes the ticket as a resume does, back to do.
     /// </summary>
     private static async Task<IResult> LinkTicketAsync(JiraGesture gesture)
     {
@@ -200,7 +202,8 @@ public static partial class ApiEndpoints
             .GetValueOrDefault(write.Signature);
         if (holder is not null && holder != write.Signature)
             return ActionExistsProblem();
-        if (holder is not null && await RefuseLinkAsync(gesture) is { } refused)
+        var resumed = holder is not null && await ResumesByLinkAsync(gesture);
+        if (holder is not null && !resumed && await RefuseLinkAsync(gesture) is { } refused)
             return refused;
 
         var read = await gesture.Jira.ReadIssueAsync(write.IssueKey!, gesture.Stopping);
@@ -210,16 +213,8 @@ public static partial class ApiEndpoints
                     "Jira knows no such ticket, or the Hub's account cannot see it.")
                 : JiraProblem(read.Failure, read.Detail);
 
-        var project = issue.Key[..issue.Key.LastIndexOf('-')];
         var status = JiraRules.ActionStatus(issue.Category);
-        if (holder is not null)
-            await database.LinkExistingActionAsync(write.Signature, issue.Key, project, gesture.Identity,
-                gesture.NowMs, gesture.Request);
-        else if (await database.TryReserveJiraActionAsync(write.Signature, status, null, null, gesture.Identity,
-                     gesture.NowMs, gesture.FreezeFrom, gesture.Request))
-            await database.CompleteJiraLinkAsync(write.Signature, issue.Key, project, gesture.Identity,
-                gesture.NowMs, CancellationToken.None);
-        else
+        if (!await TieTicketAsync(gesture, holder is not null, resumed, issue.Key, status))
             return ActionExistsProblem();
 
         // The action takes the ticket's state now rather than at the next sync.
@@ -227,6 +222,43 @@ public static partial class ApiEndpoints
             issue.AssigneeDisplay, status, JiraRules.DoneAtMs(issue, null, gesture.NowMs), gesture.NowMs,
             CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status200OK);
+    }
+
+    // A done action the engine contradicts or that came back is linked as it is resumed; a pending one is not.
+    private static async Task<bool> ResumesByLinkAsync(JiraGesture gesture)
+    {
+        var link = await gesture.Database.ReadJiraLinkAsync(gesture.Write.Signature, gesture.Request);
+        return link is not { State: "pending" } &&
+               await ResumableDoneAtAsync(gesture, gesture.Write.Signature, link) is not null;
+    }
+
+    // False when another request filed the finding's action first.
+    private static async Task<bool> TieTicketAsync(
+        JiraGesture gesture,
+        bool existing,
+        bool resumed,
+        string issueKey,
+        string status)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
+        var project = issueKey[..issueKey.LastIndexOf('-')];
+        if (existing)
+        {
+            await database.LinkExistingActionAsync(write.Signature, issueKey, project, gesture.Identity,
+                gesture.NowMs, gesture.Request);
+            // As a resume leaves it, with its event; a busy lock leaves it to the read below.
+            if (resumed)
+                await database.UpdateActionAsync(write.Signature, ActionStatuses.Todo, null, false, null,
+                    gesture.Identity, gesture.NowMs, null, CancellationToken.None);
+            return true;
+        }
+
+        if (!await database.TryReserveJiraActionAsync(write.Signature, status, null, null, gesture.Identity,
+                gesture.NowMs, gesture.FreezeFrom, gesture.Request))
+            return false;
+        await database.CompleteJiraLinkAsync(write.Signature, issueKey, project, gesture.Identity, gesture.NowMs,
+            CancellationToken.None);
+        return true;
     }
 
     // A done fix keeps its verdict and is resumed instead: a ticket to do would bring it back to do.
@@ -275,12 +307,9 @@ public static partial class ApiEndpoints
     private static async Task<IResult> ResumeHeldAsync(JiraGesture gesture, string action)
     {
         var database = gesture.Database;
-        var stored = (await database.ReadActionsAsync([action], gesture.Request)).Single();
         var link = await database.ReadJiraLinkAsync(action, gesture.Request);
-        if (stored.DoneAtMs is not { } doneAtMs || stored.Status != ActionStatuses.Done ||
-            link is { State: "pending" } ||
-            await ActionVerdict.JudgeAsync(database, action, doneAtMs, true, gesture.Settings.GraceDays,
-                gesture.Request) is not ("contradicted" or "came_back"))
+        // A link never read is a ticket the sync has yet to bring back to do: resumed now, it would be a third.
+        if (link is { ReadAtMs: null } || await ResumableDoneAtAsync(gesture, action, link) is not { } doneAtMs)
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotResumable,
                 "Only a done action that the engine contradicts or that came back can be resumed.");
 
@@ -308,6 +337,21 @@ public static partial class ApiEndpoints
         await database.UpdateActionAsync(action, ActionStatuses.Todo, null, false, null, gesture.Identity,
             gesture.NowMs, null, CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status201Created);
+    }
+
+    /// <summary>
+    ///     The done date of an action the engine contradicts or that came back, judged as the recap judges it,
+    ///     with the grace only while a ticket is linked; null for any other action.
+    /// </summary>
+    private static async Task<long?> ResumableDoneAtAsync(JiraGesture gesture, string action, JiraLinkRow? link)
+    {
+        var stored = (await gesture.Database.ReadActionsAsync([action], gesture.Request)).Single();
+        if (stored is not { Status: ActionStatuses.Done, DoneAtMs: { } doneAtMs })
+            return null;
+        return await ActionVerdict.JudgeAsync(gesture.Database, action, doneAtMs, link is { State: "linked" },
+            gesture.Settings.GraceDays, gesture.Request) is "contradicted" or "came_back"
+            ? doneAtMs
+            : null;
     }
 
     // ------------------------------------------------------------ join

@@ -1734,6 +1734,7 @@
         'recap.name.input': 'Business name for {subject}',
         'recap.name.save': 'Save',
         'recap.name.cancel': 'Cancel',
+        'recap.action.member': 'This finding follows the action of its twin.',
         'recap.jira.create': 'Create the ticket',
         'recap.jira.project': 'Jira project',
         'recap.jira.project.placeholder': 'ABC',

@@ -71,10 +71,11 @@ public static partial class ApiEndpoints
         var copies = await database.ReadFindingCopiesAsync(write.Signature, cancellationToken);
         if (RefuseCopies(copies, reads, writes) is { } refused)
             return refused;
-        // With Jira, a linked action follows its ticket and is changed there.
+        // With Jira, a linked action follows its ticket and is changed there, and one whose ticket is being
+        // created waits for it: done meanwhile, it would be brought back to do by the ticket.
         if (!create && options.Jira is not null &&
-            (await database.ReadJiraLinkAsync(write.Signature, cancellationToken))?.State == "linked")
-            return ActionLinkedProblem();
+            await RefuseTicketFollowerAsync(database, write.Signature, cancellationToken) is { } following)
+            return following;
 
         // A done action keeps the finding as the caller sees it, never a copy they may not read.
         IReadOnlyList<string>? freezeFrom =
@@ -88,6 +89,19 @@ public static partial class ApiEndpoints
                 write.Take ? request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim) : null,
                 identity, nowMs, freezeFrom, cancellationToken);
         return await ActionAnswerAsync(outcome, create, write.Signature, database, request, cancellationToken);
+    }
+
+    private static async Task<IResult?> RefuseTicketFollowerAsync(
+        HubDatabase database,
+        string signature,
+        CancellationToken cancellationToken)
+    {
+        return (await database.ReadJiraLinkAsync(signature, cancellationToken))?.State switch
+        {
+            "linked" => ActionLinkedProblem(),
+            "pending" => LinkPendingProblem(),
+            _ => null
+        };
     }
 
     // A take files the action in progress, in the caller's name and with the name the SSO gave them.

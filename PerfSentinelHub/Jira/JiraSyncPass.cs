@@ -8,8 +8,8 @@ namespace PerfSentinelHub.Jira;
 
 /// <summary>
 ///     One pass of the Jira sync, which <see cref="JiraSyncWorker" /> runs every <c>PollInterval</c>: it breaks the
-///     reservations Jira never answered, attaches to each linked action the twins and lineage successors that
-///     appeared since, reads the tickets, applies what they say to their actions and comments the engine's
+///     reservations Jira never answered, attaches to each linked action the twins and lineage successors first
+///     seen after its link, reads the tickets, applies what they say to their actions and comments the engine's
 ///     verdict on the done ones. A failure of the account or of the network stops it before any write from Jira.
 /// </summary>
 public sealed partial class JiraSyncPass(
@@ -60,7 +60,7 @@ public sealed partial class JiraSyncPass(
     {
         var covered = new HashSet<string>([action, .. await database.ReadActionMembersAsync(action, cancellationToken)],
             StringComparer.Ordinal);
-        while (await NewcomersAsync(covered, cancellationToken) is { Count: > 0 } newcomers)
+        while (await NewcomersAsync(action, covered, cancellationToken) is { Count: > 0 } newcomers)
             foreach (var (member, reason) in newcomers)
             {
                 await database.AttachActionMemberAsync(action, member, reason, JiraSync.Identity, nowMs,
@@ -69,8 +69,9 @@ public sealed partial class JiraSyncPass(
             }
     }
 
-    // The twins and lineage successors of the covered set that fall under no action yet.
+    // The twins and lineage successors of the covered set first seen after the link, that fall under no action yet.
     private async Task<IReadOnlyList<(string Signature, string Reason)>> NewcomersAsync(
+        string action,
         HashSet<string> covered,
         CancellationToken cancellationToken)
     {
@@ -84,7 +85,12 @@ public sealed partial class JiraSyncPass(
             return [];
 
         var held = await database.ResolveActionSignaturesAsync(candidates.Keys, cancellationToken);
-        return [.. candidates.Where(pair => !held.ContainsKey(pair.Key)).Select(pair => (pair.Key, pair.Value))];
+        var since = await database.ReadSeenSinceLinkAsync(action, candidates.Keys, cancellationToken);
+        return
+        [
+            .. candidates.Where(pair => since.Contains(pair.Key) && !held.ContainsKey(pair.Key))
+                .Select(pair => (pair.Key, pair.Value))
+        ];
     }
 
     // ------------------------------------------------------------ reads

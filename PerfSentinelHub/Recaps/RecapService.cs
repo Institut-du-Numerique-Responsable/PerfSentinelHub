@@ -342,7 +342,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 group => group.Key,
                 group => group.SelectMany(finding => finding.SourceIds).ToHashSet(StringComparer.Ordinal),
                 StringComparer.Ordinal);
-        // A member of an action shows that action, so its row names the ticket and offers no take.
+        // A member of an action shows that action, so its row names the ticket and offers no control of it.
         var resolved = await database.ResolveActionSignaturesAsync(sources.Keys, cancellationToken);
         var stored = await database.ReadActionsAsync([.. resolved.Values.Distinct(StringComparer.Ordinal)],
             cancellationToken);
@@ -357,7 +357,9 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 JiraLinkView.Of(links.GetValueOrDefault(action.Signature), jira)),
             StringComparer.Ordinal);
         return resolved.Where(pair => actions.ContainsKey(pair.Value))
-            .ToDictionary(pair => pair.Key, pair => actions[pair.Value], StringComparer.Ordinal);
+            .ToDictionary(pair => pair.Key,
+                pair => pair.Key == pair.Value ? actions[pair.Value] : actions[pair.Value] with { Member = true },
+                StringComparer.Ordinal);
     }
 
     private async Task<Dictionary<string, string>> ConfirmAsync(

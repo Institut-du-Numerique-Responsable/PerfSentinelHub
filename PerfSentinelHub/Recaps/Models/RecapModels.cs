@@ -173,7 +173,11 @@ public sealed record RecapAction(
     IReadOnlyList<RecapActionEvent>? Events,
     // The ticket the action follows, with Hub:Jira only.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    JiraLinkView? Jira = null);
+    JiraLinkView? Jira = null,
+    // True on the row of a finding that follows another's action, its twin's or its predecessor's: the row
+    // shows that action and offers no control of it.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? Member = null);
 
 public sealed record RecapActionEvent(
     string? From,

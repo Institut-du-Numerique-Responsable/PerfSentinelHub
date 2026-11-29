@@ -189,8 +189,10 @@ export interface JiraLinkView {
     url: string;
     state: string;
     category: string | null;
-    assignee_display: string | null;
-    read_at_ms: number | null;
+    /** Absent while the ticket has no assignee. */
+    assignee_display?: string | null;
+    /** Absent until the first read. */
+    read_at_ms?: number | null;
 }
 
 /** A person a ticket can go to, `JiraPerson`: the accountId on Cloud, the name on Data Center. */
@@ -456,6 +458,8 @@ export interface RecapAction {
     events?: RecapActionEvent[];
     /** The ticket the action follows, with Hub:Jira only. */
     jira?: JiraLinkView;
+    /** True on the row of a finding that follows another's action, which it shows but cannot change. */
+    member?: boolean;
 }
 
 /** One change of an action, `RecapActionEvent`. */

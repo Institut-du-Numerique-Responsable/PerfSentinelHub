@@ -9319,7 +9319,12 @@
             });
             return [take, recapAssignButton(priority), ack, recapPending(busy)];
         }
-        const linked = recapJiraLinked(action, ack, busy);
+        // A member follows its twin's action: its ticket when there is one, never a control of it.
+        if (action.member) {
+            return recapJiraLinked(action, ack, busy) ||
+                [el('span', {class: 'recap-when', text: t('recap.action.member')}), ack, recapPending(busy)];
+        }
+        const linked = recapJiraLinked(action, ack, busy, priority);
         if (linked) return linked;
         const select = el('select', {
                 class: 'refresh-select',
@@ -9539,12 +9544,14 @@
     /**
      * A linked action reads its ticket: the key, the status category and the assignee Jira gave, how long
      * ago the Hub read them, and the way to Jira, where its status changes. Null for any other action.
+     * A done one the engine contradicts can still be linked to the ticket a resume Jira did not answer made.
      * @param {RecapAction} action
      * @param {HTMLElement} ack
      * @param {boolean} busy
+     * @param {RecapPriority} [priority] The row, to offer that link on; none for a member.
      * @returns {?Child[]}
      */
-    function recapJiraLinked(action, ack, busy) {
+    function recapJiraLinked(action, ack, busy, priority) {
         const link = action.jira;
         if (!recapJiraOn() || !link || link.state !== 'linked') return null;
         const status = JIRA_CATEGORY_STATUS[link.category];
@@ -9564,18 +9571,30 @@
                 text: t('recap.jira.open'), title: t('recap.jira.follows')
             }) : null,
             confirmation ? recapStateChip(action.confirmation, confirmation) : null,
-            recapWhen(action), ack, recapPending(busy)
+            recapWhen(action), priority ? recapJiraLinkButton(priority, busy) : null, ack, recapPending(busy)
         ];
     }
 
     /**
+     * A done action the engine contradicts or that came back: a resume may have made a ticket Jira never
+     * confirmed, which "Link to Jira" ties to it as the resume would have.
+     * @param {RecapAction} action
+     */
+    function recapJiraResumedDone(action) {
+        return action.status === 'done' && (action.confirmation === 'contradicted' || action.confirmation === 'came_back');
+    }
+
+    /**
      * An action with no ticket yet, made before Jira or whose link broke, is tied to one opened by hand.
-     * A done one keeps its verdict and is resumed instead, so it gets none.
+     * A done one keeps its verdict and is resumed instead, so it gets none, unless the engine contradicts it.
+     * A linked one gets it only then.
      * @param {RecapPriority} priority
      * @param {boolean} busy
      */
     function recapJiraLinkButton(priority, busy) {
-        if (!recapJiraOn() || priority.action.status === 'done') return null;
+        const action = /** @type {RecapAction} */ (priority.action);
+        const linked = Boolean(action.jira && action.jira.state === 'linked');
+        if (!recapJiraOn() || ((action.status === 'done' || linked) && !recapJiraResumedDone(action))) return null;
         const button = el('button', {
             class: 'recap-link', type: 'button', text: t('recap.jira.link'),
             'aria-label': t('recap.jira.link.aria', {subject: priority.service + ' ' + (priority.endpoint || '')}),
@@ -9669,11 +9688,15 @@
     }
 
     /**
-     * What creating sends from the dialog: a link creates as an assign does, which keeps the action's owner.
+     * What creating sends from the dialog: a link creates as an assign does, which keeps the action's owner,
+     * and as a resume for a done action, which an assign refuses.
      * @param {string} mode
+     * @param {RecapPriority | import('../types').RecapMove} priority
      */
-    function recapJiraCreateMode(mode) {
-        return mode === 'link' ? 'assign' : mode;
+    function recapJiraCreateMode(mode, priority) {
+        if (mode !== 'link') return mode;
+        const action = 'action' in priority ? priority.action : null;
+        return action && action.status === 'done' ? 'resume' : 'assign';
     }
 
     /**
@@ -9743,7 +9766,7 @@
                 return;
             }
             recapJiraSubmit(signature, {
-                signature: signature, mode: recapJiraCreateMode(dialog.mode), project: project.value.trim() || undefined,
+                signature: signature, mode: recapJiraCreateMode(dialog.mode, priority), project: project.value.trim() || undefined,
                 assignee_id: picked ? picked.id : undefined
             }, '.recap-jira-person');
         });
@@ -9825,7 +9848,7 @@
                 return choice.display === dialog.person.trim();
             });
             recapJiraSubmit(signature, {
-                signature: signature, mode: recapJiraCreateMode(dialog.mode), project: dialog.project.trim() || undefined,
+                signature: signature, mode: recapJiraCreateMode(dialog.mode, priority), project: dialog.project.trim() || undefined,
                 assignee_id: picked ? picked.id : undefined, create_anyway: true
             }, '.recap-jira-join');
         });
@@ -9863,8 +9886,8 @@
 
     /**
      * What a refused gesture leaves in the dialog: the twin to join, Jira's own refusal with the key field
-     * beside it, or the Hub's sentence. A take Jira did not answer may have made its ticket: its reservation
-     * stays pending at the Hub, so nothing is sent again and the reader is told to link it soon.
+     * beside it, or the Hub's sentence. A take or a resume Jira did not answer may have made its ticket: a take's
+     * reservation stays pending at the Hub, so nothing is sent again and the reader is told to link it soon.
      * @param {string} signature
      * @param {{mode: string}} body
      * @param {{failure: ?string, problem: any}} answer
@@ -9885,7 +9908,7 @@
             renderFocus('.recap-jira-key');
             return;
         }
-        if (problem.code === 'jira_unreachable' && (body.mode === 'take' || body.mode === 'assign')) {
+        if (problem.code === 'jira_unreachable' && ['take', 'assign', 'resume'].includes(body.mode)) {
             state.recapJira = null;
             state.recapRowError[signature] = t('recap.jira.maybe_created');
             render();

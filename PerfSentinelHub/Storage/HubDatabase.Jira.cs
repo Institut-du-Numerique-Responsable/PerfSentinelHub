@@ -535,8 +535,8 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     Makes a finding a member of an action. A finding belongs to one action at most, so it is a
-    ///     no-op for one that already does, this action included. The worker waits for the write lock,
-    ///     a request gives up and answers 503.
+    ///     no-op for one that already does, this action included, and for one with an action of its own.
+    ///     The worker waits for the write lock, a request gives up and answers 503.
     /// </summary>
     public async Task AttachActionMemberAsync(
         string actionSignature,
@@ -553,7 +553,8 @@ public sealed partial class HubDatabase
             command.CommandText = """
                                   INSERT OR IGNORE INTO action_members(
                                     action_signature, member_signature, reason, attached_by, attached_at_ms)
-                                  VALUES ($action, $member, $reason, $by, $at_ms);
+                                  SELECT $action, $member, $reason, $by, $at_ms
+                                  WHERE NOT EXISTS (SELECT 1 FROM finding_actions WHERE signature = $member);
                                   """;
             command.Parameters.AddWithValue("$action", actionSignature);
             command.Parameters.AddWithValue("$member", memberSignature);
@@ -563,6 +564,31 @@ public sealed partial class HubDatabase
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
         TouchRecapInputs();
+    }
+
+    /// <summary>
+    ///     Which of these signatures the Hub first saw after the action's link was made: the newcomers the
+    ///     sync may attach to it. One seen before was there to be offered at the take, and keeps that offer.
+    /// </summary>
+    public async Task<IReadOnlySet<string>> ReadSeenSinceLinkAsync(
+        string actionSignature,
+        IReadOnlyCollection<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT signature FROM findings
+                              WHERE signature IN (SELECT value FROM json_each($signatures))
+                                AND first_seen_ms > (SELECT linked_at_ms FROM jira_links WHERE signature = $action);
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        command.Parameters.AddWithValue("$action", actionSignature);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            seen.Add(reader.GetString(0));
+        return seen;
     }
 
     /// <summary>

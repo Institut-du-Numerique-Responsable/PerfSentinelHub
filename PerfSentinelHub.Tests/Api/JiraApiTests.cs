@@ -353,6 +353,11 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         var priority = (await JsonOf(recap))["priorities"]!.AsArray()
             .Single(item => item!["signature"]!.GetValue<string>() == twin)!;
         Assert.Equal("OPS-101", priority["action"]!["jira"]!["issue_key"]!.GetValue<string>());
+        // A member row is read only: the screen offers it no control of the action it follows.
+        Assert.True(priority["action"]!["member"]!.GetValue<bool>());
+        var own = (await JsonOf(recap))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == linked)!;
+        Assert.Null(own["action"]!["member"]);
     }
 
     [Fact]
@@ -532,6 +537,75 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         Assert.Single(_jira.Created);
     }
 
+    [Fact]
+    public async Task Resume_judges_a_fix_done_before_Jira_without_the_grace_as_the_recap_does()
+    {
+        // Done on day 0, detected on day 1, clean on day 3: contradicted without the grace, confirmed with it.
+        var signature = await SeedAsync("n_plus_one_sql", "resume-no-grace", "nograce-svc");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Done, null, null, "bob", NowMs, null,
+            Token);
+        await DetectAsync(signature, 1, 2);
+        await SealAsync(1);
+        await SealAsync(3);
+
+        using var recap = await _client.GetAsync("/api/recap?period=day&service=nograce-svc", Token);
+        var offered = (await JsonOf(recap))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == signature)!["action"]!["confirmation"]!;
+        using var response = await SendAsync(Body(signature, "resume"));
+
+        Assert.Equal("contradicted", offered.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Resume_waits_for_the_first_read_of_a_ticket_the_action_was_relinked_to()
+    {
+        // A resume whose write back to do found the lock busy: the action is still done, on a ticket never read.
+        var signature = await SeedAsync("n_plus_one_sql", "resume-unread");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "OPS-101", "done", null,
+            ActionStatuses.Done, 0, NowMs, Token);
+        await DetectAsync(signature, 5, 3);
+        await factory.Database.RelinkJiraActionAsync(signature, "OPS-150", "OPS", "alice", NowMs, Token);
+
+        using var response = await SendAsync(Body(signature, "resume"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("action_not_resumable", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Single(_jira.Created);
+    }
+
+    [Fact]
+    public async Task Link_ties_a_contradicted_done_action_to_a_ticket_as_a_resume_does()
+    {
+        // The recovery after a resume Jira did not answer: the ticket it may have made is linked by hand.
+        var unlinked = await SeedAsync("n_plus_one_sql", "link-resumed-hub");
+        var linked = await SeedAsync("n_plus_one_sql", "link-resumed-jira");
+        await factory.Database.CreateActionAsync(unlinked, ActionStatuses.Done, null, null, "bob", 0, null, Token);
+        (await SendAsync(Body(linked, "take"))).Dispose();
+        await factory.Database.ApplyJiraReadAsync(linked, "OPS-101", "OPS-101", "done", null,
+            ActionStatuses.Done, 0, NowMs, Token);
+        await DetectAsync(unlinked, 5, 3);
+        await DetectAsync(linked, 5, 3);
+        _jira.Issues["OPS-60"] = new JiraIssueState("OPS-60", "new", null, null, null);
+        _jira.Issues["OPS-61"] = new JiraIssueState("OPS-61", "new", null, null, null);
+
+        using var first = await SendAsync(Body(unlinked, "link", issueKey: "OPS-60"));
+        using var second = await SendAsync(Body(linked, "link", issueKey: "OPS-61"));
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        foreach (var (signature, key) in new[] { (unlinked, "OPS-60"), (linked, "OPS-61") })
+        {
+            var action = Assert.Single(await factory.Database.ReadActionsAsync([signature], Token));
+            Assert.Equal(ActionStatuses.Todo, action.Status);
+            Assert.Equal(new StoredActionEvent("done", "todo", action.Owner, action.OwnerDisplay, "alice", NowMs),
+                action.Events[^1]);
+            var link = (await factory.Database.ReadJiraLinkAsync(signature, Token))!;
+            Assert.Equal((key, "linked"), (link.IssueKey, link.State));
+        }
+    }
+
     // ------------------------------------------------------------ the action follows its ticket
 
     [Fact]
@@ -548,6 +622,40 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         var body = await JsonOf(response);
         Assert.Equal("action_linked", body["code"]!.GetValue<string>());
         Assert.Equal("This action follows its Jira ticket; change it in Jira.", body["detail"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_PATCH_while_the_ticket_is_being_created_is_a_409()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "patch-pending");
+        await factory.Database.TryReserveJiraActionAsync(signature, ActionStatuses.Todo, null, null, "bob", NowMs,
+            null, Token);
+
+        using var request = Request("PATCH", "/api/actions", "alice");
+        request.Content = Json(new JsonObject { ["signature"] = signature, ["status"] = "done" });
+        using var response = await _client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("jira_link_pending", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal(ActionStatuses.Todo,
+            Assert.Single(await factory.Database.ReadActionsAsync([signature], Token)).Status);
+    }
+
+    [Fact]
+    public async Task A_member_of_an_action_gets_no_action_of_its_own()
+    {
+        var linked = await SeedAsync("n_plus_one_sql", "member-own");
+        var twin = await SeedAsync("redundant_sql", "member-own");
+        (await SendAsync(Body(linked, "take"))).Dispose();
+        (await SendAsync(Body(twin, "join", actionSignature: linked))).Dispose();
+
+        using var request = Request("POST", "/api/actions", "alice");
+        request.Content = Json(new JsonObject { ["signature"] = twin, ["status"] = "todo" });
+        using var response = await _client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("action_exists", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Empty(await factory.Database.ReadActionsAsync([twin], Token));
     }
 
     // ------------------------------------------------------------ rights

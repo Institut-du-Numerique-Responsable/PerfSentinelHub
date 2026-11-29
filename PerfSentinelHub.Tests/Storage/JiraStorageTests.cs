@@ -357,6 +357,33 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Empty(await Database.ReadLineageForAsync([], Token));
     }
 
+    [Fact]
+    public async Task A_member_of_an_action_is_never_given_one_of_its_own()
+    {
+        await Database.CreateActionAsync("member-race-action", ActionStatuses.Todo, null, null, "alice", 100, null,
+            Token);
+        await Database.AttachActionMemberAsync("member-race-action", "member-race-twin", "twin", "alice", 100, Token);
+
+        Assert.False(await Reserve("member-race-twin"));
+        Assert.Equal(ActionWriteOutcome.Exists,
+            await Database.CreateActionAsync("member-race-twin", ActionStatuses.Todo, null, null, "alice", 100, null,
+                Token));
+        Assert.Empty(await Database.ReadActionsAsync(["member-race-twin"], Token));
+        Assert.Null(await Database.ReadJiraLinkAsync("member-race-twin", Token));
+    }
+
+    [Fact]
+    public async Task A_finding_with_an_action_of_its_own_is_never_attached_to_another()
+    {
+        await Database.CreateActionAsync("own-race-action", ActionStatuses.Todo, null, null, "alice", 100, null,
+            Token);
+        Assert.True(await Reserve("own-race-twin"));
+
+        await Database.AttachActionMemberAsync("own-race-action", "own-race-twin", "twin", "alice", 100, Token);
+
+        Assert.Empty(await Database.ReadActionMembersAsync("own-race-action", Token));
+    }
+
     private Task<bool> Reserve(string signature, long nowMs = 100)
     {
         return Database.TryReserveJiraActionAsync(signature, ActionStatuses.Todo, null, null, "alice", nowMs, null,

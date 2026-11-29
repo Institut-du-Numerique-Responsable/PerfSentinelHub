@@ -310,6 +310,20 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
         Assert.Empty(await _database.ReadActionMembersAsync("n_plus_one_sql:order-svc:a", Token));
     }
 
+    [Fact]
+    public async Task A_twin_or_successor_seen_before_the_link_stays_apart()
+    {
+        // Seen on day 70, before the link of day 80: a take on them offers the ticket instead.
+        await SeedAsync("redundant_sql:order-svc:a", 70 * DayMs);
+        await SeedAsync("n_plus_one_sql:order-svc:a2", 70 * DayMs);
+        await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        await LineageAsync("n_plus_one_sql:order-svc:a", "n_plus_one_sql:order-svc:a2");
+
+        await PassAsync();
+
+        Assert.Empty(await _database.ReadActionMembersAsync("n_plus_one_sql:order-svc:a", Token));
+    }
+
     // ------------------------------------------------------------ reopen window
 
     [Fact]
@@ -334,12 +348,14 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
             .RunAsync(Token);
     }
 
-    private async Task SeedAsync(string signature)
+    // First seen on day 80 and a half by default, after the link LinkAsync dates day 80.
+    private async Task SeedAsync(string signature, long seenAtMs = NowMs - 20 * DayMs)
     {
         await _database.UpsertBatchAsync(
             new SourceSnapshot("test", "Test", "test", "0.26.2"),
-            FindingJson.Batch(FindingJson.Envelope(signature, signature[..signature.IndexOf(':')])),
-            NowMs - 20 * DayMs,
+            FindingJson.Batch(FindingJson.Envelope(signature, signature[..signature.IndexOf(':')],
+                storedAtMs: seenAtMs)),
+            seenAtMs,
             Token);
     }
 

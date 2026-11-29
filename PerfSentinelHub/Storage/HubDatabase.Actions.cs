@@ -84,7 +84,7 @@ public sealed partial class HubDatabase
     }
 
     // The row and the first event of a new action, in the caller's transaction; false when the signature
-    // already has an action. The new action travels as a StoredAction with no events: its first is written here.
+    // already has an action or is a member of one. The new action travels as a StoredAction with no events: its first is written here.
     private static async Task<bool> InsertActionAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
@@ -95,11 +95,13 @@ public sealed partial class HubDatabase
         await using (var insert = connection.CreateCommand())
         {
             insert.Transaction = transaction;
+            // A member of an action is covered by it and gets none of its own.
             insert.CommandText = """
                                  INSERT OR IGNORE INTO finding_actions(
                                    signature, status, owner, owner_display, created_by, created_at_ms, updated_at_ms,
                                    done_at_ms)
-                                 VALUES ($signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms);
+                                 SELECT $signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms
+                                 WHERE NOT EXISTS (SELECT 1 FROM action_members WHERE member_signature = $signature);
                                  """;
             insert.Parameters.AddWithValue(SignatureParameter, action.Signature);
             insert.Parameters.AddWithValue("$status", action.Status);

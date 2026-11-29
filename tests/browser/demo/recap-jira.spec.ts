@@ -203,3 +203,80 @@ test("the first card of a service routes its tickets to a project", async ({page
     expect(sent[0]).toMatchObject({project: "SHOP"});
     expect(typeof sent[0].service).toBe("string");
 });
+
+test("a member row shows its twin's ticket or says it follows it, and changes nothing", async ({page}) => {
+    await page.unrouteAll({behavior: "ignoreErrors"});
+    await withJira(page);
+    await dressRecap(page, (snapshot) => {
+        linkFirst(snapshot);
+        snapshot.priorities[1].action = {...snapshot.priorities[0].action, member: true};
+        snapshot.priorities[2].action = {
+            status: "todo", owner: null, owner_display: null, updated_at_ms: Date.now(), done_at_ms: null,
+            confirmation: null, member: true
+        };
+    });
+    await page.reload();
+    const linked = rows(page).nth(1).locator(".recap-action");
+    const unlinked = rows(page).nth(2).locator(".recap-action");
+    await expect(linked.getByRole("link", {name: "PERF-42"})).toHaveAttribute("href", TICKET);
+    await expect(unlinked).toContainText("This finding follows the action of its twin.");
+    for (const action of [linked, unlinked]) {
+        await expect(action.locator("select")).toHaveCount(0);
+        for (const name of ["Take", "Assign", "Link to Jira", "Release", "Unassign"]) {
+            await expect(action.getByRole("button", {name, exact: true})).toHaveCount(0);
+        }
+    }
+});
+
+test("a resume Jira did not answer may have made its ticket, which the contradicted fix links by hand", async ({page}) => {
+    await page.unrouteAll({behavior: "ignoreErrors"});
+    await withJira(page);
+    let signature = "";
+    await dressRecap(page, (snapshot) => {
+        linkFirst(snapshot);
+        const first = snapshot.priorities[0];
+        signature = first.signature;
+        first.action = {
+            ...first.action, status: "done", done_at_ms: Date.now() - 5 * 86_400_000, confirmation: "contradicted",
+            jira: {...first.action.jira, category: "done"}
+        };
+        snapshot.movements.done_still_detected = [{
+            finding_type: first.finding_type, service: first.service, plain: first.plain, trend: "up",
+            change: null, label: null, service_label: null, signature: first.signature, endpoint: first.endpoint
+        }];
+        if (snapshot.movements.counts) snapshot.movements.counts.done_still_detected = 1;
+    });
+    const sent: any[] = [];
+    await page.route((url) => url.pathname === "/api/actions/jira", async (route: Route) => {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        if (sent.length === 1) {
+            await route.fulfill({
+                status: 502, contentType: "application/problem+json",
+                json: {code: "jira_unreachable", detail: "Jira could not be reached."}
+            });
+            return;
+        }
+        await route.fulfill({status: 200, json: {signature: body.signature, status: "todo"}});
+    });
+    await page.reload();
+    const line = page.locator("[data-moves-group='done_still_detected'] li").first();
+    await line.locator("button", {hasText: "Resume"}).click();
+    await line.getByRole("button", {name: "Create the ticket"}).click();
+    await expect(line).toContainText("Jira did not answer, so the ticket may have been created.");
+    expect(sent[0]).toMatchObject({signature, mode: "resume"});
+
+    const row = rows(page).first();
+    await row.locator(".recap-action button", {hasText: "Link to Jira"}).click();
+    const key = row.locator(".recap-jira-key");
+    await key.fill("PERF-77");
+    await key.press("Enter");
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]).toEqual({signature, mode: "link", issue_key: "PERF-77"});
+
+    // Created from the same dialog, it is a resume: an assign is refused on a done action.
+    await rows(page).first().locator(".recap-action button", {hasText: "Link to Jira"}).click();
+    await rows(page).first().getByRole("button", {name: "Create the ticket"}).click();
+    await expect.poll(() => sent.length).toBe(3);
+    expect(sent[2]).toMatchObject({signature, mode: "resume"});
+});

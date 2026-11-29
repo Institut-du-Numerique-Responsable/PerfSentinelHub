@@ -1807,6 +1807,7 @@
         'recap.name.input': 'Nom métier pour {subject}',
         'recap.name.save': 'Enregistrer',
         'recap.name.cancel': 'Annuler',
+        'recap.action.member': 'Ce finding suit l\'action de sa jumelle.',
         'recap.jira.create': 'Créer le ticket',
         'recap.jira.project': 'Projet Jira',
         'recap.jira.project.placeholder': 'ABC',
