@@ -220,7 +220,7 @@ public static class RecapViews
             SuggestedFix = null,
             CodeLocation = null,
             Confidence = null,
-            Action = priority.Action is null ? null : priority.Action with { Events = null }
+            Action = priority.Action is null ? null : priority.Action with { Events = null, MemberOf = null }
         };
     }
 

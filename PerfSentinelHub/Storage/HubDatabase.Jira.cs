@@ -619,6 +619,28 @@ public sealed partial class HubDatabase
         return resolved;
     }
 
+    /// <summary>Why each of these signatures is a member of an action: <c>twin</c> or <c>lineage</c>. A signature that is none is absent.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> ReadMemberReasonsAsync(
+        IReadOnlyCollection<string> members,
+        CancellationToken cancellationToken)
+    {
+        var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (members.Count == 0)
+            return reasons;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT member_signature, reason FROM action_members
+                              WHERE member_signature IN (SELECT value FROM json_each($members));
+                              """;
+        command.Parameters.AddWithValue("$members", JsonArray([.. members]));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            reasons[reader.GetString(0)] = reader.GetString(1);
+        return reasons;
+    }
+
     public async Task<IReadOnlyList<string>> ReadActionMembersAsync(
         string actionSignature,
         CancellationToken cancellationToken)

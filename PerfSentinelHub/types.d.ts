@@ -460,6 +460,15 @@ export interface RecapAction {
     jira?: JiraLinkView;
     /** True on the row of a finding that follows another's action, which it shows but cannot change. */
     member?: boolean;
+    /** On a member row, in the tech views with Hub:Jira: the type of the action it follows and why. */
+    member_of?: RecapMemberOf;
+}
+
+/** Why a finding follows an action, and the type of the finding that action is on, `RecapMemberOf`. */
+export interface RecapMemberOf {
+    finding_type: string;
+    /** `twin`, or `lineage` when the finding succeeds an earlier version of the query. */
+    reason: 'twin' | 'lineage';
 }
 
 /** One change of an action, `RecapActionEvent`. */

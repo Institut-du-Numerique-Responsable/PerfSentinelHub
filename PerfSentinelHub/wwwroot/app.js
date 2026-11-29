@@ -9319,10 +9319,11 @@
             });
             return [take, recapAssignButton(priority), ack, recapPending(busy)];
         }
-        // A member follows its twin's action: its ticket when there is one, never a control of it.
+        // A member follows another finding's action: its ticket when there is one, never a control of it.
         if (action.member) {
-            return recapJiraLinked(action, ack, busy) ||
-                [el('span', {class: 'recap-when', text: t('recap.action.member')}), ack, recapPending(busy)];
+            const note = recapMemberNote(action);
+            const ticket = recapJiraLinked(action, ack, busy);
+            return ticket ? [note, ...ticket] : [note, ack, recapPending(busy)];
         }
         const linked = recapJiraLinked(action, ack, busy, priority);
         if (linked) return linked;
@@ -9346,6 +9347,20 @@
         return [recapOwner(action), ...recapOwnerButtons(priority, busy), select,
             confirmation ? recapStateChip(action.confirmation, confirmation) : null, recapWhen(action),
             recapJiraLinkButton(priority, busy), ack, recapPending(busy)];
+    }
+
+    /**
+     * Which finding's action a member row follows, as its type says: the Hub never names its signature.
+     * @param {RecapAction} action
+     */
+    function recapMemberNote(action) {
+        const parent = action.member_of;
+        if (!parent) return null;
+        const type = PSL.FINDING_TYPE_LABEL[parent.finding_type] || parent.finding_type;
+        return el('span', {
+            class: 'recap-when',
+            text: t(parent.reason === 'lineage' ? 'recap.action.member.lineage' : 'recap.action.member.twin', {type: type})
+        });
     }
 
     /**

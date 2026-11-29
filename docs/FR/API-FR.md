@@ -788,7 +788,9 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   terminé plus `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
   qui en est membre montre cette action, avec `member: true`, et l'écran n'en offre aucune commande
   sur cette ligne : le finding suit l'action de son jumeau, dont il montre le ticket quand il y en a
-  un.
+  un. Avec `Hub:Jira`, les vues `tech` ajoutent à cette action `member_of: {finding_type, reason}`, le
+  type de finding de l'action suivie et `twin` ou `lineage`, pour que la ligne dise quel finding elle suit
+  sans en nommer la signature. `pilotage` et la vue de gestion figée l'omettent.
 - **Libellés.** Une priorité et chaque élément de mouvement portent `label`, le nom métier que
   quelqu'un a donné à l'endpoint dont ils viennent (voir [Libellés d'endpoint](#libellés-dendpoint)),
   ou `null`, et `service_label`, le nom métier de leur service, ou `null`. Les deux clés sont

@@ -177,7 +177,14 @@ public sealed record RecapAction(
     // True on the row of a finding that follows another's action, its twin's or its predecessor's: the row
     // shows that action and offers no control of it.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    bool? Member = null);
+    bool? Member = null,
+    // What a member row follows, with Hub:Jira and in the tech views only: the type of the action it shows
+    // and why it is a member. Never the signature of that action, which the caller may not read.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    RecapMemberOf? MemberOf = null);
+
+/// <summary>The type of the finding whose action a member follows, and why: <c>twin</c> or <c>lineage</c>.</summary>
+public sealed record RecapMemberOf(string FindingType, string Reason);
 
 public sealed record RecapActionEvent(
     string? From,

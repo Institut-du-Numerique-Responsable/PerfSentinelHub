@@ -356,10 +356,24 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             action => ActionOf(action, confirmations.GetValueOrDefault(action.Signature),
                 JiraLinkView.Of(links.GetValueOrDefault(action.Signature), jira)),
             StringComparer.Ordinal);
-        return resolved.Where(pair => actions.ContainsKey(pair.Value))
-            .ToDictionary(pair => pair.Key,
-                pair => pair.Key == pair.Value ? actions[pair.Value] : actions[pair.Value] with { Member = true },
-                StringComparer.Ordinal);
+        var held = resolved.Where(pair => actions.ContainsKey(pair.Value)).ToList();
+        var reasons = jira is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : await database.ReadMemberReasonsAsync(
+                [.. held.Where(pair => pair.Key != pair.Value).Select(pair => pair.Key)], cancellationToken);
+        return held.ToDictionary(pair => pair.Key,
+            pair => pair.Key == pair.Value
+                ? actions[pair.Value]
+                : actions[pair.Value] with { Member = true, MemberOf = MemberOf(pair.Value, reasons.GetValueOrDefault(pair.Key)) },
+            StringComparer.Ordinal);
+    }
+
+    // The type the member's action is on, from the front of its signature: the one thing a twin does not
+    // share with the member, and no more of the signature than the caller reads.
+    private static RecapMemberOf? MemberOf(string action, string? reason)
+    {
+        var colon = action.IndexOf(':', StringComparison.Ordinal);
+        return reason is null || colon <= 0 ? null : new RecapMemberOf(action[..colon], reason);
     }
 
     private async Task<Dictionary<string, string>> ConfirmAsync(

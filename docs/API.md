@@ -730,7 +730,10 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   [The Jira link](#the-jira-link)), and its days count from the done day plus `Hub:Jira:GraceDays`,
   over its own signature and its members'. A finding that is a member shows that action, with
   `member: true`, and the screen offers no control of it on that row: the finding follows its twin's
-  action, whose ticket it shows when there is one.
+  action, whose ticket it shows when there is one. With `Hub:Jira`, the `tech` views add
+  `member_of: {finding_type, reason}` to that action, the finding type of the action it follows and
+  `twin` or `lineage`, so the row says which finding it follows without naming its signature. `pilotage`
+  and the frozen management view leave it out.
 - **Labels.** A priority and every movement item carry `label`, the business name someone gave
   to the endpoint they come from (see [Endpoint labels](#endpoint-labels)), or `null`, and
   `service_label`, the business name of their service, or `null`. Both keys are always there,

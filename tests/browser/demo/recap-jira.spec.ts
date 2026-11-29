@@ -209,18 +209,29 @@ test("a member row shows its twin's ticket or says it follows it, and changes no
     await withJira(page);
     await dressRecap(page, (snapshot) => {
         linkFirst(snapshot);
-        snapshot.priorities[1].action = {...snapshot.priorities[0].action, member: true};
+        snapshot.priorities[1].action = {
+            ...snapshot.priorities[0].action, member: true, member_of: {finding_type: "n_plus_one_sql", reason: "twin"}
+        };
         snapshot.priorities[2].action = {
             status: "todo", owner: null, owner_display: null, updated_at_ms: Date.now(), done_at_ms: null,
-            confirmation: null, member: true
+            confirmation: null, member: true, member_of: {finding_type: "redundant_sql", reason: "twin"}
+        };
+        snapshot.priorities[3].action = {
+            status: "todo", owner: null, owner_display: null, updated_at_ms: Date.now(), done_at_ms: null,
+            confirmation: null, member: true, member_of: {finding_type: "slow_sql", reason: "lineage"}
         };
     });
     await page.reload();
     const linked = rows(page).nth(1).locator(".recap-action");
     const unlinked = rows(page).nth(2).locator(".recap-action");
+    const lineage = rows(page).nth(3).locator(".recap-action");
     await expect(linked.getByRole("link", {name: "PERF-42"})).toHaveAttribute("href", TICKET);
-    await expect(unlinked).toContainText("This finding follows the action of its twin.");
-    for (const action of [linked, unlinked]) {
+    await expect(linked).toContainText("This finding is followed by the action opened on the N+1 SQL of the same query.");
+    await expect(unlinked).toContainText(
+        "This finding is followed by the action opened on the Redundant SQL of the same query.");
+    await expect(lineage).toContainText(
+        "This finding is followed by the action opened on the earlier version of this query.");
+    for (const action of [linked, unlinked, lineage]) {
         await expect(action.locator("select")).toHaveCount(0);
         for (const name of ["Take", "Assign", "Link to Jira", "Release", "Unassign"]) {
             await expect(action.getByRole("button", {name, exact: true})).toHaveCount(0);
