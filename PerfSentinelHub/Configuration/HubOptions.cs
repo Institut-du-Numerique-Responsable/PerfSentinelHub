@@ -425,7 +425,7 @@ public sealed record AnalysisOptions
     // global --memory-limit-mib (0.43.2 and later, Linux): an allocation past it fails
     // that one run with engine_out_of_memory instead of the kernel killing the engine,
     // or the Hub with it. 0, the default, passes nothing.
-    public int EngineMemoryLimitMiB { get; set; } = 0;
+    public int EngineMemoryLimitMiB { get; set; }
 
     public TimeSpan ReportRetention { get; set; } = TimeSpan.FromHours(24);
 
