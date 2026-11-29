@@ -562,7 +562,13 @@ public enum ActionWriteOutcome
     Written,
     Exists,
     Missing,
-    Busy
+    Busy,
+
+    /// <summary>A guarded update of an action whose Jira ticket is being created.</summary>
+    JiraPending,
+
+    /// <summary>A guarded update of an action that follows its Jira ticket.</summary>
+    JiraLinked
 }
 
 /// <summary>One share card signing key's public half and dates; its private file lives beside the database.</summary>

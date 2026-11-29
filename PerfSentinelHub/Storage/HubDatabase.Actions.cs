@@ -134,6 +134,26 @@ public sealed partial class HubDatabase
     /// </summary>
     // The action's fields, the caller and the clock, each its own column or check.
 #pragma warning disable S107
+    public Task<ActionWriteOutcome> UpdateActionAsync(
+        string signature,
+        string? status,
+        string? owner,
+        bool ownerSet,
+        string? ownerDisplay,
+        string by,
+        long nowMs,
+        IReadOnlyList<string>? freezeFrom,
+        CancellationToken cancellationToken)
+    {
+        return UpdateActionAsync(signature, status, owner, ownerSet, ownerDisplay, by, nowMs, freezeFrom, false,
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     As above; <paramref name="refuseTicketFollower" /> true refuses, in the write's own transaction, an
+    ///     action whose Jira ticket is being created or that follows one, so a take between the caller's checks
+    ///     and this write cannot be overwritten.
+    /// </summary>
     public async Task<ActionWriteOutcome> UpdateActionAsync(
         string signature,
         string? status,
@@ -143,6 +163,7 @@ public sealed partial class HubDatabase
         string by,
         long nowMs,
         IReadOnlyList<string>? freezeFrom,
+        bool refuseTicketFollower,
         CancellationToken cancellationToken)
 #pragma warning restore S107
     {
@@ -171,6 +192,10 @@ public sealed partial class HubDatabase
                 currentDisplay = reader.IsDBNull(2) ? null : reader.GetString(2);
                 currentDoneAt = reader.IsDBNull(3) ? null : reader.GetInt64(3);
             }
+
+            if (await RefuseTicketFollowerAsync(connection, transaction, signature, refuseTicketFollower,
+                    cancellationToken) is { } live)
+                return live;
 
             var newStatus = status ?? currentStatus;
             var newOwner = ownerSet ? owner : currentOwner;
@@ -210,6 +235,29 @@ public sealed partial class HubDatabase
         {
             _writeGate.Release();
         }
+    }
+
+    // The refusal of an action whose ticket is being created or that follows one, null when there is none or
+    // the caller does not ask.
+    private static async Task<ActionWriteOutcome?> RefuseTicketFollowerAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string signature,
+        bool refuse,
+        CancellationToken cancellationToken)
+    {
+        if (!refuse)
+            return null;
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT state FROM jira_links WHERE signature = $signature;";
+        command.Parameters.AddWithValue(SignatureParameter, signature);
+        return await command.ExecuteScalarAsync(cancellationToken) switch
+        {
+            "pending" => ActionWriteOutcome.JiraPending,
+            "linked" => ActionWriteOutcome.JiraLinked,
+            _ => null
+        };
     }
 
     /// <summary>The actions of these signatures, each with its events ordered by time then arrival.</summary>

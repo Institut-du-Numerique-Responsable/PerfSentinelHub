@@ -15,6 +15,31 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
     private HubDatabase Database => factory.Database;
 
     [Fact]
+    public async Task An_update_guarded_against_ticket_followers_writes_nothing_while_a_ticket_is_live()
+    {
+        foreach (var signature in new[] { "guard-pending", "guard-linked", "guard-broken" })
+            await Database.CreateActionAsync(signature, ActionStatuses.Todo, null, null, "alice", 100, null, Token);
+        // As a take does between the PATCH's checks and its write.
+        await Database.TryReserveJiraLinkAsync("guard-pending", "bob", 150, Token);
+        await Database.LinkExistingActionAsync("guard-linked", "OPS-1", "OPS", "bob", 150, Token);
+        await Database.LinkExistingActionAsync("guard-broken", "OPS-2", "OPS", "bob", 150, Token);
+        await Database.MarkJiraLinkBrokenAsync("guard-broken", "OPS-2", 150, Token);
+
+        var pending = await Database.UpdateActionAsync("guard-pending", ActionStatuses.Done, null, false, null,
+            "alice", 200, null, true, Token);
+        var linked = await Database.UpdateActionAsync("guard-linked", ActionStatuses.Done, null, false, null,
+            "alice", 200, null, true, Token);
+        var broken = await Database.UpdateActionAsync("guard-broken", ActionStatuses.Done, null, false, null,
+            "alice", 200, null, true, Token);
+
+        Assert.Equal(ActionWriteOutcome.JiraPending, pending);
+        Assert.Equal(ActionWriteOutcome.JiraLinked, linked);
+        Assert.Equal(ActionWriteOutcome.Written, broken);
+        var actions = await Database.ReadActionsAsync(["guard-pending", "guard-linked"], Token);
+        Assert.All(actions, action => Assert.Equal((ActionStatuses.Todo, 1), (action.Status, action.Events.Count)));
+    }
+
+    [Fact]
     public async Task A_version_26_database_migrates_to_27_without_loss()
     {
         var path = Path.Combine(Path.GetTempPath(), $"perf-sentinel-hub-{Guid.NewGuid():N}.db");
