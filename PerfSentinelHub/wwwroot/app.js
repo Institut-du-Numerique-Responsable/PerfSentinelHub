@@ -7956,6 +7956,7 @@
         // read would run again on each one, and the list's own retry and the next route change are enough.
         if (!keep) loadRecapNames();
         loadJiraRoutes();
+        loadJiraStatus();
         // Carried with the read, so a job started before midnight UTC keeps the key it was started on.
         route.jobKey = key;
         // Every move when the screen already held them all or a group is being opened whole: a write
@@ -9528,6 +9529,21 @@
             warningGlyph(16),
             el('p', {text: text})
         ]) : null;
+    }
+
+    /**
+     * The Jira block of the status, read again with each recap: the shell read it once, and the banner comes
+     * and goes with the Hub's last read of Jira. A failed read leaves the banner as it was.
+     */
+    function loadJiraStatus() {
+        if (!recapJiraOn()) return;
+        getJson('/api/status').then(function (status) {
+            if (!status || !state.status) return;
+            state.status.jira = status.jira;
+            if (currentScreen() === 'recap') render();
+        }).catch(function () {
+            // The banner stays as last read: a status the Hub did not answer says nothing of Jira.
+        });
     }
 
     /**

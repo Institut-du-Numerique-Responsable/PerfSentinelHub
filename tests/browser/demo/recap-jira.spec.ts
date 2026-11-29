@@ -18,17 +18,21 @@ async function dressRecap(page: Page, dress: (snapshot: any) => void): Promise<v
         });
 }
 
+// The failure the dressed status says stands, read at each request so a test can change it.
+let jiraError: string | null = "jira_unauthorized";
+
 /** The Hub's status with Jira on, failing to read it since an hour, and the caller's e-mail. */
 async function withJira(page: Page): Promise<void> {
+    // The Hub's own status is read once, at the first load: each recap load reads the status again, and one
+    // still out when a test ends would find its page closed.
+    let hub: any = null;
     await page.route((url) => url.pathname === "/api/status", async (route: Route) => {
-        const response = await route.fetch();
-        const status = await response.json();
-        status.jira = {
-            enabled: true, base_url: "https://jira.example.com/", last_error: "jira_unauthorized",
+        hub ??= await (await route.fetch()).json();
+        const jira = {
+            enabled: true, base_url: "https://jira.example.com/", last_error: jiraError,
             last_success_at_ms: Date.now() - 3_600_000
         };
-        status.email = "alice@example.com";
-        await route.fulfill({response, json: status});
+        await route.fulfill({json: {...hub, jira, email: "alice@example.com"}});
     });
     await page.route((url) => url.pathname === "/api/jira/routes",
         (route) => route.fulfill({json: {default_project: "PERF", routes: []}}));
@@ -54,6 +58,7 @@ function linkFirst(snapshot: any): void {
 const rows = (page: Page) => page.locator(".recap-row");
 
 test.beforeEach(async ({page}) => {
+    jiraError = "jira_unauthorized";
     await withJira(page);
     await dressRecap(page, linkFirst);
     await page.goto(RECAP);
@@ -72,6 +77,19 @@ test("a linked action reads its ticket and opens it in Jira, with no status of i
     await expect(linked.locator(".recap-action select")).toHaveCount(0);
     await expect(page.locator(".banner[data-tone='warn']"))
         .toContainText("The Hub can no longer read Jira (token refused, perhaps expired) since");
+});
+
+test("the banner follows the Hub's last read of Jira at each recap load, with no page reload", async ({page}) => {
+    const banner = page.getByText(/The Hub can no longer read Jira/);
+    await expect(banner).toBeVisible();
+
+    jiraError = null;
+    await page.evaluate(() => { location.hash = "#/recap?view=tech&period=day"; });
+    await expect(banner).toHaveCount(0);
+
+    jiraError = "jira_rate_limited";
+    await page.evaluate(() => { location.hash = "#/recap?view=tech&period=week"; });
+    await expect(banner).toContainText("The Hub can no longer read Jira (too many requests) since");
 });
 
 test("Take opens the dialog with the project and the caller filled in", async ({page}) => {
