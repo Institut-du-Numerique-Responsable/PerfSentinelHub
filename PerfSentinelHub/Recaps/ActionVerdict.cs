@@ -10,7 +10,8 @@ public sealed record ActionJudgement(
     string Verdict,
     IReadOnlyList<string> Signatures,
     int ReferenceDay,
-    int? LastDetectedDay);
+    int? LastDetectedDay,
+    int DetectedDays);
 
 /// <summary>
 ///     The verdict of a done action over every signature it covers, shared by the recap, the cards and
@@ -50,7 +51,7 @@ public static class ActionVerdict
 
     /// <summary>
     ///     <see cref="JudgeAsync" /> with what a comment on it says: the signatures judged, the reference day
-    ///     and the last day one of them was detected after it, null for none.
+    ///     the last day one of them was detected after it, null for none, and how many days they were.
     /// </summary>
     public static async Task<ActionJudgement> JudgementAsync(
         HubDatabase database,
@@ -67,10 +68,9 @@ public static class ActionVerdict
         var seen = sources.ToHashSet(StringComparer.Ordinal);
         var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
             signatures, sources, basis.ReferenceDay, cancellationToken);
-        var lastDetected = detected.Where(item => seen.Contains(item.SourceId))
-            .Select(item => (int?)item.Day).Max();
+        var days = detected.Where(item => seen.Contains(item.SourceId)).Select(item => item.Day).Distinct().ToList();
         return new ActionJudgement(Judge(basis, seen, detected, sealedReachable), signatures, basis.ReferenceDay,
-            lastDetected);
+            days.Count == 0 ? null : days.Max(), days.Count);
     }
 
     /// <summary>

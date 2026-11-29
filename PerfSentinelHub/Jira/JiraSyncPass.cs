@@ -39,11 +39,11 @@ public sealed partial class JiraSyncPass(
             return;
         if (await ReadAsync(keys, cancellationToken) is not { } answers)
             return;
-        if (health.Succeeded(nowMs))
-            LogJiraBack(logger);
 
         await ApplyAsync(links, answers, nowMs, cancellationToken);
-        await CommentAsync(links, nowMs, cancellationToken);
+        // Only a pass no failure stopped clears one: a comment refused every pass stays one warning.
+        if (await CommentAsync(links, nowMs, cancellationToken) && health.Succeeded(nowMs))
+            LogJiraBack(logger);
     }
 
     private async Task BreakStaleReservationsAsync(long nowMs, CancellationToken cancellationToken)
@@ -169,7 +169,11 @@ public sealed partial class JiraSyncPass(
 
     // ------------------------------------------------------------ comments
 
-    private async Task CommentAsync(IReadOnlyList<JiraLinkRow> polled, long nowMs, CancellationToken cancellationToken)
+    // False when a failure stopped the comments.
+    private async Task<bool> CommentAsync(
+        IReadOnlyList<JiraLinkRow> polled,
+        long nowMs,
+        CancellationToken cancellationToken)
     {
         // Read again: the pass has just moved actions to done and links to new keys.
         List<string> signatures = [.. polled.Select(link => link.Signature)];
@@ -180,8 +184,10 @@ public sealed partial class JiraSyncPass(
                 links.GetValueOrDefault(action.Signature) is not { State: "linked" } link)
                 continue;
             if (!await CommentOneAsync(action.Signature, link.IssueKey, doneAtMs, nowMs, cancellationToken))
-                return;
+                return false;
         }
+
+        return true;
     }
 
     // Posts a verdict once per ticket; a comment Jira did not take is forgotten, so the next pass retries it.
@@ -196,20 +202,31 @@ public sealed partial class JiraSyncPass(
         var settings = options.Value.Jira!;
         var judgement = await ActionVerdict.JudgementAsync(database, signature, doneAtMs, true, settings.GraceDays,
             cancellationToken);
-        if (judgement.Verdict is not ("confirmed" or "contradicted" or "came_back") ||
-            !await database.TryRecordJiraCommentAsync(signature, issueKey, judgement.Verdict, nowMs,
+        if (judgement.Verdict is not ("confirmed" or "contradicted" or "came_back"))
+            return true;
+        // Built before the row is recorded, so only the post itself stands between the record and the comment.
+        var body = await CommentBodyAsync(signature, judgement, settings.Language, cancellationToken);
+        if (!await database.TryRecordJiraCommentAsync(signature, issueKey, judgement.Verdict, nowMs,
                 cancellationToken))
             return true;
 
-        var posted = await jira.AddCommentAsync(issueKey,
-            await CommentBodyAsync(signature, judgement, settings.Language, cancellationToken), cancellationToken);
-        if (posted.Failure is null)
-            return true;
-        await database.ForgetJiraCommentAsync(signature, issueKey, judgement.Verdict, CancellationToken.None);
+        JiraResult<bool>? posted = null;
+        try
+        {
+            posted = await jira.AddCommentAsync(issueKey, body, cancellationToken);
+        }
+        finally
+        {
+            // A refusal, an exception or a shutdown: the row goes, so the next pass posts it.
+            if (posted is not { Failure: null })
+                await database.ForgetJiraCommentAsync(signature, issueKey, judgement.Verdict, CancellationToken.None);
+        }
+
         return !Stops(posted.Failure);
     }
 
-    // The day of the last detection after the reference day, or the first day counted for a confirmation.
+    // The day of the last detection after the reference day, or the first day counted for a confirmation. The
+    // count is the ledger's, else the days detected, since an observation alone also contradicts.
     private async Task<JiraText> CommentBodyAsync(
         string signature,
         ActionJudgement judgement,
@@ -218,8 +235,9 @@ public sealed partial class JiraSyncPass(
     {
         var detections = await database.CountDetectionsAfterAsync(judgement.Signatures, judgement.ReferenceDay,
             cancellationToken);
+        var count = detections > 0 ? (int)Math.Min(detections, int.MaxValue) : judgement.DetectedDays;
         return JiraTicketWriter.VerdictComment(judgement.Verdict,
-            judgement.LastDetectedDay ?? judgement.ReferenceDay + 1, (int)Math.Min(detections, int.MaxValue),
+            judgement.LastDetectedDay ?? judgement.ReferenceDay + 1, count,
             await HubLinkAsync(signature, cancellationToken), language);
     }
 

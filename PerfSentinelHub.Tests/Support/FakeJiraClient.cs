@@ -7,8 +7,9 @@ namespace PerfSentinelHub.Tests.Support;
 ///     A Jira behind the client contract: it numbers the issues it creates in their project, knows the
 ///     issues a test gives it, and records every call. <c>CreateGate</c>, when set, holds each create until
 ///     the test releases it, and <c>CreateFailure</c> makes every create fail. <c>ReadFailure</c> and
-///     <c>CommentFailure</c> do the same for reads and comments, and <c>RejectUnknownKeys</c> fails a batch
-///     that asks for a key it does not know, as Jira's JQL does.
+///     <c>CommentFailure</c> do the same for reads and comments, <c>CommentException</c> makes a comment
+///     throw, and <c>RejectUnknownKeys</c> fails a batch that asks for a key it does not know, as Jira's
+///     JQL does.
 /// </summary>
 internal sealed class FakeJiraClient : IJiraClient
 {
@@ -24,6 +25,7 @@ internal sealed class FakeJiraClient : IJiraClient
     public (JiraFailure Failure, string? Detail)? CreateFailure { get; set; }
     public JiraFailure? ReadFailure { get; set; }
     public JiraFailure? CommentFailure { get; set; }
+    public Exception? CommentException { get; set; }
     public bool RejectUnknownKeys { get; set; }
     public TaskCompletionSource? CreateGate { get; set; }
 
@@ -81,6 +83,8 @@ internal sealed class FakeJiraClient : IJiraClient
     public Task<JiraResult<bool>> AddCommentAsync(string key, JiraText body, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
+        if (CommentException is { } exception)
+            return Task.FromException<JiraResult<bool>>(exception);
         if (CommentFailure is { } failure)
             return Task.FromResult(JiraResult<bool>.Failed(failure, null));
         Comments.Enqueue((key, body));

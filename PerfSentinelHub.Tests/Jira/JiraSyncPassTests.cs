@@ -208,6 +208,50 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_contradiction_seen_only_as_observations_counts_its_days()
+    {
+        await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        await ObserveAsync("n_plus_one_sql:order-svc:a", 95);
+        await ObserveAsync("n_plus_one_sql:order-svc:a", 96);
+
+        await PassAsync();
+
+        var body = Flatten(Assert.Single(_jira.Comments).Body);
+        Assert.StartsWith("Still detected on ", body, StringComparison.Ordinal);
+        Assert.Contains("2 times", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_comment_the_account_may_not_post_warns_once_and_keeps_the_failure()
+    {
+        await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        await DetectAsync("n_plus_one_sql:order-svc:a", 95, 3);
+        _jira.CommentFailure = JiraFailure.Forbidden;
+
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Single(_logger.Warnings);
+        Assert.Equal("jira_forbidden", _health.LastError);
+        Assert.Empty(_jira.Comments);
+    }
+
+    [Fact]
+    public async Task A_post_that_throws_is_posted_at_the_next_pass()
+    {
+        await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
+        await DetectAsync("n_plus_one_sql:order-svc:a", 95, 3);
+        _jira.CommentException = new OperationCanceledException();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(PassAsync);
+
+        _jira.CommentException = null;
+        await PassAsync();
+
+        Assert.Single(_jira.Comments);
+    }
+
+    [Fact]
     public async Task A_detection_during_the_grace_posts_nothing()
     {
         await LinkDoneAsync("n_plus_one_sql:order-svc:a", "OPS-1");
@@ -326,6 +370,14 @@ public sealed class JiraSyncPassTests : IAsyncLifetime
                            INSERT INTO detection_counts(signature, source_id, ledger_id, day, detections)
                            VALUES ($signature, 'test', 'ledger', $day, $detections);
                            """, ("$signature", signature), ("$day", day), ("$detections", detections));
+    }
+
+    private async Task ObserveAsync(string signature, int day)
+    {
+        await ExecuteAsync("""
+                           INSERT INTO finding_observations(signature, source_id, day, severity, severity_rank)
+                           VALUES ($signature, 'test', $day, 'warning', 1);
+                           """, ("$signature", signature), ("$day", day));
     }
 
     private async Task LineageAsync(string predecessor, string successor)
