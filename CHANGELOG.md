@@ -2,6 +2,16 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- The image ships perf-sentinel `0.50.1` as its analysis engine, repinned by digest from
+  `0.50.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine's
+  batch analysis, which the launcher runs, holds each trace's spans at their final size, so an
+  analysis peaks lower in memory. It is built with Rust 1.100.1 and updated dependencies. A
+  daemon on `0.50.0` now reads behind in the launcher.
+
 ## [0.24.0] - 2026-11-27
 
 ### Added
