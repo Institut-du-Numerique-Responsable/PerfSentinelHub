@@ -67,30 +67,12 @@ public sealed partial class HubDatabase
             TouchRecapInputs();
             await using var connection = await OpenConnectionAsync(cancellationToken);
             await using var transaction = connection.BeginTransaction(false);
-            await using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = """
-                                 INSERT OR IGNORE INTO finding_actions(
-                                   signature, status, owner, owner_display, created_by, created_at_ms, updated_at_ms,
-                                   done_at_ms)
-                                 VALUES ($signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms);
-                                 """;
-            insert.Parameters.AddWithValue(SignatureParameter, signature);
-            insert.Parameters.AddWithValue("$status", status);
-            insert.Parameters.AddWithValue("$owner", (object?)owner ?? DBNull.Value);
-            insert.Parameters.AddWithValue("$owner_display", (object?)ownerDisplay ?? DBNull.Value);
-            insert.Parameters.AddWithValue("$by", by);
-            insert.Parameters.AddWithValue("$at_ms", nowMs);
-            insert.Parameters.AddWithValue(
-                "$done_at_ms",
-                status == ActionStatuses.Done ? nowMs : DBNull.Value);
-            if (await insert.ExecuteNonQueryAsync(cancellationToken) == 0)
+            if (!await InsertActionAsync(connection, transaction,
+                    new StoredAction(signature, status, owner, ownerDisplay, by, nowMs, nowMs,
+                        status == ActionStatuses.Done ? nowMs : null, []),
+                    freezeFrom, cancellationToken))
                 return ActionWriteOutcome.Exists;
 
-            if (status == ActionStatuses.Done)
-                await FreezeAsync(connection, transaction, signature, freezeFrom, cancellationToken);
-            await InsertActionEventAsync(connection, transaction, signature,
-                new StoredActionEvent(null, status, owner, ownerDisplay, by, nowMs), cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             TouchRecapInputs();
             return ActionWriteOutcome.Written;
@@ -99,6 +81,45 @@ public sealed partial class HubDatabase
         {
             _writeGate.Release();
         }
+    }
+
+    // The row and the first event of a new action, in the caller's transaction; false when the signature
+    // already has an action or is a member of one. The new action travels as a StoredAction with no events: its first is written here.
+    private static async Task<bool> InsertActionAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        StoredAction action,
+        IReadOnlyList<string>? freezeFrom,
+        CancellationToken cancellationToken)
+    {
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            // A member of an action is covered by it and gets none of its own.
+            insert.CommandText = """
+                                 INSERT OR IGNORE INTO finding_actions(
+                                   signature, status, owner, owner_display, created_by, created_at_ms, updated_at_ms,
+                                   done_at_ms)
+                                 SELECT $signature, $status, $owner, $owner_display, $by, $at_ms, $at_ms, $done_at_ms
+                                 WHERE NOT EXISTS (SELECT 1 FROM action_members WHERE member_signature = $signature);
+                                 """;
+            insert.Parameters.AddWithValue(SignatureParameter, action.Signature);
+            insert.Parameters.AddWithValue("$status", action.Status);
+            insert.Parameters.AddWithValue("$owner", (object?)action.Owner ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$owner_display", (object?)action.OwnerDisplay ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$by", action.CreatedBy);
+            insert.Parameters.AddWithValue("$at_ms", action.CreatedAtMs);
+            insert.Parameters.AddWithValue("$done_at_ms", (object?)action.DoneAtMs ?? DBNull.Value);
+            if (await insert.ExecuteNonQueryAsync(cancellationToken) == 0)
+                return false;
+        }
+
+        if (action.Status == ActionStatuses.Done)
+            await FreezeAsync(connection, transaction, action.Signature, freezeFrom, cancellationToken);
+        await InsertActionEventAsync(connection, transaction, action.Signature,
+            new StoredActionEvent(null, action.Status, action.Owner, action.OwnerDisplay, action.CreatedBy,
+                action.CreatedAtMs), cancellationToken);
+        return true;
     }
 
     /// <summary>
@@ -113,6 +134,26 @@ public sealed partial class HubDatabase
     /// </summary>
     // The action's fields, the caller and the clock, each its own column or check.
 #pragma warning disable S107
+    public Task<ActionWriteOutcome> UpdateActionAsync(
+        string signature,
+        string? status,
+        string? owner,
+        bool ownerSet,
+        string? ownerDisplay,
+        string by,
+        long nowMs,
+        IReadOnlyList<string>? freezeFrom,
+        CancellationToken cancellationToken)
+    {
+        return UpdateActionAsync(signature, status, owner, ownerSet, ownerDisplay, by, nowMs, freezeFrom, false,
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     As above; <paramref name="refuseTicketFollower" /> true refuses, in the write's own transaction, an
+    ///     action whose Jira ticket is being created or that follows one, so a take between the caller's checks
+    ///     and this write cannot be overwritten.
+    /// </summary>
     public async Task<ActionWriteOutcome> UpdateActionAsync(
         string signature,
         string? status,
@@ -122,6 +163,7 @@ public sealed partial class HubDatabase
         string by,
         long nowMs,
         IReadOnlyList<string>? freezeFrom,
+        bool refuseTicketFollower,
         CancellationToken cancellationToken)
 #pragma warning restore S107
     {
@@ -150,6 +192,10 @@ public sealed partial class HubDatabase
                 currentDisplay = reader.IsDBNull(2) ? null : reader.GetString(2);
                 currentDoneAt = reader.IsDBNull(3) ? null : reader.GetInt64(3);
             }
+
+            if (await RefuseTicketFollowerAsync(connection, transaction, signature, refuseTicketFollower,
+                    cancellationToken) is { } live)
+                return live;
 
             var newStatus = status ?? currentStatus;
             var newOwner = ownerSet ? owner : currentOwner;
@@ -189,6 +235,29 @@ public sealed partial class HubDatabase
         {
             _writeGate.Release();
         }
+    }
+
+    // The refusal of an action whose ticket is being created or that follows one, null when there is none or
+    // the caller does not ask.
+    private static async Task<ActionWriteOutcome?> RefuseTicketFollowerAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string signature,
+        bool refuse,
+        CancellationToken cancellationToken)
+    {
+        if (!refuse)
+            return null;
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT state FROM jira_links WHERE signature = $signature;";
+        command.Parameters.AddWithValue(SignatureParameter, signature);
+        return await command.ExecuteScalarAsync(cancellationToken) switch
+        {
+            JiraLinkStates.Pending => ActionWriteOutcome.JiraPending,
+            JiraLinkStates.Linked => ActionWriteOutcome.JiraLinked,
+            _ => null
+        };
     }
 
     /// <summary>The actions of these signatures, each with its events ordered by time then arrival.</summary>

@@ -522,3 +522,12 @@ v0.23.0	2c6e8b2	2026-11-26	PASS
 # passed once the daemon image was pulled on every node. Not run: the other
 # cluster hub scenarios, which the change does not reach.
 v0.24.0	d82dba7	2026-11-27	PASS
+# v0.25.0 targeted pass, no cluster, the Hub built locally from feat/jira-link
+# (07945a76, Release) with the perf-sentinel 0.50.1 release binary, lab at
+# origin/main (42663f0). The release adds the optional Jira link of the recap's
+# actions and repins the engine to 0.50.1. hub-jira (22 checks per flavor, Cloud
+# then Data Center, against the lab's fake Jira; the 0.24.0 Hub fails J1),
+# hub-recap (21), hub-card (24) and hub-detection-volume. All PASS, no skip. Not
+# run: the cluster hub scenarios, no cluster was up, and the Jira link is off
+# unless Hub:Jira is set, so they see the 0.24.0 behavior.
+v0.25.0	42663f0	2026-11-29	PASS

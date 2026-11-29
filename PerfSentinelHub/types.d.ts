@@ -169,6 +169,42 @@ export interface HubStatus {
     disclosures?: boolean;
     /** Omitted when cards are off for the caller; false when the engine has no `card`. */
     cards?: boolean;
+    /** Omitted without Hub:Jira. */
+    jira?: JiraStatus;
+    /** The caller's e-mail when the session carries one, with Hub:Jira only. */
+    email?: string;
+}
+
+/** The Jira link of the actions, `JiraStatus`. last_error is a problem code, null since the last success. */
+export interface JiraStatus {
+    enabled: boolean;
+    base_url: string;
+    last_error: string | null;
+    last_success_at_ms: number | null;
+}
+
+/** A ticket an action follows, `JiraLinkView`. state is linked or broken, category Jira's statusCategory key. */
+export interface JiraLinkView {
+    issue_key: string;
+    url: string;
+    state: string;
+    category: string | null;
+    /** Absent while the ticket has no assignee. */
+    assignee_display?: string | null;
+    /** Absent until the first read. */
+    read_at_ms?: number | null;
+}
+
+/** A person a ticket can go to, `JiraPerson`: the accountId on Cloud, the name on Data Center. */
+export interface JiraPerson {
+    id: string;
+    display: string;
+}
+
+/** GET /api/jira/routes, `JiraRoutesResponse`. */
+export interface JiraRoutes {
+    default_project: string | null;
+    routes: Array<{ service: string; project: string }>;
 }
 
 /** One gauge of a daemon, `DaemonViewWriter.WriteGauge`. */
@@ -420,6 +456,19 @@ export interface RecapAction {
     confirmation: string | null;
     /** Omitted unless asked for. */
     events?: RecapActionEvent[];
+    /** The ticket the action follows, with Hub:Jira only. */
+    jira?: JiraLinkView;
+    /** True on the row of a finding that follows another's action, which it shows but cannot change. */
+    member?: boolean;
+    /** On a member row, in the tech views with Hub:Jira: the type of the action it follows and why. */
+    member_of?: RecapMemberOf;
+}
+
+/** Why a finding follows an action, and the type of the finding that action is on, `RecapMemberOf`. */
+export interface RecapMemberOf {
+    finding_type: string;
+    /** `twin`, or `lineage` when the finding succeeds an earlier version of the query. */
+    reason: 'twin' | 'lineage';
 }
 
 /** One change of an action, `RecapActionEvent`. */

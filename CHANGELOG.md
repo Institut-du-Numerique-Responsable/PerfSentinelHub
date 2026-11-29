@@ -2,6 +2,50 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.25.0] - 2026-11-29
+
+### Added
+
+- An optional Jira link for the recap's actions, on Jira Cloud and on Jira Data Center 8.14 or
+  later, off until `Hub:Jira` is set: without it the Hub holds no Jira client and nothing changes.
+  "Take" and "Assign" then open a ticket in the project of the finding's service, which a dialog
+  lets the person change, and offer the project's assignable people, instead of filing an action by
+  hand. An action that follows a ticket takes its status from the ticket's status category, read
+  every `Hub:Jira:PollInterval` (five minutes by default). Its status is changed in Jira, and a
+  `PATCH /api/actions` on it answers `409` (`action_linked`, or `jira_link_pending` while its ticket
+  is being created). The Hub never moves, closes or reopens a ticket, and creates one only when
+  someone clicks.
+- The engine's verdict goes to the ticket as a comment, once per change of verdict (confirmed,
+  contradicted, came back). A linked action is judged from the day it went done plus
+  `Hub:Jira:GraceDays` (two by default), over its own signature and over its twins and lineage
+  successors first seen after the link, which join the action by themselves and share its ticket.
+  A finding that follows another's action shows it on its row, read only, and gets no action of its
+  own. "Resume" opens a new ticket, related to the old one, for a fix the engine contradicts or that
+  came back, and "Link to Jira" ties a finding to a ticket opened by hand, the one a resume Jira did
+  not answer may have made included. The recap says when the Hub cannot read Jira, and
+  `/api/status` carries `jira` (`last_error`, `last_success_at_ms`) and the caller's `email`. A
+  frozen management report and the recap webhook name a ticket by its key and status category only.
+- `POST /api/actions/jira` (modes `take`, `assign`, `link`, `resume` and `join`), `GET
+  /api/jira/assignable`, and `GET` and `PUT /api/jira/routes`, which route a service's tickets to
+  a Jira project beside its name on the recap screen. Their refusals carry the codes
+  `action_done`, `action_linked`, `action_not_resumable`, `action_not_linked`, `jira_twin_linked`,
+  `jira_link_pending`, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable`, `jira_rejected`,
+  `jira_issue_not_found`, `jira_routes_forbidden` and `jira_route_read_only`. The routes exist with
+  `Hub:Jira` only, and the database gains the tables of the links, routes, action members and
+  posted comments.
+- The chart's `hub.jira` block, off by default and then passing no `Hub__Jira__` variable. The API
+  token comes from a Secret (`tokenSecretName` and `tokenSecretKey`), never from the values, and the
+  schema refuses an incomplete block. The documentation covers the keys, the routes, renewing a
+  token that expires after a year, and the limits of the link.
+
+### Changed
+
+- The image ships perf-sentinel `0.50.1` as its analysis engine, repinned by digest from
+  `0.50.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine's
+  batch analysis, which the launcher runs, holds each trace's spans at their final size, so an
+  analysis peaks lower in memory. It is built with Rust 1.100.1 and updated dependencies. A
+  daemon on `0.50.0` now reads behind in the launcher.
+
 ## [0.24.0] - 2026-11-27
 
 ### Added

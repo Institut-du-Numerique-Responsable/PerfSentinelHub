@@ -88,8 +88,9 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
     private int _ready;
 
     // Moves on every write a recap reads besides the findings themselves: finding_actions (with its
-    // events), endpoint_labels and service_labels, and a real change of source_acks or of ack_reads'
-    // state. A recap computed before it moved is not reused. Each writer moves it twice, before its
+    // events), endpoint_labels and service_labels, a real change of source_acks or of ack_reads'
+    // state, jira_links (save a read that only dates a link) and action_members; a recap reads neither
+    // jira_routes nor jira_comments. A recap computed before it moved is not reused. Each writer moves it twice, before its
     // write and after its commit, so a recap started in between holds a version already gone. A new
     // writer of one of those tables must do the same. In memory: a restart forgets the recaps it
     // guards along with it.

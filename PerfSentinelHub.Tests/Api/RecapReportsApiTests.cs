@@ -352,6 +352,25 @@ public sealed partial class RecapReportsApiTests(HubApplicationFactory factory)
     }
 
     [Fact]
+    public async Task The_engineering_page_keeps_the_ticket_and_names_its_assignee_only()
+    {
+        using var client = Client(7);
+        var id = await StoreAsync(Summary([RecapViewNames.Pilotage, RecapViewNames.Tech]),
+            JsonSerializer.Serialize(RecapSnapshots.WithTicket(), Wire));
+
+        using var tech = await client.SendAsync(Get($"/recaps/{id}/tech.html"), Token);
+        using var pilotage = await client.SendAsync(Get($"/recaps/{id}/pilotage.html"), Token);
+
+        var html = await tech.Content.ReadAsStringAsync(Token);
+        Assert.Contains(RecapSnapshots.TicketKey, html, StringComparison.Ordinal);
+        Assert.Contains("Dev One", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(RecapSnapshots.Assignee, html, StringComparison.Ordinal);
+        var management = await pilotage.Content.ReadAsStringAsync(Token);
+        Assert.Contains("Tracked in Jira: OPS-7, in progress", management, StringComparison.Ordinal);
+        Assert.DoesNotContain("atlassian", management, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_pilotage_page_is_the_management_projection()
     {
         using var client = Client(7);

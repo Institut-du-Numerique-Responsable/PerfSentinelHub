@@ -49,6 +49,22 @@ public static class ProblemCodes
     public const string EndpointLabelReadOnly = "endpoint_label_read_only";
     public const string ServiceLabelReadOnly = "service_label_read_only";
 
+    // Jira tickets of the actions.
+    public const string ActionDone = "action_done";
+    public const string ActionLinked = "action_linked";
+    public const string ActionNotResumable = "action_not_resumable";
+    public const string ActionNotLinked = "action_not_linked";
+    public const string JiraTwinLinked = "jira_twin_linked";
+    public const string JiraLinkPending = "jira_link_pending";
+    public const string JiraUnauthorized = "jira_unauthorized";
+    public const string JiraForbidden = "jira_forbidden";
+    public const string JiraUnreachable = "jira_unreachable";
+    public const string JiraRateLimited = "jira_rate_limited";
+    public const string JiraRejected = "jira_rejected";
+    public const string JiraIssueNotFound = "jira_issue_not_found";
+    public const string JiraRoutesForbidden = "jira_routes_forbidden";
+    public const string JiraRouteReadOnly = "jira_route_read_only";
+
     // Acknowledgments and their relay to a daemon.
     public const string AcksNotRelayed = "acks_not_relayed";
     public const string AcksForbidden = "acks_forbidden";

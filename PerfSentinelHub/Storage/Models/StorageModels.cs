@@ -542,12 +542,43 @@ public sealed record StoredActionEvent(
     string By,
     long AtMs);
 
+/// <summary>
+///     One action's Jira ticket: <c>pending</c> from the reservation until Jira answers (empty key and
+///     project), then <c>linked</c>, or <c>broken</c> once the ticket cannot be read. Category is Jira's
+///     status category key.
+/// </summary>
+public sealed record JiraLinkRow(
+    string Signature,
+    string IssueKey,
+    string ProjectKey,
+    string State,
+    string? Category,
+    string? AssigneeDisplay,
+    long? DoneAtMs,
+    long? ReadAtMs);
+
+/// <summary>The status a read of a ticket moves its action to, entering done at <c>DoneAtMs</c>.</summary>
+public sealed record JiraStatusMove(string IssueKey, string Status, long DoneAtMs);
+
+/// <summary>The states of <see cref="JiraLinkRow.State" /> the code reads; <c>broken</c> is only ever written in SQL.</summary>
+public static class JiraLinkStates
+{
+    public const string Pending = "pending";
+    public const string Linked = "linked";
+}
+
 public enum ActionWriteOutcome
 {
     Written,
     Exists,
     Missing,
-    Busy
+    Busy,
+
+    /// <summary>A guarded update of an action whose Jira ticket is being created.</summary>
+    JiraPending,
+
+    /// <summary>A guarded update of an action that follows its Jira ticket.</summary>
+    JiraLinked
 }
 
 /// <summary>One share card signing key's public half and dates; its private file lives beside the database.</summary>

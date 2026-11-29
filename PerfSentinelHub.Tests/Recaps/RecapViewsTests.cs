@@ -215,6 +215,46 @@ public sealed class RecapViewsTests
     }
 
     [Fact]
+    public void Frozen_keeps_the_ticket_key_and_category_and_the_frozen_tech_view_names_its_assignee_only()
+    {
+        var tech = RecapSnapshots.WithTicket();
+
+        var frozen = RecapViews.Frozen(tech, "fr");
+        var engineering = RecapViews.FrozenTech(tech);
+
+        Assert.Contains("\"jira\":{\"issue_key\":\"OPS-7\",\"category\":\"indeterminate\"}",
+            JsonSerializer.Serialize(frozen, Wire), StringComparison.Ordinal);
+        Assert.Equal(tech.Priorities[0].Action!.Jira! with { AssigneeDisplay = "Dev One" },
+            engineering.Priorities[0].Action!.Jira);
+        Assert.Equal(tech.Priorities[0].Action!.Owner, engineering.Priorities[0].Action!.Owner);
+    }
+
+    [Fact]
+    public void Only_the_tech_views_say_which_action_a_member_follows()
+    {
+        var tech = RecapSnapshots.WithTicket();
+        var priority = tech.Priorities[0];
+        tech = tech with
+        {
+            Priorities =
+            [
+                priority with
+                {
+                    Action = priority.Action! with { Member = true, MemberOf = new RecapMemberOf("redundant_sql", "twin") }
+                }
+            ]
+        };
+
+        Assert.Equal(new RecapMemberOf("redundant_sql", "twin"), tech.Priorities[0].Action!.MemberOf);
+        Assert.Equal(tech.Priorities[0].Action!.MemberOf, RecapViews.FrozenTech(tech).Priorities[0].Action!.MemberOf);
+        foreach (var view in new[] { RecapViews.Pilotage(tech), RecapViews.Frozen(tech), RecapViews.Frozen(tech, "fr") })
+        {
+            Assert.True(view.Priorities[0].Action!.Member);
+            Assert.Null(view.Priorities[0].Action!.MemberOf);
+        }
+    }
+
+    [Fact]
     public void Pilotage_keeps_five_and_counts_the_rest()
     {
         var view = RecapViews.Pilotage(Tech(12));

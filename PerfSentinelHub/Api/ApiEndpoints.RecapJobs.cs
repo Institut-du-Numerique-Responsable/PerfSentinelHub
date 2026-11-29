@@ -69,12 +69,14 @@ public static partial class ApiEndpoints
     }
 
     /// <summary>The finished recap in the view asked, cut as GET /api/recap cuts it unless moves=all.</summary>
-    private static IResult GetRecapJobResult(
+    private static async Task<IResult> GetRecapJobResult(
         string id,
         HttpContext context,
         RecapJobs jobs,
+        RecapService recaps,
         AccessPolicy access,
-        IOptions<HubOptions> options)
+        IOptions<HubOptions> options,
+        CancellationToken cancellationToken)
     {
         if (RecapJobAudienceOf(context, access, options) is not { } audience)
             return NoFindingsRead();
@@ -93,7 +95,9 @@ public static partial class ApiEndpoints
                 _ => Problem(StatusCodes.Status409Conflict, ProblemCodes.RecapFailed,
                     "This recap was not computed. Start it again.")
             };
-        var shown = pilotage ? RecapViews.Pilotage(snapshot) : snapshot;
+        // The kept recap, but for each ticket, read as it stands now.
+        var current = await recaps.WithCurrentJiraAsync(snapshot, cancellationToken);
+        var shown = pilotage ? RecapViews.Pilotage(current) : current;
         return TypedResults.Json(allMoves ? shown : RecapViews.Listed(shown), HubJsonContext.Default.RecapSnapshot);
     }
 

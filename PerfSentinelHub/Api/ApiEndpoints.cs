@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,6 +8,7 @@ using PerfSentinelHub.Access;
 using PerfSentinelHub.Analysis;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
@@ -62,50 +64,7 @@ public static partial class ApiEndpoints
 
     public static void MapHubApi(this WebApplication app)
     {
-        var version = HubVersion.Current;
-
-        app.MapGet("/api/status", async Task<IResult> (
-            HttpRequest request,
-            EngineProbe engine,
-            UpdateChecker updates,
-            HubDatabase database,
-            AccessPolicy access,
-            IOptions<HubOptions> hubOptions,
-            CancellationToken cancellationToken) =>
-        {
-            if (!access.ReachesAnything(request.HttpContext))
-                return NoGrant();
-            var analysis = hubOptions.Value.Analysis;
-            return TypedResults.Ok(new StatusResponse(
-                "perf-sentinel-hub",
-                version,
-                KnownIdentity(request, analysis),
-                engine.Version,
-                updates.LatestEngineVersion,
-                updates.LatestHubVersion,
-                await database.CountPendingRunsAsync(cancellationToken),
-                analysis.Workers,
-                new StatusLimits(
-                    analysis.MaxTracesCap,
-                    (int)analysis.Timeout.TotalSeconds,
-                    (int)analysis.ReportRetention.TotalHours,
-                    analysis.MaxTracesEmbedded,
-                    hubOptions.Value.MaxReadLimit,
-                    analysis.FetchConcurrencyWarn,
-                    analysis.FetchConcurrencyMax,
-                    DetectionOverrides.ReadsFetchConcurrency(engine.Version),
-                    analysis.EngineMemoryLimitMiB,
-                    DetectionOverrides.ReadsMemoryLimit(engine.Version)),
-                [.. DetectionOverrides.SchemaFor(engine.Version)],
-                hubOptions.Value.Disclosures.Enabled &&
-                !access.Scope(request.HttpContext, AccessPermissions.DisclosuresRead).IsNothing
-                    ? true
-                    : null,
-                hubOptions.Value.Cards.Enabled &&
-                !access.Scope(request.HttpContext, AccessPermissions.CardsWrite).IsNothing
-                    ? engine.SupportsCard
-                    : null));
-        });
+        app.MapGet("/api/status", GetStatusAsync);
         app.MapGet("/api/sources", GetSourcesAsync);
         app.MapGet("/api/sources/{sourceId}/daemon", GetDaemonViewAsync);
         // Never anonymous: each of the two spends a daemon's write key in the caller's name.
@@ -115,6 +74,8 @@ public static partial class ApiEndpoints
         // Never anonymous: an action is taken in somebody's name.
         app.MapPost("/api/actions", CreateActionAsync);
         app.MapPatch("/api/actions", UpdateActionAsync);
+        if (app.Services.GetRequiredService<IOptions<HubOptions>>().Value.Jira is not null)
+            MapJiraApi(app);
         // Never anonymous: a label is set in somebody's name.
         app.MapPut("/api/labels", SetLabelAsync);
         app.MapPut("/api/labels/services", SetServiceLabelAsync);
@@ -182,6 +143,67 @@ public static partial class ApiEndpoints
         app.MapGet("/health/ready", (HubDatabase database) =>
                 database.IsReady ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
             .AllowAnonymous();
+    }
+
+    // Every parameter is the route's own or a collaborator the router injects.
+#pragma warning disable S107
+    private static async Task<IResult> GetStatusAsync(
+        HttpRequest request,
+        EngineProbe engine,
+        UpdateChecker updates,
+        HubDatabase database,
+        AccessPolicy access,
+        IOptions<HubOptions> hubOptions,
+        JiraHealth jiraHealth,
+        CancellationToken cancellationToken)
+#pragma warning restore S107
+    {
+        if (!access.ReachesAnything(request.HttpContext))
+            return NoGrant();
+        var analysis = hubOptions.Value.Analysis;
+        var jira = hubOptions.Value.Jira;
+        return TypedResults.Ok(new StatusResponse(
+            "perf-sentinel-hub",
+            HubVersion.Current,
+            KnownIdentity(request, analysis),
+            engine.Version,
+            updates.LatestEngineVersion,
+            updates.LatestHubVersion,
+            await database.CountPendingRunsAsync(cancellationToken),
+            analysis.Workers,
+            new StatusLimits(
+                analysis.MaxTracesCap,
+                (int)analysis.Timeout.TotalSeconds,
+                (int)analysis.ReportRetention.TotalHours,
+                analysis.MaxTracesEmbedded,
+                hubOptions.Value.MaxReadLimit,
+                analysis.FetchConcurrencyWarn,
+                analysis.FetchConcurrencyMax,
+                DetectionOverrides.ReadsFetchConcurrency(engine.Version),
+                analysis.EngineMemoryLimitMiB,
+                DetectionOverrides.ReadsMemoryLimit(engine.Version)),
+            [.. DetectionOverrides.SchemaFor(engine.Version)],
+            hubOptions.Value.Disclosures.Enabled &&
+            !access.Scope(request.HttpContext, AccessPermissions.DisclosuresRead).IsNothing
+                ? true
+                : null,
+            hubOptions.Value.Cards.Enabled &&
+            !access.Scope(request.HttpContext, AccessPermissions.CardsWrite).IsNothing
+                ? engine.SupportsCard
+                : null,
+            jira?.Site is { } site
+                ? new JiraStatus(true, site, jiraHealth.LastError, jiraHealth.LastSuccessAtMs)
+                : null,
+            jira is null ? null : SessionEmail(request, hubOptions.Value.Auth)));
+    }
+
+    // The e-mail a provider session carries, which the take dialog looks the caller up in Jira by: an e-mail
+    // claim, or the identity itself when Hub:Auth records the provider's email field as the identity.
+    private static string? SessionEmail(HttpRequest request, AuthOptions auth)
+    {
+        var user = request.HttpContext.User;
+        return Sanitized(user.FindFirst(ClaimTypes.Email)?.Value ??
+                         (auth.IdentityClaim == "email" ? SessionName(request) : null));
     }
 
     // Who the caller is, rather than any record, is refused: no permission anywhere.

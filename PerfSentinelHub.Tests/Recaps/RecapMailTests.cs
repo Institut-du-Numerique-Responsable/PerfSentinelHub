@@ -41,6 +41,20 @@ public sealed class RecapMailTests
     }
 
     [Fact]
+    public void The_attachment_names_the_ticket_by_key_and_category_only()
+    {
+        using var mail = Build(new Uri("https://hub.example/"), snapshot: RecapSnapshots.WithTicket());
+
+        var html = new StreamReader(Assert.Single(mail.Attachments).ContentStream, Encoding.UTF8).ReadToEnd();
+        var everything = mail.Subject + mail.Body + html;
+        Assert.Contains("Tracked in Jira: OPS-7, in progress", html, StringComparison.Ordinal);
+        Assert.Contains("\"jira\":{\"issue_key\":\"OPS-7\",\"category\":\"indeterminate\"}", html,
+            StringComparison.Ordinal);
+        foreach (var value in new[] { RecapSnapshots.Assignee, "Dev One", "atlassian", "/browse/", "\"state\":\"linked\"" })
+            Assert.DoesNotContain(value, everything, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_attachment_names_no_endpoint_of_an_unlabelled_row()
     {
         var snapshot = RecapSnapshots.Distinctive() with

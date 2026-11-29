@@ -91,6 +91,20 @@ public sealed class RecapWebhookTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_webhook_names_the_ticket_by_key_and_category_only()
+    {
+        var hub = await ReportedAsync(snapshot: RecapSnapshots.WithTicket());
+
+        await RunAsync(hub);
+
+        var received = Assert.Single(_received);
+        Assert.Contains("\"jira\":{\"issue_key\":\"OPS-7\",\"category\":\"indeterminate\"}", received.Body,
+            StringComparison.Ordinal);
+        foreach (var value in new[] { RecapSnapshots.Assignee, "Dev One", "atlassian", "/browse/", "\"state\":\"linked\"" })
+            Assert.DoesNotContain(value, received.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_webhook_carries_the_incidents_of_the_pilotage_view()
     {
         var hub = await ReportedAsync(snapshot: RecapSnapshots.WithIncidents(5));

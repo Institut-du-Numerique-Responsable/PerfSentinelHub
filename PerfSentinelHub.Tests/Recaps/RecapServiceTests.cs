@@ -24,6 +24,8 @@ public sealed class RecapServiceTests : IAsyncLifetime
     private const int LastMon = 20745;
     private const string Ledger = "00000000-0000-4000-8000-000000000001";
     private const string S = "n_plus_one_sql:cart:0000000000000000000000000000000000000001";
+    // The twin of S, the same tail under another type.
+    private const string R = "redundant_sql:cart:0000000000000000000000000000000000000001";
     private const string T = "slow_sql:cart:0000000000000000000000000000000000000002";
     private const string U = "slow_sql:cart:0000000000000000000000000000000000000003";
     private const string V = "slow_sql:cart:0000000000000000000000000000000000000004";
@@ -753,6 +755,101 @@ public sealed class RecapServiceTests : IAsyncLifetime
         Assert.Equal("contradicted", Assert.Single(lab.Priorities).Action!.Confirmation);
     }
 
+    [Fact]
+    public async Task An_action_is_contradicted_by_a_member_still_detected()
+    {
+        await SeedAsync("a", S, Mon);
+        await SeedAsync("a", R, Mon);
+        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, R, 5)]);
+        await ActionAsync(S, ActionStatuses.Done);
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+
+        var snapshot = await RecapAsync();
+
+        Assert.Equal("contradicted",
+            snapshot.Priorities.Single(priority => priority.Signature == S).Action!.Confirmation);
+    }
+
+    [Fact]
+    public async Task A_linked_action_detected_within_the_grace_is_awaiting()
+    {
+        await SeedAsync("a", S, Mon);
+        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, S, 5)]);
+        await ActionAsync(S, ActionStatuses.Done);
+        await _database.LinkExistingActionAsync(S, "PERF-1", "PERF", "alice", NowMs, Token);
+        var options = Configured(0.2);
+        options.Value.Jira = new JiraOptions { GraceDays = 2 };
+
+        var snapshot = await new RecapService(_database, options, _clock).ComputeAsync(Request(), Token);
+
+        Assert.Equal("awaiting", Assert.Single(snapshot.Priorities).Action!.Confirmation);
+    }
+
+    [Fact]
+    public async Task An_action_shown_on_its_own_row_and_its_members_rows_counts_once()
+    {
+        await SeedAsync("a", S, Thu);
+        await SeedAsync("a", R, Thu);
+        await SeedAsync("a", T, Thu);
+        await ActionAsync(S, ActionStatuses.Todo);
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+        await _database.AttachActionMemberAsync(S, T, "lineage", "alice", NowMs, Token);
+
+        var actions = (await WithJira().ComputeAsync(Request(), Token)).Tiles.Actions;
+
+        Assert.Equal(new RecapActionCounts(1, 0, 0, 0, 0, 0), actions);
+    }
+
+    [Fact]
+    public async Task A_member_row_names_the_type_of_the_action_it_follows_and_why()
+    {
+        await SeedAsync("a", S, Thu);
+        await SeedAsync("a", R, Thu);
+        await SeedAsync("a", T, Thu);
+        await ActionAsync(S, ActionStatuses.Todo);
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+        await _database.AttachActionMemberAsync(S, T, "lineage", "alice", NowMs, Token);
+
+        var snapshot = await WithJira().ComputeAsync(Request(), Token);
+
+        Assert.Equal(new RecapMemberOf("n_plus_one_sql", "twin"), ActionOf(snapshot, R).MemberOf);
+        Assert.Equal(new RecapMemberOf("n_plus_one_sql", "lineage"), ActionOf(snapshot, T).MemberOf);
+        Assert.Null(ActionOf(snapshot, S).MemberOf);
+        Assert.Null(ActionOf(snapshot, S).Member);
+    }
+
+    [Fact]
+    public async Task Without_Jira_a_member_row_names_no_action_it_follows()
+    {
+        await SeedAsync("a", S, Thu);
+        await SeedAsync("a", R, Thu);
+        await ActionAsync(S, ActionStatuses.Todo);
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+
+        var snapshot = await RecapAsync();
+
+        Assert.True(ActionOf(snapshot, R).Member);
+        Assert.Null(ActionOf(snapshot, R).MemberOf);
+    }
+
+    [Fact]
+    public async Task An_action_is_judged_over_its_members_at_every_source()
+    {
+        await SeedAsync("a", S, Mon);
+        await SeedAsync("b", R, Mon);
+        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
+        await LedgerAsync("b", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, R, 5)]);
+        var doneAtMs = Mon * DayMs + 43_200_000;
+        await ActionAsync(S, ActionStatuses.Done, doneAtMs);
+
+        Assert.Equal("confirmed", await ActionVerdict.JudgeAsync(_database, S, doneAtMs, false, 2, Token));
+
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+
+        Assert.Equal("contradicted", await ActionVerdict.JudgeAsync(_database, S, doneAtMs, false, 2, Token));
+        Assert.Equal("awaiting", await ActionVerdict.JudgeAsync(_database, S, doneAtMs, true, 2, Token));
+    }
+
     // ------------------------------------------------------------ progress
 
     [Fact]
@@ -926,6 +1023,18 @@ public sealed class RecapServiceTests : IAsyncLifetime
             new IncidentKey(id, source),
             [.. links.Select(link => new StoredLink(link.Signature, link.Level, [], IncidentLinkRules.RulesVersion))],
             Token);
+    }
+
+    private RecapService WithJira()
+    {
+        var options = Configured(0.2);
+        options.Value.Jira = new JiraOptions { GraceDays = 2 };
+        return new RecapService(_database, options, _clock);
+    }
+
+    private static RecapAction ActionOf(RecapSnapshot snapshot, string signature)
+    {
+        return snapshot.Priorities.Single(priority => priority.Signature == signature).Action!;
     }
 
     private Task<RecapSnapshot> RecapAsync(string? environment = null)

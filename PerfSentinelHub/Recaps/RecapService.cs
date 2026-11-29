@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using PerfSentinelHub.Access;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Storage;
 
@@ -87,6 +88,36 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             reads.Truncated,
             NamesOf(request, coverage.Late),
             incidents);
+    }
+
+    /// <summary>
+    ///     The snapshot with the ticket of each action it shows as the Hub holds it now: a kept recap lives up to a
+    ///     day, and a sync read that found a ticket as it was dates the link without computing the recap again.
+    ///     For the live screen only, and only over the rows already in the answer, so the scope stays the
+    ///     snapshot's.
+    /// </summary>
+    public async Task<RecapSnapshot> WithCurrentJiraAsync(RecapSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        List<string> shown =
+        [
+            .. snapshot.Priorities.Where(priority => priority.Action is not null)
+                .Select(priority => priority.Signature).OfType<string>()
+        ];
+        if (options.Value.Jira is not { } jira || shown.Count == 0)
+            return snapshot;
+        var links = await database.ReadFollowedJiraLinksAsync(shown, cancellationToken);
+        return snapshot with
+        {
+            Priorities =
+            [
+                .. snapshot.Priorities.Select(priority => priority is { Action: { } action, Signature: { } signature }
+                    ? priority with
+                    {
+                        Action = action with { Jira = JiraLinkView.Of(links.GetValueOrDefault(signature), jira) }
+                    }
+                    : priority)
+            ]
+        };
     }
 
     /// <summary>
@@ -341,12 +372,38 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 group => group.Key,
                 group => group.SelectMany(finding => finding.SourceIds).ToHashSet(StringComparer.Ordinal),
                 StringComparer.Ordinal);
-        var stored = await database.ReadActionsAsync([.. sources.Keys], cancellationToken);
+        // A member of an action shows that action, so its row names the ticket and offers no control of it.
+        var resolved = await database.ResolveActionSignaturesAsync(sources.Keys, cancellationToken);
+        var stored = await database.ReadActionsAsync([.. resolved.Values.Distinct(StringComparer.Ordinal)],
+            cancellationToken);
         var confirmations = await ConfirmAsync(stored, sources, scope, cancellationToken);
-        return stored.ToDictionary(
+        var jira = options.Value.Jira;
+        var links = jira is null
+            ? new Dictionary<string, JiraLinkRow>(StringComparer.Ordinal)
+            : await database.ReadJiraLinksAsync([.. stored.Select(action => action.Signature)], cancellationToken);
+        var actions = stored.ToDictionary(
             action => action.Signature,
-            action => ActionOf(action, confirmations.GetValueOrDefault(action.Signature)),
+            action => ActionOf(action, confirmations.GetValueOrDefault(action.Signature),
+                JiraLinkView.Of(links.GetValueOrDefault(action.Signature), jira)),
             StringComparer.Ordinal);
+        var held = resolved.Where(pair => actions.ContainsKey(pair.Value)).ToList();
+        var reasons = jira is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : await database.ReadMemberReasonsAsync(
+                [.. held.Where(pair => pair.Key != pair.Value).Select(pair => pair.Key)], cancellationToken);
+        return held.ToDictionary(pair => pair.Key,
+            pair => pair.Key == pair.Value
+                ? actions[pair.Value]
+                : actions[pair.Value] with { Member = true, MemberOf = MemberOf(pair.Value, reasons.GetValueOrDefault(pair.Key)) },
+            StringComparer.Ordinal);
+    }
+
+    // The type the member's action is on, from the front of its signature: the one thing a twin does not
+    // share with the member, and no more of the signature than the caller reads.
+    private static RecapMemberOf? MemberOf(string action, string? reason)
+    {
+        var colon = action.IndexOf(':', StringComparison.Ordinal);
+        return reason is null || colon <= 0 ? null : new RecapMemberOf(action[..colon], reason);
     }
 
     private async Task<Dictionary<string, string>> ConfirmAsync(
@@ -359,34 +416,27 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         if (done.Count == 0)
             return [];
 
-        var afterDay = (int)(done.Min(action => action.DoneAtMs!.Value) / DayMs);
+        var bases = await ActionVerdict.BasesAsync(
+            database, [.. done.Select(action => (action.Signature, action.DoneAtMs!.Value))],
+            options.Value.Jira?.GraceDays ?? 0, cancellationToken);
         var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
-            [.. done.Select(action => action.Signature)], scope, afterDay, cancellationToken);
-        return done.ToDictionary(
-            action => action.Signature,
-            action => Judge(action, sources[action.Signature], detected, sealedReachable),
+            [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], scope,
+            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+        return bases.ToDictionary(
+            pair => pair.Key,
+            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), detected, sealedReachable),
             StringComparer.Ordinal);
     }
 
-    // A clean day is sealed at a reachable source of the finding and has no detection at any of them.
-    private static string Judge(
-        StoredAction action,
-        HashSet<string> sources,
-        IReadOnlyList<(string Signature, string SourceId, int Day)> detected,
-        IReadOnlyList<(string SourceId, int Day)> sealedReachable)
+    // The sources the recap saw any of the action's signatures at.
+    private static HashSet<string> SourcesOf(ActionBasis basis, Dictionary<string, HashSet<string>> sources)
     {
-        var detectedDays = detected
-            .Where(item => item.Signature == action.Signature && sources.Contains(item.SourceId))
-            .Select(item => item.Day)
-            .ToHashSet();
-        var cleanDays = sealedReachable
-            .Where(item => sources.Contains(item.SourceId) && !detectedDays.Contains(item.Day))
-            .Select(item => item.Day)
-            .Distinct();
-        return ActionConfirmation.Judge((int)(action.DoneAtMs!.Value / DayMs), detectedDays, cleanDays);
+        return basis.Signatures
+            .SelectMany(signature => sources.GetValueOrDefault(signature) ?? [])
+            .ToHashSet(StringComparer.Ordinal);
     }
 
-    private static RecapAction ActionOf(StoredAction action, string? confirmation)
+    private static RecapAction ActionOf(StoredAction action, string? confirmation, JiraLinkView? jira)
     {
         return new RecapAction(
             action.Status,
@@ -399,7 +449,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                 .. action.Events.Select(item =>
                     new RecapActionEvent(item.FromStatus, item.ToStatus, item.Owner, item.OwnerDisplay, item.By,
                         item.AtMs))
-            ]);
+            ],
+            jira);
     }
 
     // ------------------------------------------------------------ labels
@@ -552,7 +603,10 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             reads.Ranked.Count,
             reads.Previous?.Count ?? 0,
             reads.All.Count - reads.Ranked.Count,
-            CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()),
+            // A member row is a copy of its action with the member marks on: without them it equals the action's
+            // own row (same events list), so an action counts once however many rows show it.
+            CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()
+                .Select(action => action with { Member = null, MemberOf = null }).Distinct()),
             estimate?.DaysWithoutCoefficient ?? 0);
     }
 

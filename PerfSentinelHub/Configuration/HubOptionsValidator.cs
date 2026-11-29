@@ -17,6 +17,7 @@ public sealed partial class HubOptionsValidator(TimeProvider? timeProvider = nul
         ValidateDisclosures(options, errors);
         ValidateRecaps(options, errors);
         ValidateCards(options, errors);
+        ValidateJira(options, errors);
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var source in options.Sources)

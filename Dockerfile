@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404-resolute-aot@sha256:23f95eefa095a0137d9288a37922e31066c2dcb4a5903a805ed4f180d2c0f3d6 AS build
 ARG TARGETARCH
-ARG VERSION=0.24.0
+ARG VERSION=0.25.0
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src
 COPY . .
@@ -12,11 +12,11 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
 # The engine the Hub runs for an analysis. Pinned by digest like every other
 # image here, and copied rather than downloaded so the build reaches no host
 # outside the registry.
-FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.50.0@sha256:c44c09ba95596dfe190bc8981c4fae116dde750b2b7719ff4d717623a0c86fee AS engine
+FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.50.1@sha256:9799c0fd21ddbf6dba5faa21672030e5ee2771d9859a1fa301be666745947fcd AS engine
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra@sha256:21f636dfa1e34282a96032c76d39d7e82fb0f34a4f2441a1f5fe1e1a1301b91f
 ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.version="0.24.0" \
+LABEL org.opencontainers.image.version="0.25.0" \
       org.opencontainers.image.revision="$SOURCE_COMMIT" \
       org.opencontainers.image.source="https://github.com/Institut-du-Numerique-Responsable/PerfSentinelHub"
 WORKDIR /app

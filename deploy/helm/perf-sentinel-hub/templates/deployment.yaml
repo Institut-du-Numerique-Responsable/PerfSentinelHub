@@ -37,6 +37,8 @@
 {{- if not (hasKey $recapWebhookNames .) }}{{ fail (printf "recap subscription %s names an undeclared webhook: %s" $subscription .) }}{{ end }}
 {{- end }}
 {{- end }}
+{{- /* Nil-safe for --reuse-values from a release that predates hub.jira. */}}
+{{- $jira := .Values.hub.jira | default dict }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -169,6 +171,71 @@ spec:
                   name: {{ .passwordSecretName }}
                   key: {{ .passwordSecretKey }}
             {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- /* Nothing at all unless enabled: the Hub reads any Hub__Jira__ variable as the
+                   section being there, and an empty flavor then stops it. A key unset or empty
+                   is left out, so the Hub keeps its own default. The token is the only secret. */}}
+            {{- if $jira.enabled }}
+            - name: Hub__Jira__Flavor
+              value: {{ $jira.flavor | quote }}
+            - name: Hub__Jira__BaseUrl
+              value: {{ $jira.baseUrl | quote }}
+            {{- with $jira.cloudId }}
+            - name: Hub__Jira__CloudId
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with $jira.user }}
+            - name: Hub__Jira__User
+              value: {{ . | quote }}
+            {{- end }}
+            - name: Hub__Jira__Token
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $jira.tokenSecretName }}
+                  key: {{ $jira.tokenSecretKey }}
+            {{- with $jira.defaultProject }}
+            - name: Hub__Jira__DefaultProject
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with $jira.issueType }}
+            - name: Hub__Jira__IssueType
+              value: {{ . | quote }}
+            {{- end }}
+            {{- range $index, $label := $jira.labels | default list }}
+            - name: Hub__Jira__Labels__{{ $index }}
+              value: {{ $label | quote }}
+            {{- end }}
+            {{- with $jira.extraFields }}
+            - name: Hub__Jira__ExtraFields
+              value: {{ toJson . | quote }}
+            {{- end }}
+            {{- range $key, $project := $jira.projects | default dict }}
+            {{- with $project.issueType }}
+            - name: Hub__Jira__Projects__{{ $key }}__IssueType
+              value: {{ . | quote }}
+            {{- end }}
+            {{- range $index, $label := $project.labels | default list }}
+            - name: Hub__Jira__Projects__{{ $key }}__Labels__{{ $index }}
+              value: {{ $label | quote }}
+            {{- end }}
+            {{- with $project.extraFields }}
+            - name: Hub__Jira__Projects__{{ $key }}__ExtraFields
+              value: {{ toJson . | quote }}
+            {{- end }}
+            {{- end }}
+            {{- with $jira.pollInterval }}
+            - name: Hub__Jira__PollInterval
+              value: {{ . | quote }}
+            {{- end }}
+            {{- /* 0 is a valid number of days, which with would read as unset. */}}
+            {{- if not (kindIs "invalid" $jira.graceDays) }}
+            - name: Hub__Jira__GraceDays
+              value: {{ $jira.graceDays | quote }}
+            {{- end }}
+            {{- with $jira.language }}
+            - name: Hub__Jira__Language
+              value: {{ . | quote }}
             {{- end }}
             {{- end }}
             {{- range $index, $source := .Values.sources }}

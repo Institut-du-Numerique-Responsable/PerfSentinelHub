@@ -186,6 +186,10 @@ d'admins, est la voie qui ne dépend en rien du fournisseur.
 | `GET /api/sources/{sourceId}/daemon`                                                                                                                                   | `sources.read` sur cette source entière                                                           | `404`                              |
 | `POST /api/sources/{sourceId}/acks` et `/acks/revoke`                                                                                                                  | `findings.read` et `acks.write` sur le finding dans cette source                                  | `404`, `403`                       |
 | `POST` et `PATCH /api/actions`                                                                                                                                         | `findings.read` et `actions.write` sur une copie du finding, et quelqu'un à nommer                | `404`, `403`                       |
+| `POST /api/actions/jira`, avec `Hub:Jira` seulement | `findings.read` et `actions.write` sur une copie du finding, et quelqu'un à nommer | `404`, `403` |
+| `GET /api/jira/assignable`, avec `Hub:Jira` seulement | `actions.write` quelque part, et quelqu'un à nommer | `403` |
+| `GET /api/jira/routes`, avec `Hub:Jira` seulement | `labels.write` quelque part ; liste les services que l'appelant lit et peut router | `403` |
+| `PUT /api/jira/routes`, avec `Hub:Jira` seulement | `findings.read` et `labels.write` sur une copie d'un finding du service, et quelqu'un à nommer | `404`, `403` |
 | `PUT /api/labels`                                                                                                                                                      | `findings.read` et `labels.write` sur une copie d'un finding de l'endpoint, et quelqu'un à nommer | `404`, `403`                       |
 | `PUT /api/labels/services`                                                                                                                                             | `findings.read` et `labels.write` sur une copie d'un finding du service, et quelqu'un à nommer    | `404`, `403`                       |
 | `POST /api/analyses`                                                                                                                                                   | `analyses.run` et la règle de lecture du run, ci-dessous                                          | `403`                              |
@@ -203,6 +207,10 @@ d'admins, est la voie qui ne dépend en rien du fournisseur.
 avec un tableau `permissions` (absent sans contrôle d'accès). Une source absente de cette
 liste reçoit partout la réponse d'une source inconnue, `400` sur un filtre et `404` sur
 une route.
+
+Une action vaut pour sa signature, quelle que soit la source. Un finding membre d'une autre action,
+celle de son jumeau par exemple, montre sur sa ligne la clé du ticket Jira de cette action à qui lit
+le finding, et jamais la signature de l'action qu'il suit.
 
 ### Codes de statut
 

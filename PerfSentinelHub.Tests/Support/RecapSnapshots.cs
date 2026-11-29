@@ -1,3 +1,4 @@
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Tests.Support;
@@ -55,6 +56,19 @@ public static class RecapSnapshots
             [.. Enumerable.Range(1, priorities).Select(rank => Priority(rank))], 0,
             new RecapMovements([Move()], [Move()], 1, [Move()], [Move()], [Move()], [Move()]), false, ["svc-quiet"],
             false);
+    }
+
+    public const string TicketKey = "OPS-7";
+    public const string Assignee = "dev.one@acme.com";
+
+    /// <summary>The first priority's action follows a ticket Jira assigned to someone by e-mail.</summary>
+    public static RecapSnapshot WithTicket()
+    {
+        var snapshot = Distinctive();
+        var priority = snapshot.Priorities[0];
+        var ticket = new JiraLinkView(TicketKey, new Uri("https://acme.atlassian.net/browse/" + TicketKey), "linked",
+            "indeterminate", Assignee, GeneratedAtMs - 60_000);
+        return snapshot with { Priorities = [priority with { Action = priority.Action! with { Jira = ticket } }] };
     }
 
     public static RecapSuspect Suspect(int rank, string service = "checkout-api", string endpoint = "GET /orders")

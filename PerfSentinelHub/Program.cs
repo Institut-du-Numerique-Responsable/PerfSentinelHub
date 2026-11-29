@@ -11,6 +11,7 @@ using PerfSentinelHub.Cards;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Disclosures;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Maintenance;
 using PerfSentinelHub.Recaps;
@@ -126,6 +127,26 @@ builder.Services.AddSingleton<CardRenderer>();
 builder.Services.AddHttpClient(DeliveryWorker.ClientName)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     .RemoveAllLoggers();
+// Registered with Hub:Jira only, read from configuration like the authentication handlers: with the section
+// absent the Hub holds no Jira client at all. Its own client, and no request logging, as the webhook one: a
+// redirect would carry the call off the configured address, and the factory would log each URL.
+if (builder.Configuration.GetSection($"{HubOptions.SectionName}:Jira").Exists())
+{
+    builder.Services.AddHttpClient(JiraClient.ClientName)
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+            AllowAutoRedirect = false,
+            UseCookies = false
+        })
+        .RemoveAllLoggers();
+    builder.Services.AddSingleton<IJiraClient, JiraClient>();
+    builder.Services.AddSingleton<JiraSyncPass>();
+    builder.Services.AddHostedService<JiraSyncWorker>();
+}
+
+builder.Services.AddSingleton<JiraHealth>();
+
 builder.Services.AddSingleton<DaemonViewGate>();
 builder.Services.AddSingleton<IncidentRefreshGate>();
 builder.Services.AddSingleton<AckRelayGate>();

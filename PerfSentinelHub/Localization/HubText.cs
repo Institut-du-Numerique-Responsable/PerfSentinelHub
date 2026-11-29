@@ -164,6 +164,8 @@ public static class HubText
         ["recap.state.done_with"] = "Done, {label}",
         ["recap.when.done"] = "done {time}",
         ["recap.when.updated"] = "updated {time}",
+        ["recap.jira.tracked"] = "Tracked in Jira: {key}",
+        ["recap.jira.tracked_status"] = "Tracked in Jira: {key}, {status}",
         ["recap.moves.new"] = "New",
         ["recap.moves.gone"] = "Gone",
         ["recap.moves.up"] = "Up",
@@ -286,7 +288,31 @@ public static class HubText
             "Eight letters, as perf-sentinel login prints them. Case and the dash do not matter.",
         ["device.continue"] = "Continue",
         ["device.approve"] = "Approve",
-        ["device.deny"] = "Deny"
+        ["device.deny"] = "Deny",
+        ["jira.ticket.sep"] = ": ",
+        ["jira.ticket.service"] = "Service:",
+        ["jira.ticket.endpoint"] = "Endpoint:",
+        ["jira.ticket.template"] = "Template or target:",
+        ["jira.ticket.volume"] = "{label} over the period:",
+        ["jira.ticket.co2"] = "Carbon:",
+        ["jira.ticket.suggestion"] = "Suggestion:",
+        ["jira.ticket.fix"] = "Suggested fix:",
+        ["jira.ticket.location"] = "Code location:",
+        ["jira.ticket.signature"] = "Signature:",
+        ["jira.ticket.hub_link"] = "Open in Perf Sentinel Hub",
+        ["jira.ticket.taken_by"] = "Taken from Perf Sentinel Hub by {by}",
+        ["jira.ticket.resume.one"] =
+            "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} time since.",
+        ["jira.ticket.resume.other"] =
+            "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} times since.",
+        ["jira.ticket.resume_hub.one"] =
+            "This ticket resumes a fix marked done on {day} in Perf Sentinel Hub. Perf Sentinel has detected the finding {count} time since.",
+        ["jira.ticket.resume_hub.other"] =
+            "This ticket resumes a fix marked done on {day} in Perf Sentinel Hub. Perf Sentinel has detected the finding {count} times since.",
+        ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
+        ["jira.verdict.contradicted.one"] = "Still detected on {day}, {count} time, after it was marked done",
+        ["jira.verdict.contradicted.other"] = "Still detected on {day}, {count} times, after it was marked done",
+        ["jira.verdict.came_back"] = "Detected again on {day} after confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static readonly FrozenDictionary<string, string> French = new Dictionary<string, string>
@@ -446,6 +472,8 @@ public static class HubText
         ["recap.state.done_with"] = "Terminée, {label}",
         ["recap.when.done"] = "terminée le {time}",
         ["recap.when.updated"] = "mise à jour le {time}",
+        ["recap.jira.tracked"] = "Suivi dans Jira\u00a0: {key}",
+        ["recap.jira.tracked_status"] = "Suivi dans Jira\u00a0: {key}, {status}",
         ["recap.moves.new"] = "Nouveaux",
         ["recap.moves.gone"] = "Disparus",
         ["recap.moves.up"] = "En hausse",
@@ -576,7 +604,31 @@ public static class HubText
             "Huit lettres, telles que perf-sentinel login les affiche. La casse et le tiret n'ont pas d'importance.",
         ["device.continue"] = "Continuer",
         ["device.approve"] = "Autoriser",
-        ["device.deny"] = "Refuser"
+        ["device.deny"] = "Refuser",
+        ["jira.ticket.sep"] = " : ",
+        ["jira.ticket.service"] = "Service :",
+        ["jira.ticket.endpoint"] = "Endpoint :",
+        ["jira.ticket.template"] = "Gabarit ou cible :",
+        ["jira.ticket.volume"] = "{label} sur la période :",
+        ["jira.ticket.co2"] = "Carbone :",
+        ["jira.ticket.suggestion"] = "Suggestion :",
+        ["jira.ticket.fix"] = "Correctif proposé :",
+        ["jira.ticket.location"] = "Emplacement dans le code :",
+        ["jira.ticket.signature"] = "Signature :",
+        ["jira.ticket.hub_link"] = "Ouvrir dans Perf Sentinel Hub",
+        ["jira.ticket.taken_by"] = "Pris depuis Perf Sentinel Hub par {by}",
+        ["jira.ticket.resume.one"] =
+            "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume.other"] =
+            "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume_hub.one"] =
+            "Ce ticket reprend un correctif marqué terminé le {day} dans Perf Sentinel Hub. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume_hub.other"] =
+            "Ce ticket reprend un correctif marqué terminé le {day} dans Perf Sentinel Hub. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
+        ["jira.verdict.contradicted.one"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.contradicted.other"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
+        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après confirmation"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>True when either table has the key.</summary>

@@ -462,6 +462,83 @@ pending until retention purges them: the delivery pass only runs while a subscri
 | `2507` | Information | A recap job finished, with its period, its total time and the time of each step                    |
 | `2508` | Warning     | A recap job failed. The screen that follows it says so                                             |
 
+## Jira link
+
+With `Hub:Jira` set, see [CONFIGURATION.md](CONFIGURATION.md#jira-link) for the keys and
+[API.md](API.md#the-jira-link) for the routes, the Hub reads Jira once at start and then every
+`Hub:Jira:PollInterval`, five minutes by default. Jira sends it nothing, the Hub takes no
+webhook, so what it knows of a ticket is what it read last. A Hub with no `Hub:Jira` runs none of
+this.
+
+**A pass.** It does, in this order:
+
+1. It turns manual again the actions whose ticket Jira never answered for, once their reservation is
+   older than 10 minutes. The action keeps its status.
+2. It attaches to each linked action the twins and the lineage successors first seen after the
+   link, so that a finding whose diagnosis switched stays under the same ticket.
+3. It reads the tickets of the actions that follow one and are not done, plus those done for less
+   than 30 days, which is what lets a ticket reopened in Jira reopen its action. It searches 50
+   keys at a time. A key the search does not return is read alone: that follows a ticket moved to
+   another project, which has a new key, and tells a ticket Jira no longer shows, whose link
+   becomes `broken` and whose action keeps its last status and turns manual.
+4. It gives each action the status of its ticket (`new` reads to do, `indeterminate` in progress,
+   `done` done), appends an event by `jira:<key>` for each change, and dates a done action from
+   Jira's own date for the change where Jira gives one, see
+   [LIMITATIONS.md](LIMITATIONS.md#what-the-jira-link-claims).
+5. It posts the engine's verdict on each done action as a comment.
+
+**What the Hub writes to Jira.** A ticket when someone clicks, a `Relates` link when someone
+resumes a fix, and the verdict comments. It never moves, edits, closes or reopens a ticket.
+
+**Verdict comments.** One comment per change of verdict on a ticket whose action is done: confirmed,
+contradicted, came back. The text is in `Hub:Jira:Language` and carries a link to the Hub when
+`Hub:Recaps:PublicUrl`, or else `Hub:Disclosures:PublicUrl`, is set. The Hub records what it posted,
+so a restart posts nothing again. A comment Jira did not take is forgotten and tried at the next
+pass, which makes the posting at least once: a timeout on the post can leave Jira with the comment
+while the Hub tries again, and the ticket then holds it twice. A ticket done for more than 30
+days is no longer read, and gets no more comments.
+
+**The token expires.** A Cloud API token expires after one year at most, and a Data Center personal
+access token has the expiry it was created with. That is the ordinary end of the first year, not a
+fault, so put the date in a calendar. From the first pass Jira refuses with a `401`:
+
+- `GET /api/status` says `jira.last_error: "jira_unauthorized"`, and `jira.last_success_at_ms` when
+  Jira last answered.
+- The recap screen shows a banner: "The Hub can no longer read Jira (token refused, perhaps
+  expired) since" the date of the last answer.
+- The log holds one warning, event `2701`, for the change, not one per pass.
+- "Take", "Assign" and "Resume" answer `502 jira_unauthorized`.
+- No action changes status. Each keeps the last one it read.
+
+To renew it, create the new token in Atlassian (the account's API tokens, or the personal access
+token of the Data Center account), put it in the Secret under the same key, then restart the Hub
+with `kubectl rollout restart deployment/perf-sentinel-hub`: the pod reads the token at start and
+does not roll when only a Secret changes. The next pass clears the banner and `last_error`, and logs
+event `2702`. A `jira_forbidden` is the account losing a permission on a project. A
+`jira_unreachable` is the network, a proxy or a private CA the Hub does not trust: set
+`SSL_CERT_FILE` as for a source, see
+[An https source with a private CA](CONFIGURATION.md#an-https-source-with-a-private-ca). A
+`jira_rate_limited` is Jira answering `429`: the pass stops before any write, as for the others,
+and the next one tries again. "Take", "Assign", "Resume" and "Link to Jira" then answer `503
+jira_rate_limited`, reserve nothing, and can be repeated after the `Retry-After` Jira sent.
+
+**A ticket that timed out.** When Jira did not answer a "Take" or an "Assign", the ticket may exist.
+The action stays reserved for at least 10 minutes. The first pass after that turns it manual again,
+with its status and its owner and no link. "Link to Jira" then attaches the ticket if Jira made it,
+and "Take" creates one if it did not.
+
+**The data.** Links, routes, members of an action and the comments already posted sit in the Hub's
+SQLite file, so a backup and a restore carry them. Like actions, they are not purged with the
+findings they name.
+
+**Log events.**
+
+| Event  | Level       | Says                                                                                                     |
+|--------|-------------|----------------------------------------------------------------------------------------------------------|
+| `2701` | Warning     | Jira refused the sync or did not answer, with the problem code. Once per change of failure, not per pass |
+| `2702` | Information | Jira answers the sync again                                                                              |
+| `2703` | Error       | A sync pass failed as a whole. The next one retries                                                      |
+
 ## Share card keys
 
 A share card is signed with a key the engine makes the first time someone creates a card

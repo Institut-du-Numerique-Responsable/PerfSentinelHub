@@ -124,7 +124,7 @@ joignabilité est un fait sur la route du Hub vers le daemon, qu'un push n'exerc
 
 | Endpoint                             | Renvoie                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `GET /api/status`                    | La version du Hub, celle du moteur qu'il lancerait (`engine_version`, null quand aucun n'est configuré), et ce que coûte un run : workers, profondeur de file, plafond de traces, timeout, rétention de rapport, et dans `limits` le plafond mémoire du moteur (`engine_memory_limit_mib`, 0 quand il est désactivé) avec la lecture ou non de ce plafond par ce moteur (`engine_memory_limit_supported`). `disclosures: true` seulement tant que les divulgations sont actives et que l'appelant les lit. `cards` : `true` quand l'appelant peut faire des cartes, `false` quand le moteur n'a pas de sous-commande `card`, absent tant que les cartes sont désactivées ou que l'appelant n'a `cards.write` nulle part |
+| `GET /api/status`                    | La version du Hub, celle du moteur qu'il lancerait (`engine_version`, null quand aucun n'est configuré), et ce que coûte un run : workers, profondeur de file, plafond de traces, timeout, rétention de rapport, et dans `limits` le plafond mémoire du moteur (`engine_memory_limit_mib`, 0 quand il est désactivé) avec la lecture ou non de ce plafond par ce moteur (`engine_memory_limit_supported`). `disclosures: true` seulement tant que les divulgations sont actives et que l'appelant les lit. `cards` : `true` quand l'appelant peut faire des cartes, `false` quand le moteur n'a pas de sous-commande `card`, absent tant que les cartes sont désactivées ou que l'appelant n'a `cards.write` nulle part. Avec `Hub:Jira` seulement, `jira` et `email`, voir [Le lien Jira](#le-lien-jira) |
 | `GET /api/sources`                   | Chaque source configurée avec son kind et son dernier état de collecte connu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /api/findings`                  | Les findings, filtrés par `service`, `finding_type`, `severity`, `status`, `signature`, `grouping`, `environment`, `source_id`, `from`, `to`, `offset`, `limit`, `include_acked`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `GET /api/findings/{traceId}`        | Les findings d'une trace d'exemple, resserrés par `environment` et `source_id` comme une liste                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -782,7 +782,15 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   été marquée faite : `confirmed` dès qu'un jour scellé dans une source joignable du finding
   ne contient aucune détection, `contradicted` quand il est détecté avant tout jour propre,
   `came_back` quand il l'est après un, `awaiting` tant qu'aucun jour n'est scellé. Une source
-  injoignable ne confirme jamais. Le jugement reste dans les filtres de la requête.
+  injoignable ne confirme jamais. Le jugement reste dans les filtres de la requête. Avec
+  `Hub:Jira`, une action qui suit un ticket porte aussi `jira`, le ticket tel que lu en dernier
+  (voir [Le lien Jira](#le-lien-jira)), et ses jours comptent à partir du jour où elle est passée à
+  terminé plus `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
+  qui en est membre montre cette action, avec `member: true`, et l'écran n'en offre aucune commande
+  sur cette ligne : le finding suit l'action de son jumeau, dont il montre le ticket quand il y en a
+  un. Avec `Hub:Jira`, les vues `tech` ajoutent à cette action `member_of: {finding_type, reason}`, le
+  type de finding de l'action suivie et `twin` ou `lineage`, pour que la ligne dise quel finding elle suit
+  sans en nommer la signature. `pilotage` et la vue de gestion figée l'omettent.
 - **Libellés.** Une priorité et chaque élément de mouvement portent `label`, le nom métier que
   quelqu'un a donné à l'endpoint dont ils viennent (voir [Libellés d'endpoint](#libellés-dendpoint)),
   ou `null`, et `service_label`, le nom métier de leur service, ou `null`. Les deux clés sont
@@ -923,8 +931,11 @@ bougé est archivée et envoyée nulle part. Le corps ne porte que la vue de pil
 est le snapshot `pilotage` décrit plus haut, il ne contient donc aucune clé d'ingénierie, et aucun
 `endpoint` : une ligne sans libellé garde son `label` à `null` et son `service`, rien de plus. Une
 action a un `owner` à `null` et ne porte que le nom du responsable, dans `owner_display`, comme la
-page jointe le montre : aucun e-mail ni compte n'arrive chez le destinataire. La vue d'ingénierie
-arrive chez le destinataire sous forme de lien, jamais de contenu. Les phrases `plain` de `recap` sont
+page jointe le montre : aucun e-mail ni compte n'arrive chez le destinataire. Une action qui suit un
+ticket Jira porte `jira` sous la forme `{"issue_key": "OPS-12", "category": "indeterminate"}`, et
+rien de plus : la clé nomme un projet et un numéro qu'un lecteur retrouve dans son propre Jira, sans
+le site Jira, ni la page du ticket, ni l'état du lien, ni la personne à qui Jira l'a affecté. La vue
+d'ingénierie arrive chez le destinataire sous forme de lien, jamais de contenu. Les phrases `plain` de `recap` sont
 dans le `Language` de l'abonnement. Toutes les clés et toutes les autres valeurs sont les mêmes dans
 les deux langues.
 
@@ -1021,8 +1032,12 @@ un (`An unnamed step in Payment`, `in Payment`, et `Scope: Payment` pour un filt
 responsable d'une action est le nom qu'une personne lit (`Alice Martin` pour `alice.martin@acme.com`
 ou `Alice.Martin@Acme.com`, `Alice` pour `Alice <alice@acme.com>`), et l'identité derrière (un
 e-mail, un nom `local:`, un sujet) n'est ni dans le texte, ni dans un `title`, ni dans l'îlot de
-données. Un responsable dont il ne reste aucun nom une fois l'e-mail retiré n'apparaît pas. La page
-`tech` garde cette identité au survol. Un id qui n'est pas 32 caractères hexadécimaux minuscules, un
+données. Un responsable dont il ne reste aucun nom une fois l'e-mail retiré n'apparaît pas. Aucune
+des deux pages n'a le responsable d'un ticket Jira comme identité. `pilotage` réduit `jira` à
+`issue_key` et `category`, comme le webhook, et le dit en texte à côté de l'action, sans lien :
+`Suivi dans Jira : OPS-12, en cours`. `tech` garde `issue_key`, `url`, `state` et `category` du
+ticket, avec le responsable comme le nom qu'une personne lit, de la façon dont un responsable d'action
+se lit dans `pilotage`. La page `tech` garde l'identité d'un responsable d'action au survol. Un id qui n'est pas 32 caractères hexadécimaux minuscules, un
 id inconnu et une vue que le rapport ne contient pas sont tous `404`. Les rapports sont purgés après
 `Hub:Recaps:Retention`.
 
@@ -1274,6 +1289,148 @@ moment, depuis la copie la plus récente que l'appelant lit, pour la carte à pa
 jamais servi, survit à la purge du finding et disparaît quand l'action sort de `done`. Un
 `PATCH` qui ne change rien n'ajoute rien. Chaque refus que le Hub
 formule lui-même porte `{"detail":"…"}`.
+
+### Le lien Jira
+
+Avec `Hub:Jira` posé, une action peut suivre un ticket Jira, voir
+[CONFIGURATION-FR.md](CONFIGURATION-FR.md#lien-jira). Sans lui, les routes ci-dessous n'existent pas
+et `/api/status` ne dit rien de Jira. `POST /api/actions` est inchangé et dépose toujours une action
+sans ticket, sauf pour un finding membre d'une autre action (voir `join` plus bas), qui n'en a pas à
+lui : `409 action_exists`. `PATCH /api/actions` est inchangé aussi, sauf sur une action qui suit un
+ticket ou dont le ticket est en cours de création. Une fois l'appelant, le corps et le finding
+vérifiés, de sorte qu'un `400` ou un `404` passe avant, ce `PATCH` est un `409` avec le code
+`action_linked` et `This action follows its Jira ticket; change it in Jira.`, puisque Jira porte son
+statut, ou `409 jira_link_pending` tant que le ticket est en cours de création.
+
+**`GET /api/status`** gagne `jira` et `email` :
+
+```json
+{"jira": {"enabled": true, "base_url": "https://example.atlassian.net/", "last_error": null,
+          "last_success_at_ms": 1760003600000},
+ "email": "ada@example.com"}
+```
+
+`base_url` est le site que les liens des tickets ouvrent. `last_error` est le code de problème de
+l'échec qui dure, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable` ou `jira_rate_limited`, et `null` depuis que
+Jira a répondu à la synchronisation. `last_success_at_ms` dit quand il l'a fait, `null` avant la
+première fois. Tant qu'un échec dure, les actions gardent leur dernier statut connu. `email` est
+l'e-mail de l'appelant, tiré de la revendication d'e-mail de la session ou, quand
+`Hub:Auth:IdentityClaim` vaut `email`, de l'identité elle-même, et il est absent quand le Hub n'en a
+pas. La boîte de dialogue de "Prendre" cherche dans Jira avec lui.
+
+**`POST /api/actions/jira`** ouvre, lie, reprend ou rejoint un ticket. Le corps est du JSON :
+
+| Champ              | Requis par  | Est                                                                                                       |
+|--------------------|-------------|-----------------------------------------------------------------------------------------------------------|
+| `signature`        | tout mode   | La signature du finding, telle que `/api/findings` la donne                                               |
+| `mode`             | tout mode   | `take`, `assign`, `link`, `resume` ou `join`                                                              |
+| `project`          | facultatif  | Une clé de projet Jira. Sinon la route du service du finding, sinon `Hub:Jira:DefaultProject`             |
+| `assignee_id`      | facultatif  | La personne à qui va le nouveau ticket : le `id` d'une entrée de `GET /api/jira/assignable`, 256 caractères au plus |
+| `issue_key`        | `link`      | La clé d'un ticket, comme `OPS-12`                                                                        |
+| `action_signature` | `join`      | La signature du jumeau dont l'action est rejointe par le finding                                          |
+| `create_anyway`    | facultatif  | `true` pour ouvrir un nouveau ticket bien qu'un jumeau du finding en ait un. `false` par défaut           |
+
+- **`take`** ouvre un ticket pour le finding et dépose son action en cours, avec l'appelant pour
+  responsable. Un finding dont l'action n'a pas de ticket, ou a un lien rompu, en reçoit un sans
+  changement de statut : l'appelant en devient le responsable.
+- **`assign`** fait de même sans nommer l'appelant responsable. L'action est déposée à faire, et le
+  ticket va à la personne que `assignee_id` nomme, s'il y en a une. Jira porte alors qui y travaille.
+- **`link`** relie le finding à un ticket que quelqu'un a ouvert à la main. Le Hub le demande
+  d'abord à Jira, et l'action prend le statut du ticket tout de suite plutôt qu'à la prochaine
+  lecture. Un finding sans action en reçoit une. Une action terminée est refusée, sauf celle que le
+  moteur contredit ou qui est revenue, jugée comme `resume` la juge : c'est ainsi qu'un ticket créé
+  par un `resume` sans réponse de Jira est rattaché à l'action, qui repasse alors à faire avec un
+  événement, comme un `resume` la laisse.
+- **`resume`** ouvre un nouveau ticket pour une action terminée que le moteur contredit ou qui est
+  revenue, sur toutes les sources et jugée comme le récap la juge : à partir du jour terminé plus
+  `Hub:Jira:GraceDays` tant qu'elle suit un ticket, du jour terminé lui-même sinon. Il relie le nouveau ticket à l'ancien par un lien Jira de type `Relates`, et l'action
+  repasse à faire et suit le nouveau ticket. L'ancienne clé reste dans les événements de l'action.
+  Une correction faite dans le Hub avant Jira, ou dont le ticket est rompu, n'a pas d'ancien
+  ticket : le nouveau dit plutôt quand elle a été faite.
+- **`join`** fait du finding un membre de l'action de son jumeau, pour qu'il suive ce ticket. Deux
+  signatures sont jumelles quand elles partagent le service, l'endpoint et le hash du gabarit et ne
+  diffèrent que par le type du finding, sinon `400`. L'action du jumeau doit suivre un ticket.
+
+Le Hub fait aussi grandir une action de lui-même. À chaque lecture de Jira, un jumeau ou un
+successeur de filiation que le Hub a vu pour la première fois après la pose du lien (selon le
+`first_seen_ms` du finding) et sans action propre devient membre de l'action, et aucun ticket n'est
+créé. Un jumeau déjà là au moment du lien reste tel quel : un `take` sur lui répond `409
+jira_twin_linked`, puis `join` ou `create_anyway`. Le verdict du moteur est alors jugé sur les signatures de tous ses membres.
+
+Une réponse est `201` quand un ticket a été créé (`take`, `assign`, `resume`) et `200` sinon, avec
+l'action telle que `POST /api/actions` la répond, plus `jira` dès qu'elle suit un ticket :
+
+```json
+{"signature": "n_plus_one_sql:order-svc:…", "status": "in_progress", "owner": "ada@example.com",
+ "owner_display": "Ada Lovelace", "created_by": "ada@example.com", "created_at_ms": 1760000000000,
+ "updated_at_ms": 1760000000000, "done_at_ms": null,
+ "jira": {"issue_key": "OPS-12", "url": "https://example.atlassian.net/browse/OPS-12",
+          "state": "linked", "category": null}}
+```
+
+`state` vaut `linked`, ou `broken` quand Jira ne montre plus le ticket, ce qui rend l'action de
+nouveau manuelle avec son dernier statut. `category` est la catégorie de statut du ticket telle que
+Jira la donne : `new` se lit à faire, `indeterminate` en cours et `done` terminé, et le Hub compare
+cette clé, jamais le nom du statut. `category` vaut `null` jusqu'à la première lecture, toutes les
+`Hub:Jira:PollInterval`, et `read_at_ms`, l'heure de cette lecture, est absent jusque-là, comme
+`assignee_display` tant que le ticket n'a pas de responsable. La clé et la page sont celles du
+ticket tel que lu en dernier : un ticket déplacé vers un autre projet est suivi sous sa nouvelle clé.
+`jira` est absent pour une action sans ticket, et `GET /api/recap` le porte sur chaque `action` de la
+même façon. Là, et dans le résultat d'une tâche de récap, `jira` est lu à l'envoi de la réponse, tandis
+que le reste d'un récap gardé reste tel qu'il a été calculé : une lecture du ticket qui l'a trouvé
+inchangé déplace `read_at_ms` sans recalculer le récap. Un rapport figé garde le ticket tel qu'il a
+été figé.
+
+Le Hub juge une requête dans l'ordre d'une action et avant de rien demander à Jira : l'appelant
+(`403 unknown_caller`), l'origine de la requête (`403`, `415`), `actions.write` (`403
+actions_forbidden`), le corps (`400`, `413` au-delà de 8 Kio), puis le finding (`404
+unknown_finding`, `403 action_read_only`). Il refuse ensuite avec :
+
+| Réponse                          | Quand                                                                                                                                                    |
+|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `400 invalid_request`            | Une règle du corps. Aucun projet donné, routé ni par défaut : `project is required: the service has no Jira route and Hub:Jira:DefaultProject is unset.`. Un `join` de signatures qui ne sont pas jumelles |
+| `404 no_action`                  | `resume`, ou `join` vers un finding qui n'a pas d'action                                                                                                  |
+| `409 action_exists`              | Le finding appartient déjà à une action autre que celle demandée, comme membre d'une autre, ou a reçu une action propre pendant son `join`. Le second de deux `take` simultanés reçoit ce code ou `409 jira_link_pending`, avant tout appel à Jira, donc un seul ticket est créé |
+| `409 action_done`                | `take`, `assign` ou `link` sur une action terminée. Elle garde son verdict, et `resume` s'offre si le moteur la contredit ou si elle est revenue, `link` aussi alors |
+| `409 action_linked`              | L'action suit déjà un ticket                                                                                                                              |
+| `409 jira_link_pending`          | Un ticket est en cours de création pour l'action, ou un `resume` la concernant tourne ; un `link` qui la reprend répond de même alors. Réessayez dans un instant                                           |
+| `409 jira_twin_linked`           | `take` ou `assign` sur un finding sans action dont le jumeau suit un ticket. Le corps ajoute `issue_key` et `action_signature` : rejoignez-le avec `join`, ou répétez avec `create_anyway: true` |
+| `409 action_not_resumable`       | `resume` d'une action qui n'est pas terminée, que le moteur ne contredit pas et qu'il ne voit pas revenir, dont le ticket est en cours de création, ou dont le Hub n'a pas lu le ticket depuis qu'il est lié |
+| `409 action_not_linked`          | `join` vers une action qui ne suit aucun ticket                                                                                                            |
+| `422 jira_issue_not_found`       | `link` : Jira ne connaît pas ce ticket, ou le compte du Hub ne le voit pas                                                                                 |
+| `422 jira_rejected`              | Jira a refusé la requête, par exemple un champ obligatoire absent du ticket. `detail` est l'explication de Jira elle-même, 500 caractères au plus, sans URL, en-tête ni jeton |
+| `502 jira_unauthorized`          | Jira a refusé le jeton du Hub, qui a peut-être expiré                                                                                                       |
+| `502 jira_forbidden`             | Le compte Jira du Hub n'a pas le droit de faire cela                                                                                                        |
+| `502 jira_unreachable`           | Jira n'a pas répondu dans `Hub:HttpTimeout`, ou a répondu `5xx`                                                                                             |
+| `503 jira_rate_limited`          | Jira a répondu `429` : il n'a rien traité. `Retry-After` reprend le sien, en secondes et 300 au plus, quand il en a envoyé un. Réessayez alors               |
+
+Un refus n'écrit rien, sauf le `502 jira_unreachable` d'un `take` ou d'un `assign`. Le ticket peut
+alors exister, donc le Hub garde l'action réservée : un autre `take` répond `409 jira_link_pending`
+pendant au moins 10 minutes. Le premier passage de synchronisation après cela rend l'action de
+nouveau manuelle, avec son statut et sans lien, et `link` rattache le ticket si Jira l'a créé. Un
+`resume` ne réserve rien : après un `502 jira_unreachable`, regardez dans Jira avant de réessayer, et
+rattachez avec `link` un ticket qu'il a créé. L'écran le dit dans les deux cas, le ticket a peut-être
+été créé.
+
+**`GET /api/jira/assignable?project=OPS&query=ada`** liste les personnes à qui un ticket du projet
+peut aller, pour un appelant que le Hub sait nommer et qui détient `actions.write` quelque part.
+`project` est une clé de projet Jira et `query` compte de 1 à 64 caractères sans caractère de
+contrôle, sinon `400 invalid_request`. La réponse est `[{"id": "…", "display": "Ada Lovelace"}]`,
+`id` étant l'identifiant de compte sur Cloud et le nom d'utilisateur sur Data Center, et ce que
+`assignee_id` prend. Les refus de Jira eux-mêmes sont ceux du tableau ci-dessus.
+
+**`GET /api/jira/routes`** répond `{"default_project": "OPS", "routes": [{"service": "checkout-api",
+"project": "SHOP"}]}` : le projet où s'ouvrent les tickets de chaque service, par nom de service, et
+`Hub:Jira:DefaultProject` (`null` s'il n'est pas posé), sur lequel retombe un service sans route.
+Il exige `labels.write` quelque part, sinon `403 jira_routes_forbidden`. Avec le contrôle d'accès,
+un appelant liste les services qu'il peut router, comme pour le nom d'un service.
+
+**`PUT /api/jira/routes`** prend `{"service": "checkout-api", "project": "SHOP"}`, et `null` comme
+projet pour revenir au défaut. Un corps sans `project` est un `400`. Il répond `204`, et se juge
+comme le nom d'un service, sur chaque copie de chaque finding du service : `404 unknown_service`
+quand l'appelant n'en lit aucune, `403 jira_route_read_only` quand il en lit une qu'il ne peut pas
+router, et avant cela `403 unknown_caller`, les `403` et `415` d'une origine, `403
+jira_routes_forbidden`, `400` et `413`.
 
 ## Libellés d'endpoint
 
@@ -1708,6 +1865,13 @@ est dans [ACCESS-CONTROL-FR.md](ACCESS-CONTROL-FR.md) ; ce qui change sur le fil
   `403 {"detail":"You may not name services."}`, puis `404 {"detail":"The Hub holds no finding
   of this service."}` ou `403 {"detail":"You can read this service but not name it."}`. Un jeton
   machine ne détient ni l'une ni l'autre des permissions.
+- **Jira** (avec `Hub:Jira` seulement). `POST /api/actions/jira` suit l'ordre des actions, sur les
+  copies du finding que l'appelant lit. `GET /api/jira/assignable` exige un appelant que le Hub sait
+  nommer et `actions.write` quelque part. `GET` et `PUT /api/jira/routes` suivent l'ordre du nom
+  d'un service, avec `labels.write` : `403 {"detail":"You may not choose the Jira project of
+  services."}`, puis `404 {"detail":"The Hub holds no finding of this service."}` ou
+  `403 {"detail":"You can read this service but not choose its Jira project."}`. Un jeton machine
+  ne détient aucune de ces permissions.
 - **Les analyses.** Une seule règle décide qui voit la ligne d'un run et ouvre son
   rapport : un run de démon exige `findings.read` et `sources.read` sur le démon entier ;
   un run sur un backend de traces exige `traces.read` sur le service demandé, ou sur le
@@ -1915,6 +2079,7 @@ divulgation garde son `{"reason":"…"}` sans `detail`. Une réponse sans corps 
 - Analyses : `analysis_engine_missing`, `detection_knob_unsupported`, `fetch_concurrency_unsupported`, `analysis_forbidden`.
 - Connexion du terminal et jetons : `browser_session_required`, `browser_not_allowed`, `unknown_token`, `session_ending`, `invalid_user_code`, `no_pending_sign_in`, `too_many_user_codes`.
 - Findings, actions et libellés : `actions_forbidden`, `action_read_only`, `unknown_finding`, `action_exists`, `no_action`, `endpoint_labels_forbidden`, `service_labels_forbidden`, `unknown_endpoint`, `unknown_service`, `endpoint_label_read_only`, `service_label_read_only`.
+- Tickets Jira des actions : `action_done`, `action_linked`, `action_not_resumable`, `action_not_linked`, `jira_twin_linked`, `jira_link_pending`, `jira_unauthorized`, `jira_forbidden`, `jira_unreachable`, `jira_rate_limited`, `jira_rejected`, `jira_issue_not_found`, `jira_routes_forbidden`, `jira_route_read_only`.
 - Acquittements et leur relais vers un daemon : `acks_not_relayed`, `acks_forbidden`, `ack_read_only`, `unknown_finding_at_source`, `unknown_ack_at_source`, `daemon_unreachable`, `daemon_timeout`, `daemon_refused_signature`, `daemon_refused_credential`, `daemon_ack_not_found`, `daemon_already_acked`, `daemon_acks_disabled`, `daemon_ack_store_full`, `daemon_unexpected_answer`, `not_a_daemon`.
 - Récaps : `invalid_recap_query`, `recap_reports_forbidden`.
 - Cartes : `invalid_card_query`, `cards_forbidden`, `card_sources_forbidden`, `card_engine_missing`, `cards_busy`, `card_not_rendered`, `card_field_undrawable`, `card_organisation_undrawable`, `card_domain_too_long`, `card_language_unsupported`, `card_country_unsupported`, `card_domain_missing`, `card_attachment_unchecked`, `card_key_forbidden`, `card_key_failed`, `unknown_card_key`, `invalid_revocation_date`.

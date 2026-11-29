@@ -71,7 +71,6 @@ public static partial class ApiEndpoints
         var copies = await database.ReadFindingCopiesAsync(write.Signature, cancellationToken);
         if (RefuseCopies(copies, reads, writes) is { } refused)
             return refused;
-
         // A done action keeps the finding as the caller sees it, never a copy they may not read.
         IReadOnlyList<string>? freezeFrom =
             reads.Patterns is null ? null : [.. copies.Where(reads.Reads).Select(copy => copy.Source)];
@@ -79,10 +78,13 @@ public static partial class ApiEndpoints
         var outcome = create
             ? await FileActionAsync(database, write, identity, request, nowMs, freezeFrom, cancellationToken)
             // A take over keeps the status, which a take never carries, and names the caller as a POST take does.
+            // With Jira, a linked action follows its ticket and is changed there, and one whose ticket is being
+            // created waits for it: done meanwhile, it would be brought back to do by the ticket. Checked in the
+            // write's transaction, so a take racing this PATCH cannot slip between a check and the write.
             : await database.UpdateActionAsync(
                 write.Signature, write.Status, write.Take ? identity : write.Owner, write.Take || write.OwnerSet,
                 write.Take ? request.HttpContext.User.FindFirstValue(AccessCaller.DisplayNameClaim) : null,
-                identity, nowMs, freezeFrom, cancellationToken);
+                identity, nowMs, freezeFrom, options.Jira is not null, cancellationToken);
         return await ActionAnswerAsync(outcome, create, write.Signature, database, request, cancellationToken);
     }
 
@@ -143,6 +145,10 @@ public static partial class ApiEndpoints
                     "This finding already has an action; change it with PATCH.");
             case ActionWriteOutcome.Missing:
                 return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoAction, "This finding has no action yet.");
+            case ActionWriteOutcome.JiraLinked:
+                return ActionLinkedProblem();
+            case ActionWriteOutcome.JiraPending:
+                return LinkPendingProblem();
             case ActionWriteOutcome.Busy:
                 request.HttpContext.Response.Headers.RetryAfter = "1";
                 return TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
