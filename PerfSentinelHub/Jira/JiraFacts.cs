@@ -79,7 +79,7 @@ public static class JiraFacts
     }
 
     // The Hub has no page per finding: the link opens the recap of the finding's service.
-    private static Uri? HubLink(Uri? publicUrl, string service)
+    internal static Uri? HubLink(Uri? publicUrl, string service)
     {
         return publicUrl is null ? null : new Uri(publicUrl, "#/recap?service=" + Uri.EscapeDataString(service));
     }

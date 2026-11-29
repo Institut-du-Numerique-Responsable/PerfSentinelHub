@@ -278,12 +278,15 @@ public sealed partial class HubDatabase
     ///     Stores what one read of the ticket found, under the key Jira answered with, which is a new one
     ///     when the ticket moved. When <paramref name="actionStatus" /> differs from the action's, the action
     ///     takes it with an event by <c>jira:</c> and the key, entering done as <see cref="UpdateActionAsync" />
-    ///     does, at <paramref name="doneAtMs" /> when Jira dated it.
+    ///     does, at <paramref name="doneAtMs" /> when Jira dated it. The read was asked under
+    ///     <paramref name="expectedIssueKey" />: a link that has left that key or is no longer linked since,
+    ///     relinked or resumed, drops it whole.
     /// </summary>
     // The ticket's reading, the status it maps to and the clock, each its own column or check.
 #pragma warning disable S107
     public async Task ApplyJiraReadAsync(
         string signature,
+        string expectedIssueKey,
         string issueKey,
         string category,
         string? assigneeDisplay,
@@ -295,6 +298,15 @@ public sealed partial class HubDatabase
     {
         var changed = await WriteTransactionAsync(false, async (connection, transaction) =>
         {
+            // A one-row no-op that tells whether the link still reads from the key the read was asked under.
+            if (await RunAsync(connection, transaction, """
+                                                        UPDATE jira_links SET state = state
+                                                        WHERE signature = $signature AND issue_key = $expected
+                                                          AND state = 'linked';
+                                                        """, cancellationToken,
+                    (SignatureParameter, signature), ("$expected", expectedIssueKey)) == 0)
+                return false;
+
             // The recap shows the key, the category and the assignee, so only a change of one of those moves its
             // version; a read that found the ticket as it was only dates the link.
             var shown = await RunAsync(connection, transaction, """
@@ -367,14 +379,26 @@ public sealed partial class HubDatabase
         return true;
     }
 
-    /// <summary>Marks a link whose ticket cannot be read, or whose reservation never got one, broken.</summary>
-    public async Task MarkJiraLinkBrokenAsync(string signature, long nowMs, CancellationToken cancellationToken)
+    /// <summary>
+    ///     Marks a link whose ticket cannot be read, or whose reservation never got one, broken, while it
+    ///     still holds <paramref name="expectedIssueKey" />, empty for a reservation: a link relinked or
+    ///     completed since it was read wins.
+    /// </summary>
+    public async Task MarkJiraLinkBrokenAsync(
+        string signature,
+        string expectedIssueKey,
+        long nowMs,
+        CancellationToken cancellationToken)
     {
         TouchRecapInputs();
         await WriteAsync(false, command =>
         {
-            command.CommandText = "UPDATE jira_links SET state = 'broken', read_at_ms = $at_ms WHERE signature = $signature;";
+            command.CommandText = """
+                                  UPDATE jira_links SET state = 'broken', read_at_ms = $at_ms
+                                  WHERE signature = $signature AND issue_key = $expected AND state <> 'broken';
+                                  """;
             command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue("$expected", expectedIssueKey);
             command.Parameters.AddWithValue(AtMsParameter, nowMs);
             return command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
@@ -401,6 +425,56 @@ public sealed partial class HubDatabase
             command.Parameters.AddWithValue(AtMsParameter, nowMs);
             return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
         }, cancellationToken);
+    }
+
+    /// <summary>Forgets a verdict whose comment Jira did not take, so the next pass posts it again.</summary>
+    public Task ForgetJiraCommentAsync(
+        string signature,
+        string issueKey,
+        string verdict,
+        CancellationToken cancellationToken)
+    {
+        return WriteAsync(false, command =>
+        {
+            command.CommandText = """
+                                  DELETE FROM jira_comments
+                                  WHERE signature = $signature AND issue_key = $issue_key AND verdict = $verdict;
+                                  """;
+            command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue(IssueKeyParameter, issueKey);
+            command.Parameters.AddWithValue("$verdict", verdict);
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    ///     The findings the Hub knows that are twins of one of these signatures, by <see cref="JiraRules.TwinKey" />,
+    ///     these signatures left out.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ReadFindingTwinsAsync(
+        IReadOnlyCollection<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        List<string> keys = [.. signatures.Select(JiraRules.TwinKey).OfType<string>().Distinct(StringComparer.Ordinal)];
+        if (keys.Count == 0)
+            return [];
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT signature FROM findings
+                              WHERE instr(signature, ':') > 0
+                                AND substr(signature, instr(signature, ':') + 1) IN (SELECT value FROM json_each($keys))
+                                AND signature NOT IN (SELECT value FROM json_each($signatures))
+                              ORDER BY signature;
+                              """;
+        command.Parameters.AddWithValue("$keys", JsonArray(keys));
+        command.Parameters.AddWithValue("$signatures", JsonArray([.. signatures]));
+        var twins = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            twins.Add(reader.GetString(0));
+        return twins;
     }
 
     /// <summary>

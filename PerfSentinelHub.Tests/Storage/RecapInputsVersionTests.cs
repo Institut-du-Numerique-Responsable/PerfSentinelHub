@@ -64,12 +64,12 @@ public sealed class RecapInputsVersionTests : IAsyncLifetime
         steps.Add(_database.RecapInputsVersion);
         await _database.AttachActionMemberAsync("sig", "twin", "twin", "alice", 4_000, Token);
         steps.Add(_database.RecapInputsVersion);
-        await _database.ApplyJiraReadAsync("sig", "OPS-3", "new", "Bob", "todo", null, 5_000, Token);
+        await _database.ApplyJiraReadAsync("sig", "OPS-3", "OPS-3", "new", "Bob", "todo", null, 5_000, Token);
         steps.Add(_database.RecapInputsVersion);
-        await _database.MarkJiraLinkBrokenAsync("sig", 6_000, Token);
+        await _database.MarkJiraLinkBrokenAsync("sig", "OPS-3", 6_000, Token);
         steps.Add(_database.RecapInputsVersion);
         var beforeBareRead = _database.RecapInputsVersion;
-        await _database.ApplyJiraReadAsync("sig", "OPS-3", "new", "Bob", "todo", null, 7_000, Token);
+        await _database.ApplyJiraReadAsync("sig", "OPS-3", "OPS-3", "new", "Bob", "todo", null, 7_000, Token);
 
         Assert.All(steps.Zip(steps.Skip(1)), pair => Assert.True(pair.Second > pair.First));
         Assert.Equal(beforeBareRead, _database.RecapInputsVersion);

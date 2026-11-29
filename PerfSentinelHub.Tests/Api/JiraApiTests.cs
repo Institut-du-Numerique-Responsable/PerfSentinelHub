@@ -340,8 +340,8 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     {
         var signature = await SeedAsync("n_plus_one_sql", "resume");
         (await SendAsync(Body(signature, "take"))).Dispose();
-        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "done", null, ActionStatuses.Done, 0, NowMs,
-            Token);
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "OPS-101", "done", null,
+            ActionStatuses.Done, 0, NowMs, Token);
         await DetectAsync(signature, 5, 3);
 
         using var response = await SendAsync(Body(signature, "resume"));
@@ -362,8 +362,8 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
     {
         var signature = await SeedAsync("n_plus_one_sql", "resume-confirmed");
         (await SendAsync(Body(signature, "take"))).Dispose();
-        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "done", null, ActionStatuses.Done, 0, NowMs,
-            Token);
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "OPS-101", "done", null,
+            ActionStatuses.Done, 0, NowMs, Token);
         await SealAsync(5);
 
         using var response = await SendAsync(Body(signature, "resume"));

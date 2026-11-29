@@ -141,6 +141,8 @@ if (builder.Configuration.GetSection($"{HubOptions.SectionName}:Jira").Exists())
         })
         .RemoveAllLoggers();
     builder.Services.AddSingleton<IJiraClient, JiraClient>();
+    builder.Services.AddSingleton<JiraSyncPass>();
+    builder.Services.AddHostedService<JiraSyncWorker>();
 }
 
 builder.Services.AddSingleton<JiraHealth>();

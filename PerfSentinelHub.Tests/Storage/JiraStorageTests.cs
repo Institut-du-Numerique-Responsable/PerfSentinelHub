@@ -180,7 +180,7 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         await LinkDoneAsync("done-31d", now - 31 * Day);
         await LinkOpenAsync("open-ticket");
         await LinkOpenAsync("broken-ticket");
-        await Database.MarkJiraLinkBrokenAsync("broken-ticket", now, Token);
+        await Database.MarkJiraLinkBrokenAsync("broken-ticket", "PAY-1", now, Token);
 
         var polled = (await Database.ReadJiraLinksToPollAsync(now, Token)).Select(link => link.Signature).ToList();
 
@@ -196,9 +196,9 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         await Database.CreateActionAsync("read-applied", ActionStatuses.Todo, "alice", null, "alice", 100, null, Token);
         await Database.LinkExistingActionAsync("read-applied", "PAY-3", "PAY", "alice", 150, Token);
 
-        await Database.ApplyJiraReadAsync("read-applied", "PAY-3", "indeterminate", "Bob Durand",
+        await Database.ApplyJiraReadAsync("read-applied", "PAY-3", "PAY-3", "indeterminate", "Bob Durand",
             ActionStatuses.InProgress, null, 200, Token);
-        await Database.ApplyJiraReadAsync("read-applied", "PAY-3", "indeterminate", "Bob Durand",
+        await Database.ApplyJiraReadAsync("read-applied", "PAY-3", "PAY-3", "indeterminate", "Bob Durand",
             ActionStatuses.InProgress, null, 250, Token);
 
         Assert.Equal(new JiraLinkRow("read-applied", "PAY-3", "PAY", "linked", "indeterminate", "Bob Durand", null, 250),
@@ -218,7 +218,8 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         await Database.CreateActionAsync("read-done", ActionStatuses.InProgress, null, null, "alice", 100, null, Token);
         await Database.LinkExistingActionAsync("read-done", "PAY-4", "PAY", "alice", 150, Token);
 
-        await Database.ApplyJiraReadAsync("read-done", "OPS-9", "done", null, ActionStatuses.Done, 180, 200, Token);
+        await Database.ApplyJiraReadAsync("read-done", "PAY-4", "OPS-9", "done", null, ActionStatuses.Done, 180, 200,
+            Token);
 
         var link = await Database.ReadJiraLinkAsync("read-done", Token);
         Assert.Equal("OPS-9", link!.IssueKey);
@@ -227,6 +228,33 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
         var action = Assert.Single(await Database.ReadActionsAsync(["read-done"], Token));
         Assert.Equal(180, action.DoneAtMs);
         Assert.Equal("jira:OPS-9", action.Events[^1].By);
+    }
+
+    [Fact]
+    public async Task A_read_of_a_key_the_link_left_meanwhile_is_dropped()
+    {
+        await Database.CreateActionAsync("read-relinked", ActionStatuses.Todo, null, null, "alice", 100, null, Token);
+        await Database.LinkExistingActionAsync("read-relinked", "PAY-5", "PAY", "alice", 150, Token);
+        await Database.RelinkJiraActionAsync("read-relinked", "PAY-6", "PAY", "alice", 160, Token);
+
+        await Database.ApplyJiraReadAsync("read-relinked", "PAY-5", "PAY-5", "done", null, ActionStatuses.Done, 170,
+            200, Token);
+
+        Assert.Equal(new JiraLinkRow("read-relinked", "PAY-6", "PAY", "linked", null, null, null, null),
+            await Database.ReadJiraLinkAsync("read-relinked", Token));
+        Assert.Equal(ActionStatuses.Todo,
+            Assert.Single(await Database.ReadActionsAsync(["read-relinked"], Token)).Status);
+    }
+
+    [Fact]
+    public async Task A_stale_reservation_completed_before_the_mark_stays_linked()
+    {
+        await Reserve("stale-completed");
+        await Database.CompleteJiraLinkAsync("stale-completed", "PAY-8", "PAY", "alice", 200, Token);
+
+        await Database.MarkJiraLinkBrokenAsync("stale-completed", "", 300, Token);
+
+        Assert.Equal("linked", (await Database.ReadJiraLinkAsync("stale-completed", Token))!.State);
     }
 
     [Fact]
@@ -344,8 +372,8 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
     private async Task LinkDoneAsync(string signature, long doneAtMs)
     {
         await LinkOpenAsync(signature);
-        await Database.ApplyJiraReadAsync(signature, "PAY-1", "done", null, ActionStatuses.Done, doneAtMs, doneAtMs,
-            Token);
+        await Database.ApplyJiraReadAsync(signature, "PAY-1", "PAY-1", "done", null, ActionStatuses.Done, doneAtMs,
+            doneAtMs, Token);
     }
 
     private async Task<long> ScalarAsync(string sql)

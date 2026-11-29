@@ -179,8 +179,9 @@ public static partial class ApiEndpoints
             return ActionExistsProblem();
 
         // The action takes the ticket's state now rather than at the next sync.
-        await database.ApplyJiraReadAsync(write.Signature, issue.Key, issue.Category, issue.AssigneeDisplay, status,
-            JiraRules.DoneAtMs(issue, null, gesture.NowMs), gesture.NowMs, CancellationToken.None);
+        await database.ApplyJiraReadAsync(write.Signature, issue.Key, issue.Key, issue.Category,
+            issue.AssigneeDisplay, status, JiraRules.DoneAtMs(issue, null, gesture.NowMs), gesture.NowMs,
+            CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status200OK);
     }
 

@@ -5,6 +5,13 @@ namespace PerfSentinelHub.Recaps;
 /// <summary>What a done action is judged over: its signature and its members', from its reference day.</summary>
 public sealed record ActionBasis(IReadOnlySet<string> Signatures, int ReferenceDay);
 
+/// <summary>A verdict with the facts a Jira comment on it gives.</summary>
+public sealed record ActionJudgement(
+    string Verdict,
+    IReadOnlyList<string> Signatures,
+    int ReferenceDay,
+    int? LastDetectedDay);
+
 /// <summary>
 ///     The verdict of a done action over every signature it covers, shared by the recap, the cards and
 ///     the Jira sync. Linked actions count from the done day plus the grace.
@@ -37,13 +44,33 @@ public static class ActionVerdict
         int graceDays,
         CancellationToken cancellationToken)
     {
+        return (await JudgementAsync(database, actionSignature, doneAtMs, linked, graceDays, cancellationToken))
+            .Verdict;
+    }
+
+    /// <summary>
+    ///     <see cref="JudgeAsync" /> with what a comment on it says: the signatures judged, the reference day
+    ///     and the last day one of them was detected after it, null for none.
+    /// </summary>
+    public static async Task<ActionJudgement> JudgementAsync(
+        HubDatabase database,
+        string actionSignature,
+        long doneAtMs,
+        bool linked,
+        int graceDays,
+        CancellationToken cancellationToken)
+    {
         var basis = Basis(actionSignature, await database.ReadActionMembersAsync(actionSignature, cancellationToken),
             ActionConfirmation.ReferenceDay(doneAtMs, linked, graceDays));
         List<string> signatures = [.. basis.Signatures];
         var sources = await database.ReadSeenSourcesAsync(signatures, cancellationToken);
+        var seen = sources.ToHashSet(StringComparer.Ordinal);
         var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
             signatures, sources, basis.ReferenceDay, cancellationToken);
-        return Judge(basis, sources.ToHashSet(StringComparer.Ordinal), detected, sealedReachable);
+        var lastDetected = detected.Where(item => seen.Contains(item.SourceId))
+            .Select(item => (int?)item.Day).Max();
+        return new ActionJudgement(Judge(basis, seen, detected, sealedReachable), signatures, basis.ReferenceDay,
+            lastDetected);
     }
 
     /// <summary>
