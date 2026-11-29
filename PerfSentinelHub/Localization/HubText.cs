@@ -303,6 +303,10 @@ public static class HubText
             "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} time since.",
         ["jira.ticket.resume.other"] =
             "This ticket resumes {key}, marked done on {day}. Perf Sentinel has detected the finding {count} times since.",
+        ["jira.ticket.resume_hub.one"] =
+            "This ticket resumes a fix marked done on {day} in Perf Sentinel Hub. Perf Sentinel has detected the finding {count} time since.",
+        ["jira.ticket.resume_hub.other"] =
+            "This ticket resumes a fix marked done on {day} in Perf Sentinel Hub. Perf Sentinel has detected the finding {count} times since.",
         ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
         ["jira.verdict.contradicted.one"] = "Still detected on {day}, {count} time, after it was marked done",
         ["jira.verdict.contradicted.other"] = "Still detected on {day}, {count} times, after it was marked done",
@@ -613,6 +617,10 @@ public static class HubText
             "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
         ["jira.ticket.resume.other"] =
             "Ce ticket reprend {key}, marqué terminé le {day}. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume_hub.one"] =
+            "Ce ticket reprend un correctif marqué terminé le {day} dans Perf Sentinel Hub. Perf Sentinel a détecté le finding {count} fois depuis.",
+        ["jira.ticket.resume_hub.other"] =
+            "Ce ticket reprend un correctif marqué terminé le {day} dans Perf Sentinel Hub. Perf Sentinel a détecté le finding {count} fois depuis.",
         ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
         ["jira.verdict.contradicted.one"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
         ["jira.verdict.contradicted.other"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",

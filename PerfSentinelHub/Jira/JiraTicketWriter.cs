@@ -6,8 +6,11 @@ using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Jira;
 
-/// <summary>What a ticket says again about the finding it resumes: the previous key, the day it was done, the detections since.</summary>
-public sealed record JiraResumeFacts(string PreviousKey, int DoneDay, int DetectionsSince);
+/// <summary>
+///     What a ticket says again about the finding it resumes: the previous key (null for a fix done in the Hub
+///     with no ticket to relate to), the day it was done, the detections since.
+/// </summary>
+public sealed record JiraResumeFacts(string? PreviousKey, int DoneDay, int DetectionsSince);
 
 /// <summary>
 ///     Everything a ticket says, as the engine and the Hub's labels gave it. <c>Co2Grams</c> is the finding's
@@ -149,9 +152,12 @@ public static class JiraTicketWriter
 
     private static string Resumed(JiraResumeFacts resume, string lang)
     {
-        return HubText.Get(lang, "jira.ticket.resume." + HubLang.Plural(lang, resume.DetectionsSince),
-            ("day", Day(resume.DoneDay, lang)),
-            ("count", resume.DetectionsSince.ToString(CultureInfo.InvariantCulture)), ("key", resume.PreviousKey));
+        var count = ("count", resume.DetectionsSince.ToString(CultureInfo.InvariantCulture));
+        var day = ("day", Day(resume.DoneDay, lang));
+        var plural = HubLang.Plural(lang, resume.DetectionsSince);
+        return resume.PreviousKey is { } key
+            ? HubText.Get(lang, "jira.ticket.resume." + plural, day, count, ("key", key))
+            : HubText.Get(lang, "jira.ticket.resume_hub." + plural, day, count);
     }
 
     private static string Day(int sinceEpoch, string lang)

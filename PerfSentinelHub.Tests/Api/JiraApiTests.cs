@@ -104,9 +104,136 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         _jira.CreateGate.SetResult();
         using var firstResponse = await first;
 
+        // The first take's action exists by then, with its ticket being created.
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        Assert.Equal("action_exists", (await JsonOf(second))["code"]!.GetValue<string>());
+        Assert.Equal("jira_link_pending", (await JsonOf(second))["code"]!.GetValue<string>());
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        Assert.Single(_jira.Created);
+    }
+
+    // ------------------------------------------------------------ an action that exists
+
+    [Fact]
+    public async Task Take_on_an_action_with_no_ticket_opens_one_keeps_its_status_and_names_the_caller()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "existing-take");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Todo, "bob", null, "bob", NowMs, null,
+            Token);
+
+        using var response = await SendAsync(Body(signature, "take", assignee: "acc-1"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal("todo", body["status"]!.GetValue<string>());
+        Assert.Equal("alice", body["owner"]!.GetValue<string>());
+        Assert.Equal("OPS-101", body["jira"]!["issue_key"]!.GetValue<string>());
+        Assert.Equal(("OPS", "acc-1"), (Assert.Single(_jira.Created).ProjectKey, _jira.Created.Single().AssigneeId));
+        Assert.Equal("linked", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.State);
+    }
+
+    [Fact]
+    public async Task Assign_on_an_action_whose_ticket_broke_opens_a_new_one_and_keeps_its_owner()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "existing-broken");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.InProgress, "bob", null, "bob", NowMs,
+            null, Token);
+        await factory.Database.LinkExistingActionAsync(signature, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.MarkJiraLinkBrokenAsync(signature, "OPS-5", NowMs, Token);
+
+        using var response = await SendAsync(Body(signature, "assign", assignee: "acc-42"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal(("in_progress", "bob"), (body["status"]!.GetValue<string>(), body["owner"]!.GetValue<string>()));
+        Assert.Equal(new JiraLinkRow(signature, "OPS-101", "OPS", "linked", null, null, null, null),
+            await factory.Database.ReadJiraLinkAsync(signature, Token));
+    }
+
+    [Fact]
+    public async Task A_ticket_for_an_existing_action_is_refused_when_done_linked_or_pending_before_Jira()
+    {
+        var done = await SeedAsync("n_plus_one_sql", "existing-done");
+        var linked = await SeedAsync("n_plus_one_sql", "existing-linked");
+        var pending = await SeedAsync("n_plus_one_sql", "existing-pending");
+        await factory.Database.CreateActionAsync(done, ActionStatuses.Done, null, null, "bob", NowMs, null, Token);
+        await factory.Database.CreateActionAsync(linked, ActionStatuses.Todo, null, null, "bob", NowMs, null, Token);
+        await factory.Database.LinkExistingActionAsync(linked, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.TryReserveJiraActionAsync(pending, ActionStatuses.Todo, null, null, "bob", NowMs,
+            null, Token);
+
+        using var onDone = await SendAsync(Body(done, "take"));
+        using var onLinked = await SendAsync(Body(linked, "assign"));
+        using var onPending = await SendAsync(Body(pending, "take"));
+
+        Assert.Equal("action_done", (await JsonOf(onDone))["code"]!.GetValue<string>());
+        Assert.Equal("action_linked", (await JsonOf(onLinked))["code"]!.GetValue<string>());
+        Assert.Equal("jira_link_pending", (await JsonOf(onPending))["code"]!.GetValue<string>());
+        Assert.All([onDone, onLinked, onPending], answer => Assert.Equal(HttpStatusCode.Conflict, answer.StatusCode));
+        Assert.Equal(0, _jira.Calls);
+    }
+
+    [Fact]
+    public async Task Two_simultaneous_takes_of_an_existing_action_create_one_ticket()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "existing-double");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.Todo, null, null, "bob", NowMs, null,
+            Token);
+        _jira.CreateGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = SendAsync(Body(signature, "take"));
+        await WaitUntilAsync(() => !_jira.Created.IsEmpty);
+        using var second = await SendAsync(Body(signature, "take"));
+        _jira.CreateGate.SetResult();
+        using var firstResponse = await first;
+
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal("jira_link_pending", (await JsonOf(second))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        Assert.Single(_jira.Created);
+    }
+
+    [Fact]
+    public async Task A_refused_ticket_gives_an_existing_action_back_its_link_and_keeps_the_action()
+    {
+        var unlinked = await SeedAsync("n_plus_one_sql", "existing-refused");
+        var broken = await SeedAsync("n_plus_one_sql", "existing-refused-broken");
+        foreach (var signature in new[] { unlinked, broken })
+            await factory.Database.CreateActionAsync(signature, ActionStatuses.Todo, null, null, "bob", NowMs, null,
+                Token);
+        await factory.Database.LinkExistingActionAsync(broken, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.MarkJiraLinkBrokenAsync(broken, "OPS-5", NowMs, Token);
+        _jira.CreateFailure = (JiraFailure.Rejected, "Summary is too long.");
+
+        using var first = await SendAsync(Body(unlinked, "take"));
+        using var second = await SendAsync(Body(broken, "take"));
+
+        Assert.Equal("jira_rejected", (await JsonOf(first))["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, second.StatusCode);
+        Assert.Equal(2, (await factory.Database.ReadActionsAsync([unlinked, broken], Token)).Count);
+        Assert.Null(await factory.Database.ReadJiraLinkAsync(unlinked, Token));
+        var link = (await factory.Database.ReadJiraLinkAsync(broken, Token))!;
+        Assert.Equal(("OPS-5", "broken"), (link.IssueKey, link.State));
+        // The owner a take would have set is not set either.
+        Assert.All(await factory.Database.ReadActionsAsync([unlinked, broken], Token),
+            action => Assert.Null(action.Owner));
+    }
+
+    [Fact]
+    public async Task An_unreachable_Jira_keeps_the_existing_action_s_reservation_pending()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "existing-unreachable");
+        await factory.Database.CreateActionAsync(signature, ActionStatuses.InProgress, "bob", null, "bob", NowMs,
+            null, Token);
+        _jira.CreateFailure = (JiraFailure.Unreachable, null);
+
+        using var response = await SendAsync(Body(signature, "take"));
+        using var retry = await SendAsync(Body(signature, "take"));
+
+        Assert.Equal("jira_unreachable", (await JsonOf(response))["code"]!.GetValue<string>());
+        Assert.Equal("jira_link_pending", (await JsonOf(retry))["code"]!.GetValue<string>());
+        Assert.Equal("pending", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.State);
+        var action = Assert.Single(await factory.Database.ReadActionsAsync([signature], Token));
+        Assert.Equal(("in_progress", "bob"), (action.Status, action.Owner));
         Assert.Single(_jira.Created);
     }
 
@@ -355,6 +482,38 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
             StringComparison.Ordinal);
         var action = Assert.Single(await factory.Database.ReadActionsAsync([signature], Token));
         Assert.Equal(new StoredActionEvent("done", "todo", "alice", null, "alice", NowMs), action.Events[^1]);
+    }
+
+    [Fact]
+    public async Task Resume_of_a_fix_done_before_Jira_or_whose_ticket_broke_opens_a_ticket_related_to_none()
+    {
+        var unlinked = await SeedAsync("n_plus_one_sql", "resume-hub");
+        var broken = await SeedAsync("n_plus_one_sql", "resume-broken");
+        foreach (var signature in new[] { unlinked, broken })
+        {
+            await factory.Database.CreateActionAsync(signature, ActionStatuses.Done, null, null, "bob", 0, null,
+                Token);
+            await DetectAsync(signature, 5, 3);
+        }
+        await factory.Database.LinkExistingActionAsync(broken, "OPS-5", "OPS", "bob", NowMs, Token);
+        await factory.Database.MarkJiraLinkBrokenAsync(broken, "OPS-5", NowMs, Token);
+
+        using var first = await SendAsync(Body(unlinked, "resume"));
+        using var second = await SendAsync(Body(broken, "resume"));
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var body = await JsonOf(first);
+        Assert.Equal("todo", body["status"]!.GetValue<string>());
+        Assert.Equal("OPS-101", body["jira"]!["issue_key"]!.GetValue<string>());
+        Assert.Equal("linked", (await factory.Database.ReadJiraLinkAsync(broken, Token))!.State);
+        Assert.Empty(_jira.Links);
+        Assert.All(_jira.Created, draft =>
+        {
+            var text = Flatten(draft.Description);
+            Assert.Contains("This ticket resumes a fix marked done on", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("OPS-5", text, StringComparison.Ordinal);
+        });
     }
 
     [Fact]

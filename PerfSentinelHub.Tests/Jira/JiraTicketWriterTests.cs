@@ -244,6 +244,18 @@ public sealed class JiraTicketWriterTests
     }
 
     [Fact]
+    public void A_resume_with_no_previous_ticket_says_when_the_Hub_marked_it_done()
+    {
+        var facts = Base with { Resume = new JiraResumeFacts(null, Day("2026-11-20"), 2) };
+
+        Assert.Equal("This ticket resumes a fix marked done on 2026-11-20 in Perf Sentinel Hub. Perf Sentinel has " +
+                     "detected the finding 2 times since.", Plain(JiraTicketWriter.Description(facts))[^1]);
+        Assert.Equal("Ce ticket reprend un correctif marqué terminé le 20 nov. 2026 dans Perf Sentinel Hub. Perf " +
+                     "Sentinel a détecté le finding 2 fois depuis.",
+            Plain(JiraTicketWriter.Description(facts with { Language = "fr" }))[^1]);
+    }
+
+    [Fact]
     public void A_name_that_looks_like_a_placeholder_is_shown_as_written()
     {
         var facts = Base with

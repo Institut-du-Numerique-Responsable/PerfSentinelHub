@@ -212,6 +212,62 @@ public sealed partial class HubDatabase
         TouchRecapInputs();
     }
 
+    /// <summary>
+    ///     Reserves a ticket for an action that exists: a pending link, written only while the action is not done
+    ///     and has no link or a broken one. One statement, so of two simultaneous requests only the first gets true.
+    /// </summary>
+    public async Task<bool> TryReserveJiraLinkAsync(
+        string signature,
+        string identity,
+        long nowMs,
+        CancellationToken cancellationToken)
+    {
+        TouchRecapInputs();
+        var reserved = await WriteAsync(true, async command =>
+        {
+            command.CommandText = """
+                                  INSERT INTO jira_links(signature, issue_key, project_key, state, linked_by, linked_at_ms)
+                                  SELECT $signature, '', '', 'pending', $by, $at_ms
+                                  WHERE EXISTS (SELECT 1 FROM finding_actions WHERE signature = $signature AND status <> 'done')
+                                  ON CONFLICT(signature) DO UPDATE SET
+                                    issue_key = '', project_key = '', state = 'pending', category = NULL,
+                                    assignee_display = NULL, done_at_ms = NULL, read_at_ms = NULL,
+                                    linked_by = excluded.linked_by, linked_at_ms = excluded.linked_at_ms
+                                  WHERE jira_links.state = 'broken';
+                                  """;
+            command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue(ByParameter, identity);
+            command.Parameters.AddWithValue(AtMsParameter, nowMs);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+        }, cancellationToken);
+        TouchRecapInputs();
+        return reserved;
+    }
+
+    /// <summary>
+    ///     Gives an action that exists back the link it had before a reservation Jira refused: none, or the broken
+    ///     one. The action itself stays. Jira has answered by now, so the write waits its turn.
+    /// </summary>
+    public async Task RestoreJiraReservationAsync(
+        string signature,
+        JiraLinkRow? previous,
+        CancellationToken cancellationToken)
+    {
+        TouchRecapInputs();
+        await WriteAsync(false, command =>
+        {
+            command.CommandText = previous is null
+                ? "DELETE FROM jira_links WHERE " + LinkReserved + ";"
+                : "UPDATE jira_links SET issue_key = $issue_key, project_key = $project_key, state = 'broken' WHERE " +
+                  LinkReserved + ";";
+            command.Parameters.AddWithValue(SignatureParameter, signature);
+            command.Parameters.AddWithValue(IssueKeyParameter, previous?.IssueKey ?? "");
+            command.Parameters.AddWithValue(ProjectKeyParameter, previous?.ProjectKey ?? "");
+            return command.ExecuteNonQueryAsync(cancellationToken);
+        }, cancellationToken);
+        TouchRecapInputs();
+    }
+
     /// <summary>Links an action that exists to a ticket that exists, replacing a broken or earlier link.</summary>
     public Task LinkExistingActionAsync(
         string signature,

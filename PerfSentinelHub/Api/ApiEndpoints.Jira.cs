@@ -91,13 +91,24 @@ public static partial class ApiEndpoints
 
     // ------------------------------------------------------------ take and assign
 
+    /// <summary>
+    ///     Opens the finding's ticket: for a new action, or for one of its own with no link or a broken one, which
+    ///     keeps its status. A done action, a linked one and one whose ticket is being created are refused before
+    ///     Jira is asked.
+    /// </summary>
     private static async Task<IResult> OpenTicketAsync(JiraGesture gesture)
     {
         var (write, database) = (gesture.Write, gesture.Database);
+        var holder = (await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request))
+            .GetValueOrDefault(write.Signature);
         // A member of another action is covered by it already.
-        if ((await database.ResolveActionSignaturesAsync([write.Signature], gesture.Request)).Count > 0)
+        if (holder is not null && holder != write.Signature)
             return ActionExistsProblem();
-        if (!write.CreateAnyway && await ReadableTwinAsync(gesture) is { } twin)
+        var existing = holder is not null;
+        if (existing && await RefuseLinkAsync(gesture) is { } refused)
+            return refused;
+        // A twin's ticket is joined only by a finding with no action: one of its own gets its own ticket.
+        if (!existing && !write.CreateAnyway && await ReadableTwinAsync(gesture) is { } twin)
             return TypedResults.Json(
                 new JiraTwinProblem("A twin of this finding already has a Jira ticket; join it or create another one.",
                     ProblemCodes.JiraTwinLinked, twin.IssueKey, twin.Signature),
@@ -106,7 +117,14 @@ public static partial class ApiEndpoints
             return UnknownFindingProblem();
         if (await gesture.ProjectAsync(facts.Service) is not { } project)
             return NoProjectProblem();
+        return existing
+            ? await TicketExistingAsync(gesture, facts, project)
+            : await TicketNewAsync(gesture, facts, project);
+    }
 
+    private static async Task<IResult> TicketNewAsync(JiraGesture gesture, JiraTicketFacts facts, string project)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
         var take = write.Mode == JiraWrite.Take;
         if (!await database.TryReserveJiraActionAsync(write.Signature,
                 take ? ActionStatuses.InProgress : ActionStatuses.Todo, take ? gesture.Identity : null,
@@ -125,6 +143,32 @@ public static partial class ApiEndpoints
 
         await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
             CancellationToken.None);
+        return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
+    }
+
+    // The action stays as it is but for its owner, which a take sets as a take over does.
+    private static async Task<IResult> TicketExistingAsync(JiraGesture gesture, JiraTicketFacts facts, string project)
+    {
+        var (write, database) = (gesture.Write, gesture.Database);
+        var previous = await database.ReadJiraLinkAsync(write.Signature, gesture.Request);
+        if (!await database.TryReserveJiraLinkAsync(write.Signature, gesture.Identity, gesture.NowMs, gesture.Request))
+            return await RefuseLinkAsync(gesture) ?? LinkPendingProblem();
+
+        var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, write.AssigneeId), gesture.Stopping);
+        if (created.Value is not { } key)
+        {
+            // As for a new action, but the action was there before: only its link goes back.
+            if (created.Failure != JiraFailure.Unreachable)
+                await database.RestoreJiraReservationAsync(write.Signature, previous, CancellationToken.None);
+            return JiraProblem(created.Failure, created.Detail);
+        }
+
+        await database.CompleteJiraLinkAsync(write.Signature, key, project, gesture.Identity, gesture.NowMs,
+            CancellationToken.None);
+        // A busy lock leaves the owner as it was; the ticket is linked either way.
+        if (write.Mode == JiraWrite.Take)
+            await database.UpdateActionAsync(write.Signature, null, gesture.Identity, true, gesture.DisplayName,
+                gesture.Identity, gesture.NowMs, null, CancellationToken.None);
         return await JiraActionAnswerAsync(gesture, write.Signature, StatusCodes.Status201Created);
     }
 
@@ -196,8 +240,7 @@ public static partial class ApiEndpoints
         return (await gesture.Database.ReadJiraLinkAsync(signature, gesture.Request))?.State switch
         {
             "linked" => ActionLinkedProblem(),
-            "pending" => Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
-                "A Jira ticket is being created for this action; try again in a moment."),
+            "pending" => LinkPendingProblem(),
             _ => null
         };
     }
@@ -213,8 +256,7 @@ public static partial class ApiEndpoints
         if (action != signature && await gesture.RefuseOtherAsync(action) is { } refused)
             return refused;
         if (!Resuming.TryAdd(action, true))
-            return Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
-                "A Jira ticket is being created for this action; try again in a moment.");
+            return LinkPendingProblem();
         try
         {
             return await ResumeHeldAsync(gesture, action);
@@ -227,7 +269,8 @@ public static partial class ApiEndpoints
 
     /// <summary>
     ///     A new ticket for a fix the engine contradicts or that came back, related to the old one, which the action
-    ///     leaves for it, back to do. The old key stays in the events the sync wrote under it.
+    ///     leaves for it, back to do. The old key stays in the events the sync wrote under it. A fix done in the Hub
+    ///     before Jira, or whose ticket broke, has no old ticket to relate to: its new one says when it was done.
     /// </summary>
     private static async Task<IResult> ResumeHeldAsync(JiraGesture gesture, string action)
     {
@@ -235,26 +278,30 @@ public static partial class ApiEndpoints
         var stored = (await database.ReadActionsAsync([action], gesture.Request)).Single();
         var link = await database.ReadJiraLinkAsync(action, gesture.Request);
         if (stored.DoneAtMs is not { } doneAtMs || stored.Status != ActionStatuses.Done ||
-            link is not { State: "linked" } ||
+            link is { State: "pending" } ||
             await ActionVerdict.JudgeAsync(database, action, doneAtMs, true, gesture.Settings.GraceDays,
                 gesture.Request) is not ("contradicted" or "came_back"))
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotResumable,
-                "Only a done action with a Jira ticket that the engine contradicts or that came back can be resumed.");
+                "Only a done action that the engine contradicts or that came back can be resumed.");
 
         var doneDay = (int)(doneAtMs / JiraDayMs);
         var since = await database.CountDetectionsAfterAsync(
             [action, .. await database.ReadActionMembersAsync(action, gesture.Request)], doneDay, gesture.Request);
-        var resume = new JiraResumeFacts(link.IssueKey, doneDay, (int)Math.Min(since, int.MaxValue));
+        var previousKey = link is { State: "linked" } ? link.IssueKey : null;
+        var resume = new JiraResumeFacts(previousKey, doneDay, (int)Math.Min(since, int.MaxValue));
         if (await gesture.FactsAsync(resume) is not { } facts)
             return UnknownFindingProblem();
-        var project = await gesture.ProjectAsync(facts.Service) ?? link.ProjectKey;
+        if ((await gesture.ProjectAsync(facts.Service) ?? (previousKey is null ? null : link!.ProjectKey))
+            is not { } project)
+            return NoProjectProblem();
 
         var created = await gesture.Jira.CreateIssueAsync(Draft(project, facts, gesture.Write.AssigneeId),
             gesture.Stopping);
         if (created.Value is not { } key)
             return JiraProblem(created.Failure, created.Detail);
         // Best effort: the new ticket names the old one in its text whatever Jira answers here.
-        await gesture.Jira.LinkRelatesAsync(key, link.IssueKey, gesture.Stopping);
+        if (previousKey is not null)
+            await gesture.Jira.LinkRelatesAsync(key, previousKey, gesture.Stopping);
         await database.RelinkJiraActionAsync(action, key, project, gesture.Identity, gesture.NowMs,
             CancellationToken.None);
         // A busy lock leaves the action done, which the sync then reads back to do from the new ticket.
@@ -296,8 +343,7 @@ public static partial class ApiEndpoints
         return (await gesture.Database.ReadJiraLinkAsync(action, gesture.Request))?.State switch
         {
             "linked" => null,
-            "pending" => Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
-                "A Jira ticket is being created for this action; try again in a moment."),
+            "pending" => LinkPendingProblem(),
             _ => Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionNotLinked,
                 "This action has no Jira ticket to join.")
         };
@@ -335,6 +381,12 @@ public static partial class ApiEndpoints
     {
         return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionExists,
             "This finding already has an action; change it with PATCH.");
+    }
+
+    private static JsonHttpResult<AnalysisProblem> LinkPendingProblem()
+    {
+        return Problem(StatusCodes.Status409Conflict, ProblemCodes.JiraLinkPending,
+            "A Jira ticket is being created for this action; try again in a moment.");
     }
 
     private static JsonHttpResult<AnalysisProblem> ActionLinkedProblem()
