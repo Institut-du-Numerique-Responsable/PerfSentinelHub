@@ -1376,7 +1376,10 @@ cette clé, jamais le nom du statut. `category` vaut `null` jusqu'à la premièr
 `assignee_display` tant que le ticket n'a pas de responsable. La clé et la page sont celles du
 ticket tel que lu en dernier : un ticket déplacé vers un autre projet est suivi sous sa nouvelle clé.
 `jira` est absent pour une action sans ticket, et `GET /api/recap` le porte sur chaque `action` de la
-même façon.
+même façon. Là, et dans le résultat d'une tâche de récap, `jira` est lu à l'envoi de la réponse, tandis
+que le reste d'un récap gardé reste tel qu'il a été calculé : une lecture du ticket qui l'a trouvé
+inchangé déplace `read_at_ms` sans recalculer le récap. Un rapport figé garde le ticket tel qu'il a
+été figé.
 
 Le Hub juge une requête dans l'ordre d'une action et avant de rien demander à Jira : l'appelant
 (`403 unknown_caller`), l'origine de la requête (`403`, `415`), `actions.write` (`403

@@ -726,6 +726,32 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         Assert.Equal("OPS-101", (await factory.Database.ReadJiraLinkAsync(signature, Token))!.IssueKey);
     }
 
+    // ------------------------------------------------------------ the recap a screen keeps
+
+    [Fact]
+    public async Task A_kept_recap_shows_when_the_ticket_was_last_read_without_being_computed_again()
+    {
+        var signature = await SeedAsync("n_plus_one_sql", "read-ago");
+        (await SendAsync(Body(signature, "take"))).Dispose();
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "OPS-101", "new", null,
+            ActionStatuses.InProgress, null, NowMs, Token);
+        var id = await RecapJobAsync(true);
+        Assert.Equal(NowMs, (await KeptTicketAsync(id, signature))["read_at_ms"]!.GetValue<long>());
+
+        // A read that found the ticket as it was only dates the link, and keeps the recap.
+        await factory.Database.ApplyJiraReadAsync(signature, "OPS-101", "OPS-101", "new", null,
+            ActionStatuses.InProgress, null, NowMs + 60_000, Token);
+
+        Assert.Equal(id, await RecapJobAsync(false));
+        var ticket = await KeptTicketAsync(id, signature);
+        Assert.Equal(NowMs + 60_000, ticket["read_at_ms"]!.GetValue<long>());
+        Assert.Equal(("OPS-101", "new"), (ticket["issue_key"]!.GetValue<string>(), ticket["category"]!.GetValue<string>()));
+        using var direct = await GetAsync("/api/recap?period=day");
+        var live = (await JsonOf(direct))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == signature)!["action"]!["jira"]!;
+        Assert.Equal(NowMs + 60_000, live["read_at_ms"]!.GetValue<long>());
+    }
+
     // ------------------------------------------------------------ the action follows its ticket
 
     [Fact]
@@ -1086,6 +1112,31 @@ public sealed class JiraApiTests(HubApplicationFactory factory) : IClassFixture<
         var request = Request("POST", Path, identity);
         request.Content = Json(body);
         return _client.SendAsync(request, Token);
+    }
+
+    // Starts or joins the day's recap job of the screen and waits for it.
+    private async Task<string> RecapJobAsync(bool refresh)
+    {
+        using var start = RecapJobsApiTests.Start("period=day" + (refresh ? "&refresh=true" : ""));
+        start.Headers.TryAddWithoutValidation("X-Forwarded-User", "alice");
+        using var started = await _client.SendAsync(start, Token);
+        var id = await RecapJobsApiTests.IdAsync(started);
+        for (var tries = 0; tries < 1000; tries++)
+        {
+            using var job = await GetAsync($"/api/recap/jobs/{id}");
+            if ((await JsonOf(job))["status"]!.GetValue<string>() != "running")
+                return id;
+            await Task.Delay(10, Token);
+        }
+
+        throw new TimeoutException("The recap job never finished.");
+    }
+
+    private async Task<JsonNode> KeptTicketAsync(string id, string signature)
+    {
+        using var result = await GetAsync($"/api/recap/jobs/{id}/result");
+        return (await JsonOf(result))["priorities"]!.AsArray()
+            .Single(item => item!["signature"]!.GetValue<string>() == signature)!["action"]!["jira"]!;
     }
 
     private Task<HttpResponseMessage> PutRouteAsync(JsonObject body)

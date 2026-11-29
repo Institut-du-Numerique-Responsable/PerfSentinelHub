@@ -1282,7 +1282,10 @@ never the status's name. `category` is `null` until the first read, every `Hub:J
 `read_at_ms`, the time of that read, is absent until then, as is `assignee_display` while the ticket
 has no assignee. The key and the page are those of the ticket as last read: a
 ticket moved to another project is followed under its new key. `jira` is absent for an action with
-no ticket, and `GET /api/recap` carries it on each `action` the same way.
+no ticket, and `GET /api/recap` carries it on each `action` the same way. There, and in the result of a
+recap job, `jira` is read when the answer is sent, while the rest of a kept recap stays as it was
+computed: a read of the ticket that found it unchanged moves `read_at_ms` without computing the recap
+again. A frozen report keeps the ticket as it was frozen.
 
 The Hub judges a request in the order of an action and before it asks Jira anything: the caller
 (`403 unknown_caller`), where it comes from (`403`, `415`), `actions.write` (`403

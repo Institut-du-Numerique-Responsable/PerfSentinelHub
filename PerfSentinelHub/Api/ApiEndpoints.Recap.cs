@@ -33,7 +33,8 @@ public static partial class ApiEndpoints
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRecapQuery,
                 "The recap query is invalid.");
 
-        var snapshot = await recaps.ComputeAsync(query with { Access = Narrowing(scope) }, cancellationToken);
+        var snapshot = await recaps.WithCurrentJiraAsync(
+            await recaps.ComputeAsync(query with { Access = Narrowing(scope) }, cancellationToken), cancellationToken);
         var view = pilotage ? RecapViews.Pilotage(snapshot) : snapshot;
         return TypedResults.Json(allMoves ? view : RecapViews.Listed(view), HubJsonContext.Default.RecapSnapshot);
     }

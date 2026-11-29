@@ -795,6 +795,38 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>
+    ///     The link each of these signatures follows, its own action's or, for a member, the action it is a member
+    ///     of, in one read. A signature that follows none is absent.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, JiraLinkRow>> ReadFollowedJiraLinksAsync(
+        IReadOnlyList<string> signatures,
+        CancellationToken cancellationToken)
+    {
+        var followed = new Dictionary<string, JiraLinkRow>(StringComparer.Ordinal);
+        if (signatures.Count == 0)
+            return followed;
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT s.value, l.signature, l.issue_key, l.project_key, l.state, l.category,
+                                     l.assignee_display, l.done_at_ms, l.read_at_ms
+                              FROM json_each($signatures) AS s
+                              JOIN jira_links AS l ON l.signature = COALESCE(
+                                (SELECT a.signature FROM finding_actions AS a WHERE a.signature = s.value),
+                                (SELECT m.action_signature FROM action_members AS m WHERE m.member_signature = s.value));
+                              """;
+        command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            followed[reader.GetString(0)] = new JiraLinkRow(
+                reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+                NullableString(reader, 5), NullableString(reader, 6),
+                reader.IsDBNull(7) ? null : reader.GetInt64(7), reader.IsDBNull(8) ? null : reader.GetInt64(8));
+        return followed;
+    }
+
+    /// <summary>
     ///     The linked actions of other signatures with the same <see cref="JiraRules.TwinKey" />, the oldest link
     ///     first: the tickets a take on <paramref name="signature" /> is offered to join.
     /// </summary>
