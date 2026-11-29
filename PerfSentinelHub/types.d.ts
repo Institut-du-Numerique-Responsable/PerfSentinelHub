@@ -169,6 +169,40 @@ export interface HubStatus {
     disclosures?: boolean;
     /** Omitted when cards are off for the caller; false when the engine has no `card`. */
     cards?: boolean;
+    /** Omitted without Hub:Jira. */
+    jira?: JiraStatus;
+    /** The caller's e-mail when the session carries one, with Hub:Jira only. */
+    email?: string;
+}
+
+/** The Jira link of the actions, `JiraStatus`. last_error is a problem code, null since the last success. */
+export interface JiraStatus {
+    enabled: boolean;
+    base_url: string;
+    last_error: string | null;
+    last_success_at_ms: number | null;
+}
+
+/** A ticket an action follows, `JiraLinkView`. state is linked or broken, category Jira's statusCategory key. */
+export interface JiraLinkView {
+    issue_key: string;
+    url: string;
+    state: string;
+    category: string | null;
+    assignee_display: string | null;
+    read_at_ms: number | null;
+}
+
+/** A person a ticket can go to, `JiraPerson`: the accountId on Cloud, the name on Data Center. */
+export interface JiraPerson {
+    id: string;
+    display: string;
+}
+
+/** GET /api/jira/routes, `JiraRoutesResponse`. */
+export interface JiraRoutes {
+    default_project: string | null;
+    routes: Array<{ service: string; project: string }>;
 }
 
 /** One gauge of a daemon, `DaemonViewWriter.WriteGauge`. */
@@ -420,6 +454,8 @@ export interface RecapAction {
     confirmation: string | null;
     /** Omitted unless asked for. */
     events?: RecapActionEvent[];
+    /** The ticket the action follows, with Hub:Jira only. */
+    jira?: JiraLinkView;
 }
 
 /** One change of an action, `RecapActionEvent`. */

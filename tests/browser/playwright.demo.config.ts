@@ -70,6 +70,12 @@ export default defineConfig({
                 testMatch: "guide.spec.ts",
                 use: {...devices["Desktop Chrome"], viewport, colorScheme, video: "off" as const}
             }))),
+        // The recap's Jira link, asserted on Jira answers dressed in the page. Left out of `npm run demo`.
+        {
+            name: "recap-jira",
+            testMatch: "recap-jira.spec.ts",
+            use: {...devices["Desktop Chrome"], viewport: VIEWPORT, colorScheme: "light", video: "off"}
+        },
         // The same walk on the access-on Hub, for the screens only it draws.
         ...[{width: 1280, height: 900}, {width: 390, height: 844}].flatMap((viewport) =>
             (["light", "dark"] as const).map((colorScheme) => ({

@@ -636,7 +636,42 @@ const RECAP_FUNCTIONS = ["recapRoute", "goRecap", "loadRecap", "readRecapReports
     "recapFacts", "recapEvents", "recapStateChip", "recapWhen", "recapOwner", "recapActionReadOnly",
     "recapActionControls", "recapFoot", "recapSend", "recapWrite", "recapNameTarget", "recapNamingTarget",
     "recapNameButton", "recapNameEditor", "recapNameSave", "recapMoveWho", "recapMoveItem", "recapMoved",
-    "recapMovedNote", "recapReportsPanel", "recapGenerateBar", "recapGenerate", "recapReportRow"];
+    "recapMovedNote", "recapReportsPanel", "recapGenerateBar", "recapGenerate", "recapReportRow",
+    "recapSendRaw", "recapJiraOn", "recapJiraBanner", "recapJiraLinked", "recapJiraLinkButton", "recapJiraOpen",
+    "recapJiraDialog", "recapJiraCreateFields", "recapJiraKeyField", "recapJiraTwinChoice", "recapJiraSubmit",
+    "recapJiraFailed", "recapJiraSearch", "recapJiraResume", "loadJiraRoutes", "recapJiraKey", "recapJiraPeople",
+    "recapJiraCancel", "recapJiraSelf", "recapTake"];
+
+test("the Jira words of the recap read as the specification writes them", () => {
+    // French verbatim from the design; English its twin.
+    const copy = {
+        "recap.jira.create": ["Create the ticket", "Créer le ticket"],
+        "recap.jira.project": ["Jira project", "Projet Jira"],
+        "recap.jira.person": ["Person", "Personne"],
+        "recap.jira.link_existing": ["Link an existing ticket", "Relier un ticket existant"],
+        "recap.jira.join": ["Link to {key}", "Lier à {key}"],
+        "recap.jira.create_another": ["Create another ticket", "Créer un autre ticket"],
+        "recap.jira.open": ["Open in Jira", "Ouvrir dans Jira"],
+        "recap.jira.link": ["Link to Jira", "Lier à Jira"],
+        "recap.jira.resume": ["Resume", "Reprendre"],
+        "recap.jira.read_ago": ["read {minutes} min ago", "lu il y a {minutes} min"],
+        "recap.jira.follows": ["This finding follows its Jira ticket. Change its status in Jira.",
+            "Ce finding suit son ticket Jira. Changez son statut dans Jira."],
+        "recap.jira.health.since": ["The Hub can no longer read Jira ({reason}) since {date}.",
+            "Le Hub ne parvient plus à lire Jira ({reason}) depuis {date}."],
+        "recap.jira.reason.jira_unauthorized": ["token refused, perhaps expired", "jeton refusé, peut-être expiré"],
+        "recap.jira.reason.jira_forbidden": ["insufficient rights", "droits insuffisants"],
+        "recap.jira.reason.jira_unreachable": ["Jira unreachable", "Jira injoignable"]
+    };
+    for (const [key, [en, fr]] of Object.entries(copy)) {
+        assert.equal(TEXT.en[key], en, key);
+        assert.equal(TEXT.fr[key], fr, key);
+    }
+    // Every Jira text of the screen, the ones above and those around them, without an em dash.
+    const jira = Object.keys(TEXT.fr).filter(key => key.startsWith("recap.jira."));
+    assert.ok(jira.length > Object.keys(copy).length, "read " + jira.length + " keys");
+    assert.deepEqual(jira.filter(key => /\u2014/.test(TEXT.fr[key]) || /\u2014/.test(TEXT.en[key])), []);
+});
 
 const RECAP_HELPERS = ["serviceParts", "namesService", "readRecapRoute", "recapHash", "recapNameQuery", "recapPath",
     "recapFilterQuery", "recapScopeQuery", "recapFiltersPath", "recapPickRows", "recapReportLabel",
@@ -649,7 +684,8 @@ const RECAP_HELPERS = ["serviceParts", "namesService", "readRecapRoute", "recapH
     "screenText", "rangeNotes", "newSteps", "newRangeStep", "newTracesStep", "newFetchStep", "newCostStep",
     "newSubmitStep", "recentSteps", "runSteps", "runOutcomeStep", "reportGoneView", "reportSteps", "sourcesSteps",
     "incidentsSteps", "correlationsSteps", "disclosureNoteTexts", "disclosuresSteps", "disclosureSteps",
-    "disclosureActionTexts", "disclosureAppTexts", "disclosureIntegrityTexts", "accessSteps", "coverageSteps"];
+    "disclosureActionTexts", "disclosureAppTexts", "disclosureIntegrityTexts", "accessSteps", "coverageSteps",
+    "jiraIssueUrl", "jiraReadAgo", "recapResumable", "jiraHealthText", "jiraSelfQuery"];
 
 test("the recap screen holds no prose literal", () => {
     const app = wwwrootFile("app.js");

@@ -1,0 +1,186 @@
+import {expect, Page, Route, test} from "@playwright/test";
+
+// The Jira link of the recap, on the demo Hub. That Hub runs without Jira, so its status, its routes and
+// the recap's first action are dressed as a Hub with Jira sends them, and the Jira routes answered here.
+// Assertions, not captures: nothing here writes to docs/img, and `npm run demo` does not run it.
+
+const RECAP = "/#/recap?view=tech";
+const TICKET = "https://jira.example.com/browse/PERF-42";
+
+/** The recap snapshot as the Hub sent it, with `dress` applied first. */
+async function dressRecap(page: Page, dress: (snapshot: any) => void): Promise<void> {
+    await page.route((url) => /^\/api\/recap\/jobs\/[^/]+\/result$/.test(url.pathname) || url.pathname === "/api/recap",
+        async (route: Route) => {
+            const response = await route.fetch();
+            const snapshot = await response.json();
+            dress(snapshot);
+            await route.fulfill({response, json: snapshot});
+        });
+}
+
+/** The Hub's status with Jira on, failing to read it since an hour, and the caller's e-mail. */
+async function withJira(page: Page): Promise<void> {
+    await page.route((url) => url.pathname === "/api/status", async (route: Route) => {
+        const response = await route.fetch();
+        const status = await response.json();
+        status.jira = {
+            enabled: true, base_url: "https://jira.example.com/", last_error: "jira_unauthorized",
+            last_success_at_ms: Date.now() - 3_600_000
+        };
+        status.email = "alice@example.com";
+        await route.fulfill({response, json: status});
+    });
+    await page.route((url) => url.pathname === "/api/jira/routes",
+        (route) => route.fulfill({json: {default_project: "PERF", routes: []}}));
+    await page.route((url) => url.pathname === "/api/jira/assignable",
+        (route) => route.fulfill({json: [{id: "acc-1", display: "Alice Martin"}]}));
+}
+
+/** The first ranked finding follows PERF-42, the others have no action, so Take is on the second row. */
+function linkFirst(snapshot: any): void {
+    const now = Date.now();
+    snapshot.priorities.forEach((priority: any, index: number) => {
+        priority.action = index > 0 ? null : {
+            status: "in_progress", owner: null, owner_display: null, updated_at_ms: now, done_at_ms: null,
+            confirmation: null,
+            jira: {
+                issue_key: "PERF-42", url: TICKET, state: "linked", category: "indeterminate",
+                assignee_display: "Alice Martin", read_at_ms: now - 120_000
+            }
+        };
+    });
+}
+
+const rows = (page: Page) => page.locator(".recap-row");
+
+test.beforeEach(async ({page}) => {
+    await withJira(page);
+    await dressRecap(page, linkFirst);
+    await page.goto(RECAP);
+    await expect(rows(page).nth(1)).toBeVisible({timeout: 60_000});
+});
+
+test("a linked action reads its ticket and opens it in Jira, with no status of its own", async ({page}) => {
+    const linked = rows(page).first();
+    const open = linked.getByRole("link", {name: "Open in Jira"});
+    await expect(open).toHaveAttribute("href", TICKET);
+    await expect(open).toHaveAttribute("target", "_blank");
+    await expect(open).toHaveAttribute("rel", /noopener/);
+    await expect(linked.getByRole("link", {name: "PERF-42"})).toHaveAttribute("href", TICKET);
+    await expect(linked.locator(".recap-action")).toContainText("Alice Martin");
+    await expect(linked.locator(".recap-action")).toContainText("read 2 min ago");
+    await expect(linked.locator(".recap-action select")).toHaveCount(0);
+    await expect(page.locator(".banner[data-tone='warn']"))
+        .toContainText("The Hub can no longer read Jira (token refused, perhaps expired) since");
+});
+
+test("Take opens the dialog with the project and the caller filled in", async ({page}) => {
+    const row = rows(page).nth(1);
+    await row.locator(".recap-action").getByRole("button", {name: "Take", exact: true}).click();
+    await expect(row.getByRole("button", {name: "Create the ticket"})).toBeVisible();
+    await expect(row.locator(".recap-jira-project")).toHaveValue("PERF");
+    // The search by the session's e-mail found one person, who is picked.
+    await expect(row.locator(".recap-jira-person")).toHaveValue("Alice Martin");
+    await expect(row.locator(".recap-jira-person")).toBeFocused();
+});
+
+test("a linked twin is offered first, another ticket second", async ({page}) => {
+    const sent: any[] = [];
+    await page.route((url) => url.pathname === "/api/actions/jira", async (route: Route) => {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        if (body.mode === "join") {
+            await route.fulfill({status: 200, json: {signature: body.action_signature, status: "todo"}});
+            return;
+        }
+        await route.fulfill({
+            status: 409, contentType: "application/problem+json",
+            json: {code: "jira_twin_linked", detail: "A twin.", issue_key: "PERF-7", action_signature: "twin-sig"}
+        });
+    });
+    const row = rows(page).nth(1);
+    await row.locator(".recap-action").getByRole("button", {name: "Take", exact: true}).click();
+    await row.getByRole("button", {name: "Create the ticket"}).click();
+    const join = row.getByRole("button", {name: "Link to PERF-7"});
+    await expect(join).toBeFocused();
+    await expect(row.getByRole("button", {name: "Create another ticket"})).toBeVisible();
+    expect(sent[0]).toMatchObject({mode: "take", project: "PERF", assignee_id: "acc-1"});
+    await join.click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]).toMatchObject({mode: "join", action_signature: "twin-sig"});
+});
+
+test("an action with no ticket links one opened by hand", async ({page}) => {
+    await page.unrouteAll({behavior: "ignoreErrors"});
+    await withJira(page);
+    await dressRecap(page, (snapshot) => {
+        linkFirst(snapshot);
+        snapshot.priorities[1].action = {
+            status: "todo", owner: null, owner_display: null, updated_at_ms: Date.now(), done_at_ms: null,
+            confirmation: null
+        };
+    });
+    const sent: any[] = [];
+    await page.route((url) => url.pathname === "/api/actions/jira", async (route: Route) => {
+        sent.push(route.request().postDataJSON());
+        await route.fulfill({status: 200, json: {signature: "s", status: "todo"}});
+    });
+    await page.reload();
+    const row = rows(page).nth(1);
+    await row.locator(".recap-action button", {hasText: "Link to Jira"}).click();
+    const key = row.locator(".recap-jira-key");
+    await expect(key).toBeFocused();
+    await key.fill("PERF-9");
+    await key.press("Enter");
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({mode: "link", issue_key: "PERF-9"});
+});
+
+test("a fix that came back is resumed from What moved", async ({page}) => {
+    await page.unrouteAll({behavior: "ignoreErrors"});
+    await withJira(page);
+    await dressRecap(page, (snapshot) => {
+        linkFirst(snapshot);
+        snapshot.movements.came_back = [{
+            finding_type: "n_plus_one_sql", service: "order-svc", plain: "The same query runs once per item.",
+            trend: "came_back", change: null, label: null, service_label: null, signature: "back-sig",
+            endpoint: "GET /orders"
+        }];
+        if (snapshot.movements.counts) snapshot.movements.counts.came_back = 1;
+    });
+    const sent: any[] = [];
+    await page.route((url) => url.pathname === "/api/actions/jira", async (route: Route) => {
+        sent.push(route.request().postDataJSON());
+        await route.fulfill({status: 201, json: {signature: "back-sig", status: "todo"}});
+    });
+    await page.reload();
+    await page.locator("[data-moves-group='came_back'] button", {hasText: "Resume"}).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({signature: "back-sig", mode: "resume"});
+});
+
+test("the first card of a service routes its tickets to a project", async ({page}) => {
+    await page.unrouteAll({behavior: "ignoreErrors"});
+    await withJira(page);
+    await dressRecap(page, linkFirst);
+    const sent: any[] = [];
+    await page.route((url) => url.pathname === "/api/jira/routes", async (route: Route) => {
+        if (route.request().method() === "PUT") {
+            sent.push(route.request().postDataJSON());
+            await route.fulfill({status: 204});
+            return;
+        }
+        await route.fulfill({json: {default_project: "PERF", routes: []}});
+    });
+    await page.reload();
+    const row = rows(page).first();
+    await row.locator(".facts button", {hasText: "Jira project"}).click();
+    const input = row.locator(".recap-name-input");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("placeholder", "PERF");
+    await input.fill("SHOP");
+    await input.press("Enter");
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({project: "SHOP"});
+    expect(typeof sent[0].service).toBe("string");
+});

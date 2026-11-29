@@ -2136,6 +2136,83 @@ test("an action owner reads as a name", () => {
     assert.deepEqual(PSL.ownerLabel("", null), {text: "", title: null});
 });
 
+test("a Jira ticket opens only at an http address", () => {
+    assert.equal(PSL.jiraIssueUrl({url: "https://acme.atlassian.net/browse/PERF-12"}),
+        "https://acme.atlassian.net/browse/PERF-12");
+    assert.equal(PSL.jiraIssueUrl({url: "javascript:alert(1)"}), null);
+    assert.equal(PSL.jiraIssueUrl({url: null}), null);
+    assert.equal(PSL.jiraIssueUrl(null), null);
+});
+
+test("a ticket read says how many minutes ago", () => {
+    const now = 1_800_000_000_000;
+    assert.equal(PSL.jiraReadAgo(now - 4 * 60_000 - 59_000, now), "read 4 min ago");
+    // A clock a little ahead of the Hub's reads as now, never as a read to come.
+    assert.equal(PSL.jiraReadAgo(now + 5_000, now), "read 0 min ago");
+    assert.equal(PSL.jiraReadAgo(null, now), null);
+    PSL.setLang("fr");
+    try {
+        assert.equal(PSL.jiraReadAgo(now - 60_000, now), "lu il y a 1 min");
+    } finally {
+        PSL.setLang("en");
+    }
+});
+
+test("resume is offered on a done Jira action that came back, to a caller who may act", () => {
+    const jira = {jira: {enabled: true, base_url: "https://acme.atlassian.net/", last_error: null,
+        last_success_at_ms: 1}};
+    const move = {signature: "n_plus_one_sql:api:GET /a:abc"};
+    const acting = [{permissions: ["findings.read", "actions.write"]}];
+    const linked = {status: "done", jira: {state: "linked"}};
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, linked), true);
+    assert.equal(PSL.recapResumable("done_still_detected", move, jira, acting, linked), true);
+    // An action the screen does not hold is the Hub's to judge.
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, undefined), true);
+    // Access off: no permissions listed, everything is allowed.
+    assert.equal(PSL.recapResumable("came_back", move, jira, [{}], linked), true);
+
+    assert.equal(PSL.recapResumable("new", move, jira, acting, linked), false, "another list");
+    assert.equal(PSL.recapResumable("came_back", {}, jira, acting, linked), false, "the Management view");
+    assert.equal(PSL.recapResumable("came_back", move, {}, acting, linked), false, "no Jira");
+    assert.equal(PSL.recapResumable("came_back", move, null, acting, linked), false, "no status");
+    assert.equal(PSL.recapResumable("came_back", move, jira, [{permissions: ["findings.read"]}], linked), false,
+        "a reader");
+    assert.equal(PSL.recapResumable("came_back", move, jira, null, linked), false, "no sources read");
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, null), false, "no action");
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "done"}), false, "no ticket");
+    assert.equal(PSL.recapResumable("came_back", move, jira, acting, {status: "todo", jira: {state: "linked"}}),
+        false, "not done");
+});
+
+test("the Jira banner names the failure and when Jira last answered", () => {
+    const at = new Date(2026, 10, 28, 9, 30).getTime();
+    assert.equal(PSL.jiraHealthText({enabled: true, last_error: "jira_unauthorized", last_success_at_ms: at}),
+        "The Hub can no longer read Jira (token refused, perhaps expired) since 2026-11-28 09:30.");
+    assert.equal(PSL.jiraHealthText({enabled: true, last_error: "jira_unreachable", last_success_at_ms: null}),
+        "The Hub cannot read Jira (Jira unreachable).");
+    // A code a newer Hub adds reads as itself.
+    assert.equal(PSL.jiraHealthText({enabled: true, last_error: "jira_new", last_success_at_ms: null}),
+        "The Hub cannot read Jira (jira_new).");
+    assert.equal(PSL.jiraHealthText({enabled: true, last_error: null, last_success_at_ms: at}), null);
+    assert.equal(PSL.jiraHealthText(undefined), null);
+    PSL.setLang("fr");
+    try {
+        assert.equal(PSL.jiraHealthText({enabled: true, last_error: "jira_forbidden", last_success_at_ms: at}),
+            "Le Hub ne parvient plus à lire Jira (droits insuffisants) depuis 28/11/2026 09:30.");
+    } finally {
+        PSL.setLang("en");
+    }
+});
+
+test("the take dialog looks the caller up by e-mail, else by name", () => {
+    assert.equal(PSL.jiraSelfQuery({email: "alice@acme.com", identity: "sub-1"}), "alice@acme.com");
+    assert.equal(PSL.jiraSelfQuery({identity: "alice.martin@acme.com"}), "Alice Martin");
+    assert.equal(PSL.jiraSelfQuery({identity: null}), null);
+    assert.equal(PSL.jiraSelfQuery(null), null);
+    // The assignable search takes 64 characters at most.
+    assert.equal(PSL.jiraSelfQuery({email: "a".repeat(70) + "@acme.com"}).length, 64);
+});
+
 test("the recap route reads its defaults and drops what it does not know", () => {
     const none = {period: "week", at: null, environment: null, services: [], groupings: [], view: "tech"};
     assert.deepEqual(PSL.readRecapRoute("#/recap"), none);
