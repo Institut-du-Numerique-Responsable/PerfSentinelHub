@@ -59,9 +59,11 @@ internal static class TestPool
 
     // Windows refuses to delete a file a handle still holds, and a background worker can hand its last
     // connection back to the pool just after the host stopped: the pool is cleared again on each try.
+    // Linux unlinks an open file without a word, so past the tries Windows leaves it in the temp
+    // directory as well, rather than failing a test over its cleanup.
     private static void Release(string databasePath, Action delete)
     {
-        for (var attempt = 1; ; attempt++)
+        for (var attempt = 1; attempt <= 20; attempt++)
         {
             ClearFor(databasePath);
             try
@@ -69,7 +71,7 @@ internal static class TestPool
                 delete();
                 return;
             }
-            catch (IOException) when (attempt < 50)
+            catch (IOException)
             {
                 Thread.Sleep(100);
             }
