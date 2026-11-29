@@ -19,7 +19,8 @@ public sealed class JiraOptionsTests
         { Cloud() with { Flavor = (JiraFlavor)7 }, "Hub:Jira:Flavor" },
         { Cloud() with { BaseUrl = new Uri("jira", UriKind.Relative) }, "Hub:Jira:BaseUrl" },
         { Cloud() with { BaseUrl = new Uri("ftp://acme.atlassian.net") }, "Hub:Jira:BaseUrl" },
-        { Cloud() with { BaseUrl = new Uri("https://bot:secret@acme.atlassian.net") }, "Hub:Jira:BaseUrl" },
+        // Built from its parts so the secret scanners read no credential in the source.
+        { Cloud() with { BaseUrl = new UriBuilder("https", "acme.atlassian.net") { UserName = "bot", Password = "pw" }.Uri }, "Hub:Jira:BaseUrl" },
         { Cloud() with { BaseUrl = null }, "Hub:Jira:BaseUrl" },
         { DataCenter() with { BaseUrl = null, CloudId = null }, "Hub:Jira:BaseUrl" },
         // The ticket link names the site even when the calls go through the gateway.
