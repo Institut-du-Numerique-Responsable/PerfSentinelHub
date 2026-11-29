@@ -367,10 +367,12 @@ public sealed class AnalysisRunnerTests : IDisposable
         var arguments = await File.ReadAllTextAsync(
             Path.Combine(_workspace, "reports", "render-args.txt"),
             cancellationToken);
+        // The batch engine records the command line itself, where .NET quotes an argument holding a quote.
+        var selector = OperatingSystem.IsWindows() ? "\"namespace=\\\"shop\\\"\"" : "namespace=\"shop\"";
         Assert.Contains(
             "--pg-stat-prometheus http://vm.svc:8428 --pg-stat-metric pg_stat_statements_total_exec_time " +
             "--pg-stat-query-label query_sample --pg-stat-calls-metric pg_stat_statements_calls " +
-            "--pg-stat-unit milliseconds --pg-stat-selector namespace=\"shop\" --pg-stat-top 20 " +
+            $"--pg-stat-unit milliseconds --pg-stat-selector {selector} --pg-stat-top 20 " +
             "--mysql-stat-prometheus http://vm.svc:8428",
             arguments,
             StringComparison.Ordinal);

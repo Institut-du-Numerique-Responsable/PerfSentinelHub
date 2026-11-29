@@ -1652,7 +1652,7 @@ public sealed class ConfigurationTests
     {
         var result = new HubOptionsValidator().Validate(null, ValidOptions() with
         {
-            Analysis = new AnalysisOptions { FetchConcurrencyWarn = warn, FetchConcurrencyMax = max }
+            Analysis = ValidOptions().Analysis with { FetchConcurrencyWarn = warn, FetchConcurrencyMax = max }
         });
 
         Assert.Equal(accepted, result.Succeeded);
@@ -1673,7 +1673,7 @@ public sealed class ConfigurationTests
     {
         var result = new HubOptionsValidator().Validate(null, ValidOptions() with
         {
-            Analysis = new AnalysisOptions { EngineMemoryLimitMiB = limit }
+            Analysis = ValidOptions().Analysis with { EngineMemoryLimitMiB = limit }
         });
 
         Assert.Equal(accepted, result.Succeeded);

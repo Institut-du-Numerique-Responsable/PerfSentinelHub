@@ -718,10 +718,7 @@ public sealed class StorageTests
 
         public void Dispose()
         {
-            TestPool.ClearFor(DatabasePath);
-            File.Delete(DatabasePath);
-            File.Delete($"{DatabasePath}-shm");
-            File.Delete($"{DatabasePath}-wal");
+            TestPool.DeleteDatabase(DatabasePath);
         }
 
         public static TestDatabase Create(string? path = null)

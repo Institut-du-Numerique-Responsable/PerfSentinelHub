@@ -48,27 +48,27 @@ def write_root(
     if isinstance(readme, bytes):
         (root / "README.md").write_bytes(readme)
     else:
-        (root / "README.md").write_text(readme, encoding="utf-8")
+        (root / "README.md").write_text(readme, encoding="utf-8", newline="\n")
     fr = complete_readme() if readme_fr is None else readme_fr
-    (root / "README-FR.md").write_text(fr, encoding="utf-8")
+    (root / "README-FR.md").write_text(fr, encoding="utf-8", newline="\n")
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True)
     for name in ("codeql.yml", "release.yml"):
-        (workflows / name).write_text(f"name: {name}\n", encoding="utf-8")
+        (workflows / name).write_text(f"name: {name}\n", encoding="utf-8", newline="\n")
     if include_daily_workflow:
         (workflows / "security-audit.yml").write_text(
-            "name: Security Audit\n", encoding="utf-8"
+            "name: Security Audit\n", encoding="utf-8", newline="\n"
         )
     (workflows / "ci.yml").write_text(
-        f"name: CI\nsonar.projectKey={CHECKER_MODULE.SONAR_KEY}\n", encoding="utf-8"
+        f"name: CI\nsonar.projectKey={CHECKER_MODULE.SONAR_KEY}\n", encoding="utf-8", newline="\n"
     )
-    (root / "global.json").write_text('{"sdk": {"version": "10.0.404"}}\n', encoding="utf-8")
-    (root / "LICENSE").write_text(license_text, encoding="utf-8")
-    (root / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
-    (root / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
+    (root / "global.json").write_text('{"sdk": {"version": "10.0.404"}}\n', encoding="utf-8", newline="\n")
+    (root / "LICENSE").write_text(license_text, encoding="utf-8", newline="\n")
+    (root / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8", newline="\n")
+    (root / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8", newline="\n")
     chart = root / "deploy" / "helm" / "perf-sentinel-hub"
     chart.mkdir(parents=True)
-    (chart / "Chart.yaml").write_text(f"name: {chart_name}\n", encoding="utf-8")
+    (chart / "Chart.yaml").write_text(f"name: {chart_name}\n", encoding="utf-8", newline="\n")
 
 
 def run_checker(readme, **fixture_options):

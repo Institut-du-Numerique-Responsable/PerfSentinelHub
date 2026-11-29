@@ -57,9 +57,7 @@ public sealed class CardsApiTests : IDisposable
     {
         foreach (var hub in _hubs)
             hub.Dispose();
-        TestPool.ClearFor(DatabasePath);
-        if (Directory.Exists(_workspace))
-            Directory.Delete(_workspace, true);
+        TestPool.DeleteWorkspace(_workspace, DatabasePath);
     }
 
     // ------------------------------------------------------------ the guard

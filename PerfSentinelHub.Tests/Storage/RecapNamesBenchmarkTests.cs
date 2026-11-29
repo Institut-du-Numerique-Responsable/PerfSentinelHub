@@ -20,10 +20,7 @@ public sealed class RecapNamesBenchmarkTests : IDisposable
 
     public void Dispose()
     {
-        TestPool.ClearFor(_databasePath);
-        File.Delete(_databasePath);
-        File.Delete($"{_databasePath}-shm");
-        File.Delete($"{_databasePath}-wal");
+        TestPool.DeleteDatabase(_databasePath);
     }
 
     // Wall-clock asserts are flaky in CI, so this runs on demand and its figure goes to BENCHMARKS.md:

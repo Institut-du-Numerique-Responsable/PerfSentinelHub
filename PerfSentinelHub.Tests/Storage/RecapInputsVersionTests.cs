@@ -26,10 +26,7 @@ public sealed class RecapInputsVersionTests : IAsyncLifetime
 
     public ValueTask DisposeAsync()
     {
-        TestPool.ClearFor(_path);
-        File.Delete(_path);
-        File.Delete($"{_path}-shm");
-        File.Delete($"{_path}-wal");
+        TestPool.DeleteDatabase(_path);
         return ValueTask.CompletedTask;
     }
 

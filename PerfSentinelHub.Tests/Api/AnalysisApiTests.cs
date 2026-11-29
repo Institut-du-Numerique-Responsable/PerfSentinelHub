@@ -33,6 +33,9 @@ public sealed class AnalysisApiTests : IDisposable
                 // TimeProvider, and a frozen one would park it forever.
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton(TimeProvider.System);
+                // Only the analysis worker runs: a poller could still hold the database past the
+                // host's stop, which Windows will not let the cleanup delete.
+                HubApplicationFactory.RemoveBackgroundWorkers(services);
                 services.PostConfigure<HubOptions>(options =>
                 {
                     options.DatabasePath = Path.Combine(_workspace, "hub.db");
@@ -63,9 +66,7 @@ public sealed class AnalysisApiTests : IDisposable
     {
         _client.Dispose();
         _factory.Dispose();
-        TestPool.ClearFor(Path.Combine(_workspace, "hub.db"));
-        if (Directory.Exists(_workspace))
-            Directory.Delete(_workspace, true);
+        TestPool.DeleteWorkspace(_workspace, Path.Combine(_workspace, "hub.db"));
     }
 
     [Fact]

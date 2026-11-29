@@ -32,10 +32,7 @@ public sealed class DisclosureStorageTests : IAsyncLifetime
     {
         foreach (var path in new[] { _path, _backupPath })
         {
-            TestPool.ClearFor(path);
-            File.Delete(path);
-            File.Delete($"{path}-shm");
-            File.Delete($"{path}-wal");
+            TestPool.DeleteDatabase(path);
         }
 
         return ValueTask.CompletedTask;

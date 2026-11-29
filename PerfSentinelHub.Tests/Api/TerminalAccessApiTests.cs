@@ -569,7 +569,7 @@ public sealed class TerminalAccessApiTests : IAsyncLifetime
                 {
                     options.Analysis = new AnalysisOptions
                     {
-                        EngineBinaryPath = "/usr/bin/false",
+                        EngineBinaryPath = FakeEngine.Absent,
                         ReportDirectory = reports
                     };
                     options.Sources =

@@ -69,12 +69,7 @@ public sealed class MetricsEndpointTests : IDisposable
     {
         _client.Dispose();
         _factory.Dispose();
-        TestPool.ClearFor(_databasePath);
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
-        {
-            var path = _databasePath + suffix;
-            if (File.Exists(path)) File.Delete(path);
-        }
+        TestPool.DeleteDatabase(_databasePath);
     }
 
     private async Task<string> ScrapeAsync(CancellationToken cancellationToken)

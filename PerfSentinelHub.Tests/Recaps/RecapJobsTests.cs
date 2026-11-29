@@ -351,8 +351,9 @@ public sealed class RecapJobsTests : IDisposable
         computation.Finish(Snapshot(false));
         await SettledAsync(first.Id);
 
-        Assert.Contains(_logger.Messages, message =>
-            message.Contains("findings_period 90000 ms, labels 2000 ms", StringComparison.Ordinal));
+        // The line is written once the job has settled, outside its lock, so it can trail the status.
+        await WaitUntilAsync(() => _logger.Messages.Any(message =>
+            message.Contains("findings_period 90000 ms, labels 2000 ms", StringComparison.Ordinal)));
 
         // The period read now weighs more than the default it started from.
         var second = _jobs.Start(Key("other"), Request, false, RecapFollower.Anonymous).Job!;

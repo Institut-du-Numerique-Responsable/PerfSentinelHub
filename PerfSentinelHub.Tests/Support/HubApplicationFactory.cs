@@ -59,10 +59,7 @@ public sealed class HubApplicationFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        TestPool.ClearFor(_databasePath);
-        File.Delete(_databasePath);
-        File.Delete($"{_databasePath}-shm");
-        File.Delete($"{_databasePath}-wal");
+        TestPool.DeleteDatabase(_databasePath);
     }
 
     /// <summary>

@@ -51,7 +51,7 @@ class VersionContractTests(unittest.TestCase):
                 fixture = Path(tempfile.mkdtemp(dir=self.root))
                 self.write_contract(fixture)
                 path = fixture / relative
-                path.write_text(path.read_text(encoding="utf-8").replace(current, replacement), encoding="utf-8")
+                path.write_text(path.read_text(encoding="utf-8").replace(current, replacement), encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -72,7 +72,7 @@ class VersionContractTests(unittest.TestCase):
                 fixture = Path(tempfile.mkdtemp(dir=self.root))
                 self.write_contract(fixture)
                 path = fixture / relative
-                path.write_text(path.read_text(encoding="utf-8").replace(current, replacement), encoding="utf-8")
+                path.write_text(path.read_text(encoding="utf-8").replace(current, replacement), encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -91,7 +91,7 @@ class VersionContractTests(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.root) as directory:
                 fixture = Path(directory)
                 self.write_contract(fixture)
-                (fixture / "PerfSentinelHub/PerfSentinelHub.csproj").write_text(project, encoding="utf-8")
+                (fixture / "PerfSentinelHub/PerfSentinelHub.csproj").write_text(project, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -104,11 +104,11 @@ class VersionContractTests(unittest.TestCase):
             self.write_contract(fixture)
             (fixture / "version.props").write_text(
                 "<Project><PropertyGroup><Version>0.1.1</Version></PropertyGroup></Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             (fixture / "PerfSentinelHub/PerfSentinelHub.csproj").write_text(
                 '<Project><Import Project="../version.props"/><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             explicit = self.run_checker("v0.1.0", fixture)
@@ -121,7 +121,7 @@ class VersionContractTests(unittest.TestCase):
             self.write_contract(fixture)
             (fixture / "Directory.Build.props").write_text(
                 "<Project><PropertyGroup><Version>0.1.1</Version></PropertyGroup></Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             implicit = self.run_checker("v0.1.0", fixture)
@@ -157,7 +157,7 @@ class VersionContractTests(unittest.TestCase):
             with self.subTest(relative=relative), tempfile.TemporaryDirectory(dir=self.root) as directory:
                 fixture = Path(directory)
                 self.write_contract(fixture)
-                (fixture / relative).write_text(content, encoding="utf-8")
+                (fixture / relative).write_text(content, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -177,7 +177,7 @@ class VersionContractTests(unittest.TestCase):
                 text = chart.read_text(encoding="utf-8")
                 text = text.replace("version: 0.1.0", version_line)
                 text = text.replace('appVersion: "0.1.0"', app_version_line)
-                chart.write_text(text, encoding="utf-8")
+                chart.write_text(text, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -195,7 +195,7 @@ class VersionContractTests(unittest.TestCase):
                 fixture = Path(directory)
                 self.write_contract(fixture)
                 chart = fixture / "deploy/helm/perf-sentinel-hub/Chart.yaml"
-                chart.write_text(chart.read_text(encoding="utf-8") + addition, encoding="utf-8")
+                chart.write_text(chart.read_text(encoding="utf-8") + addition, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -213,7 +213,7 @@ class VersionContractTests(unittest.TestCase):
                 "```markdown\n<!--\n## [7.7.7] - 2000-01-01\n-->\n```\n"
                 "~~~text\n## [6.6.6] - 2000-01-01\n~~~\n"
                 "## [0.1.0] - 2026-08-12\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = self.run_checker("v0.1.0", fixture)
@@ -232,7 +232,7 @@ class VersionContractTests(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.root) as directory:
                 fixture = Path(directory)
                 self.write_contract(fixture)
-                (fixture / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
+                (fixture / "CHANGELOG.md").write_text(changelog, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -259,7 +259,7 @@ class VersionContractTests(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.root) as directory:
                 fixture = Path(directory)
                 self.write_contract(fixture)
-                (fixture / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
+                (fixture / "CHANGELOG.md").write_text(changelog, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -275,7 +275,7 @@ class VersionContractTests(unittest.TestCase):
                 self.write_contract(fixture)
                 (fixture / "CHANGELOG.md").write_text(
                     f"{heading}\n{' ' * spaces}{heading}\n",
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
 
                 result = self.run_checker("v0.1.0", fixture)
@@ -291,7 +291,7 @@ class VersionContractTests(unittest.TestCase):
             self.write_contract(fixture)
             (fixture / "CHANGELOG.md").write_text(
                 f"{heading}\n```markdown`invalid\n{heading}\n```\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = self.run_checker("v0.1.0", fixture)
@@ -307,7 +307,7 @@ class VersionContractTests(unittest.TestCase):
             self.write_contract(fixture)
             (fixture / "CHANGELOG.md").write_text(
                 f"{heading}\n~~~markdown`valid\n{heading}\n~~~\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = self.run_checker("v0.1.0", fixture)
@@ -328,7 +328,7 @@ class VersionContractTests(unittest.TestCase):
                     dockerfile.read_text(encoding="utf-8").replace(
                         'LABEL org.opencontainers.image.version="0.1.0"', label
                     ),
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
 
                 result = self.run_checker("v0.1.0", fixture)
@@ -345,7 +345,7 @@ class VersionContractTests(unittest.TestCase):
                 "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final\n"
                 "LABEL org.opencontainers.image.title=perf-sentinel-hub \\\n"
                 "      org.opencontainers.image.version=\"0.1.0\"\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = self.run_checker("v0.1.0", fixture)
@@ -361,7 +361,7 @@ class VersionContractTests(unittest.TestCase):
                 "RUN <<EOF\n"
                 "LABEL org.opencontainers.image.version=0.1.0\n"
                 "EOF\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = self.run_checker("v0.1.0", fixture)
@@ -397,7 +397,7 @@ class VersionContractTests(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.root) as directory:
                 fixture = Path(directory)
                 self.write_contract(fixture)
-                (fixture / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+                (fixture / "Dockerfile").write_text(dockerfile, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -418,7 +418,7 @@ class VersionContractTests(unittest.TestCase):
                 fixture = Path(directory)
                 self.write_contract(fixture)
                 dockerfile = fixture / "Dockerfile"
-                dockerfile.write_text(dockerfile.read_text(encoding="utf-8") + addition, encoding="utf-8")
+                dockerfile.write_text(dockerfile.read_text(encoding="utf-8") + addition, encoding="utf-8", newline="\n")
 
                 result = self.run_checker("v0.1.0", fixture)
 
@@ -440,19 +440,19 @@ class VersionContractTests(unittest.TestCase):
         (root / "deploy/helm/perf-sentinel-hub").mkdir(parents=True)
         (root / "PerfSentinelHub/PerfSentinelHub.csproj").write_text(
             "<Project><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (root / "deploy/helm/perf-sentinel-hub/Chart.yaml").write_text(
             'apiVersion: v2\nname: perf-sentinel-hub\ntype: application\nversion: 0.1.0\nappVersion: "0.1.0"\n',
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (root / "CHANGELOG.md").write_text(
             "# Changelog\n\n## [0.1.0] - 2026-08-12\n\n- Initial release.\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (root / "Dockerfile").write_text(
             'FROM scratch\nLABEL org.opencontainers.image.version="0.1.0"\n',
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
 
 

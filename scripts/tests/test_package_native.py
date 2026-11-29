@@ -141,6 +141,7 @@ class NativePackageTests(unittest.TestCase):
 
             self.assertEqual(self.output_hashes(first), self.output_hashes(second))
 
+    @unittest.skipIf(os.name == "nt", "Windows has no executable bit for the tar to carry")
     def test_tar_archives_separate_symbols_and_normalize_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -211,8 +212,8 @@ class NativePackageTests(unittest.TestCase):
             root = Path(directory)
             publish = self.publish_tree(root)
             outside = root / "outside"
-            outside.write_text("secret", encoding="utf-8")
-            (publish / "escape").symlink_to(outside)
+            outside.write_text("secret", encoding="utf-8", newline="\n")
+            self.symlink(publish / "escape", outside)
             result = self.run_packager(publish, root / "dist")
             self.assertNotEqual(0, result.returncode)
             self.assertIn("error:", result.stderr)
@@ -223,11 +224,12 @@ class NativePackageTests(unittest.TestCase):
             root = Path(directory)
             publish = self.publish_tree(root)
             alias = root / "publish-link"
-            alias.symlink_to(publish, target_is_directory=True)
+            self.symlink(alias, publish, target_is_directory=True)
             result = self.run_packager(alias, root / "dist")
             self.assertNotEqual(0, result.returncode)
             self.assertIn("error:", result.stderr)
 
+    @unittest.skipIf(os.name == "nt", "Windows drops a trailing dot, so the two names are one file")
     def test_rejects_archive_name_collisions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -247,6 +249,7 @@ class NativePackageTests(unittest.TestCase):
             self.assertIn("error:", result.stderr)
             self.assertFalse((publish / "dist").exists())
 
+    @unittest.skipIf(os.name == "nt", "chmod(0) does not deny a read on Windows")
     def test_rejects_unreadable_staging_directories(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -267,7 +270,7 @@ class NativePackageTests(unittest.TestCase):
             root = Path(directory)
             publish = self.publish_tree(root)
             loop = root / "loop"
-            loop.symlink_to(loop)
+            self.symlink(loop, loop)
             result = self.run_packager(publish, loop)
             self.assertNotEqual(0, result.returncode)
             self.assertIn("error:", result.stderr)
@@ -300,13 +303,22 @@ class NativePackageTests(unittest.TestCase):
                 self.assertIn("error:", result.stderr)
                 self.assertFalse((root / "dist").exists())
 
+    def symlink(self, link, target, target_is_directory=False):
+        try:
+            link.symlink_to(target, target_is_directory=target_is_directory)
+        except OSError as error:
+            # Windows creates a symlink only in Developer Mode or with administrator rights.
+            if getattr(error, "winerror", None) == 1314:
+                self.skipTest("creating a symlink needs Developer Mode or administrator rights on Windows")
+            raise
+
     def publish_tree(self, root):
         publish = root / "publish"
         publish.mkdir()
         binary = publish / "perf-sentinel-hub"
         binary.write_bytes(b"native-binary")
         binary.chmod(0o755)
-        (publish / "appsettings.json").write_text("{}\n", encoding="utf-8")
+        (publish / "appsettings.json").write_text("{}\n", encoding="utf-8", newline="\n")
         symbols = publish / "perf-sentinel-hub.dbg"
         symbols.write_bytes(b"symbols")
         symbols.chmod(0o755)

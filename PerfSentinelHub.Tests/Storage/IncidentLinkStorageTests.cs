@@ -584,10 +584,7 @@ public sealed class IncidentLinkStorageTests(HubApplicationFactory factory) : IC
         }
         finally
         {
-            TestPool.ClearFor(path);
-            File.Delete(path);
-            File.Delete($"{path}-shm");
-            File.Delete($"{path}-wal");
+            TestPool.DeleteDatabase(path);
         }
     }
 }

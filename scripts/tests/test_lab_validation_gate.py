@@ -7,11 +7,14 @@ break on its own: the ledger it defaults to, and the four verdicts an
 operator relies on before tagging.
 """
 
+import os
 import subprocess
 import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+import shell_scripts
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 GATE = REPOSITORY / "release-gate" / "check-lab-validation.sh"
@@ -20,7 +23,7 @@ SHA = "abc1234"
 
 
 def run(version, ledger=None):
-    command = [str(GATE), "--version", version]
+    command = [*shell_scripts.command(GATE), "--version", version]
     if ledger is not None:
         command += ["--ledger", str(ledger)]
     return subprocess.run(command, capture_output=True, text=True, check=False)
@@ -50,7 +53,14 @@ def utc_today():
 class LabValidationGate(unittest.TestCase):
     def test_the_gate_is_executable_and_ships_with_the_repository(self):
         self.assertTrue(GATE.is_file(), f"{GATE} is missing")
-        self.assertTrue(GATE.stat().st_mode & 0o111, f"{GATE} is not executable")
+        if os.name == "nt":
+            # Windows has no executable bit: what ships is the mode git records.
+            entry = subprocess.run(
+                ["git", "ls-files", "-s", str(GATE)], cwd=REPOSITORY, capture_output=True, text=True, check=True
+            ).stdout
+            self.assertTrue(entry.startswith("100755 "), f"{GATE} is not executable")
+        else:
+            self.assertTrue(GATE.stat().st_mode & 0o111, f"{GATE} is not executable")
         self.assertTrue(LEDGER.is_file(), f"{LEDGER} is missing")
 
     def test_a_fresh_pass_opens_the_gate(self):

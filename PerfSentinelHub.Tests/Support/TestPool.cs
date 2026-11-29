@@ -35,4 +35,44 @@ internal static class TestPool
             SqliteConnection.ClearPool(own);
         }
     }
+
+    /// <summary>Deletes a test database and its WAL files, once its pools let go of them.</summary>
+    internal static void DeleteDatabase(string databasePath)
+    {
+        Release(databasePath, () =>
+        {
+            File.Delete(databasePath);
+            File.Delete($"{databasePath}-shm");
+            File.Delete($"{databasePath}-wal");
+        });
+    }
+
+    /// <summary>Deletes a test workspace that holds a database, once its pools let go of it.</summary>
+    internal static void DeleteWorkspace(string directory, string databasePath)
+    {
+        Release(databasePath, () =>
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, true);
+        });
+    }
+
+    // Windows refuses to delete a file a handle still holds, and a background worker can hand its last
+    // connection back to the pool just after the host stopped: the pool is cleared again on each try.
+    private static void Release(string databasePath, Action delete)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            ClearFor(databasePath);
+            try
+            {
+                delete();
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
 }

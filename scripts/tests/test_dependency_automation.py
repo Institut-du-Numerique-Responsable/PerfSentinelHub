@@ -73,24 +73,24 @@ def write_repository(root, config=None):
     (root / "deploy" / "helm" / "perf-sentinel-hub").mkdir(parents=True, exist_ok=True)
     (root / "config").mkdir(exist_ok=True)
     (root / ".github" / "dependabot.yml").write_text(
-        "\n".join(dump_yaml(config or valid_config())) + "\n", encoding="utf-8"
+        "\n".join(dump_yaml(config or valid_config())) + "\n", encoding="utf-8", newline="\n"
     )
     (root / ".github" / "workflows" / "ci.yml").write_text(
-        "name: CI\n", encoding="utf-8"
+        "name: CI\n", encoding="utf-8", newline="\n"
     )
     (root / "global.json").write_text(
         json.dumps({"sdk": {"version": "10.0.302", "allowPrerelease": False}}),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     (root / "Directory.Packages.props").write_text(
-        '<PackageVersion Include="Example" Version="1.2.3" />\n', encoding="utf-8"
+        '<PackageVersion Include="Example" Version="1.2.3" />\n', encoding="utf-8", newline="\n"
     )
     (root / "Dockerfile").write_text(
-        "FROM example/image:1.2.3@sha256:" + "a" * 64 + "\n", encoding="utf-8"
+        "FROM example/image:1.2.3@sha256:" + "a" * 64 + "\n", encoding="utf-8", newline="\n"
     )
     (root / "deploy" / "helm" / "perf-sentinel-hub" / "Chart.yaml").write_text(
         "apiVersion: v2\nname: example\nversion: 1.2.3\nappVersion: 1.2.3\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     (root / "config" / "supply-chain.json").write_text(
         json.dumps(
@@ -103,7 +103,7 @@ def write_repository(root, config=None):
                 ],
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -152,7 +152,7 @@ class DependencyAutomationTests(unittest.TestCase):
 
     def test_rejects_renovate_ownership(self):
         def add_renovate(_config, root):
-            (root / "renovate.json").write_text("{}\n", encoding="utf-8")
+            (root / "renovate.json").write_text("{}\n", encoding="utf-8", newline="\n")
 
         self.check_invalid(add_renovate, "Renovate")
 
@@ -214,7 +214,7 @@ class DependencyAutomationTests(unittest.TestCase):
             write_repository(root)
             (root / "global.json").write_text(
                 json.dumps({"sdk": {"version": "10.0.302", "allowPrerelease": True}}),
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -229,7 +229,7 @@ class DependencyAutomationTests(unittest.TestCase):
             inventory_path = root / "config" / "supply-chain.json"
             inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
             inventory["inventory"][0]["version"] = "1.2.4-rc.1"
-            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8", newline="\n")
 
             result = run_checker(root)
 
@@ -244,7 +244,7 @@ class DependencyAutomationTests(unittest.TestCase):
                 inventory_path = root / "config" / "supply-chain.json"
                 inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
                 inventory["inventory"][1]["version"] = version
-                inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+                inventory_path.write_text(json.dumps(inventory), encoding="utf-8", newline="\n")
 
                 result = run_checker(root)
 
@@ -296,7 +296,7 @@ class DependencyAutomationTests(unittest.TestCase):
                 f"    # {'distance-' * 30}\n"
                 "    steps:\n"
                 "      - run: gh pr merge \"$PR_URL\" --squash --auto\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
         self.check_invalid(add_auto_merge, "auto-merge")
@@ -317,7 +317,7 @@ class DependencyAutomationTests(unittest.TestCase):
                 "            pr \\\n"
                 "            merge \"$PR_URL\" --squash \\\n"
                 "            --auto\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
         self.check_invalid(add_auto_merge, "auto-merge")
@@ -342,7 +342,7 @@ class DependencyAutomationTests(unittest.TestCase):
                         "          gh \\\n"
                         "            pr \\\n"
                         "            merge \"$PR_URL\" --squash\n",
-                        encoding="utf-8",
+                        encoding="utf-8", newline="\n",
                     )
 
                 self.check_invalid(add_direct_merge, "auto-merge")
@@ -365,7 +365,7 @@ class DependencyAutomationTests(unittest.TestCase):
                         f"    if: ${{{{ {identity} == 'dependabot[bot]' }}}}\n"
                         "    steps:\n"
                         f"      - run: {command} pr merge \"$PR_URL\" --squash\n",
-                        encoding="utf-8",
+                        encoding="utf-8", newline="\n",
                     )
 
                 self.check_invalid(add_direct_merge, "auto-merge")

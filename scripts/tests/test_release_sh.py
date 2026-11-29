@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import shell_scripts
+
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 RELEASE = REPOSITORY / "scripts" / "release.sh"
@@ -14,6 +16,10 @@ CHECKER = REPOSITORY / "scripts" / "check-version.py"
 LAB_GATE = REPOSITORY / "release-gate" / "check-lab-validation.sh"
 
 
+@unittest.skipUnless(
+    all(shutil.which(tool) for tool in ("make", "python3", "ssh-keygen")),
+    "release.sh needs make, python3 and ssh-keygen on PATH",
+)
 class ReleaseScriptTests(unittest.TestCase):
     def setUp(self):
         self.assertTrue(RELEASE.is_file(), "scripts/release.sh is missing")
@@ -67,7 +73,7 @@ class ReleaseScriptTests(unittest.TestCase):
         self.assertIn("stable tag", result.stderr)
 
     def test_rejects_dirty_tree(self):
-        (self.repository / "README.md").write_text("dirty\n", encoding="utf-8")
+        (self.repository / "README.md").write_text("dirty\n", encoding="utf-8", newline="\n")
 
         result = self.run_release("v0.1.0", "--dry-run")
 
@@ -89,13 +95,13 @@ class ReleaseScriptTests(unittest.TestCase):
         self.assertIn("signing identity", missing.stderr)
 
         self.git("config", "user.signingkey", str(self.signing_key))
-        self.allowed_signers.write_text("release@test invalid-key\n", encoding="utf-8")
+        self.allowed_signers.write_text("release@test invalid-key\n", encoding="utf-8", newline="\n")
         untrusted = self.run_release("v0.1.0", "--dry-run")
         self.assertNotEqual(0, untrusted.returncode)
         self.assertIn("signing identity", untrusted.stderr)
 
     def test_rejects_local_main_ahead_of_remote(self):
-        (self.repository / "ahead.txt").write_text("ahead\n", encoding="utf-8")
+        (self.repository / "ahead.txt").write_text("ahead\n", encoding="utf-8", newline="\n")
         self.git("add", "ahead.txt")
         self.git("commit", "-m", "local ahead")
 
@@ -109,7 +115,7 @@ class ReleaseScriptTests(unittest.TestCase):
         self.run_command("git", "clone", "-q", str(self.remote), str(other), cwd=self.root)
         self.git_at(other, "config", "user.name", "Other")
         self.git_at(other, "config", "user.email", "other@example.invalid")
-        (other / "remote.txt").write_text("remote\n", encoding="utf-8")
+        (other / "remote.txt").write_text("remote\n", encoding="utf-8", newline="\n")
         self.git_at(other, "add", "remote.txt")
         self.git_at(other, "commit", "-m", "remote ahead")
         self.git_at(other, "push", "origin", "main")
@@ -139,7 +145,7 @@ class ReleaseScriptTests(unittest.TestCase):
 
     def test_rejects_version_drift(self):
         chart = self.repository / "deploy/helm/perf-sentinel-hub/Chart.yaml"
-        chart.write_text(chart.read_text(encoding="utf-8").replace("version: 0.1.0", "version: 0.1.1", 1), encoding="utf-8")
+        chart.write_text(chart.read_text(encoding="utf-8").replace("version: 0.1.0", "version: 0.1.1", 1), encoding="utf-8", newline="\n")
         self.git("add", str(chart.relative_to(self.repository)))
         self.git("commit", "-m", "drift version")
         self.git("push", "origin", "main")
@@ -180,29 +186,29 @@ class ReleaseScriptTests(unittest.TestCase):
         self.write_ledger("v0.1.0")
         (self.repository / "PerfSentinelHub/PerfSentinelHub.csproj").write_text(
             "<Project><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (self.repository / "deploy/helm/perf-sentinel-hub/Chart.yaml").write_text(
             'apiVersion: v2\nname: perf-sentinel-hub\ntype: application\nversion: 0.1.0\nappVersion: "0.1.0"\n',
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (self.repository / "CHANGELOG.md").write_text(
             "# Changelog\n\n## [0.1.0] - 2026-08-12\n\n- Initial release.\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
         (self.repository / "Dockerfile").write_text(
             'FROM scratch\nLABEL org.opencontainers.image.version="0.1.0"\n',
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
-        (self.repository / "README.md").write_text("fixture\n", encoding="utf-8")
+        (self.repository / "README.md").write_text("fixture\n", encoding="utf-8", newline="\n")
         (self.repository / "Makefile").write_text(
             "release-check:\n\tpython3 scripts/check-version.py v$(VERSION)\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
 
         self.run_command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.signing_key), cwd=self.root)
         public_key = (self.signing_key.with_suffix(".pub")).read_text(encoding="ascii").strip()
-        self.allowed_signers.write_text(f"release@test {public_key}\n", encoding="ascii")
+        self.allowed_signers.write_text(f"release@test {public_key}\n", encoding="ascii", newline="\n")
 
         self.run_command("git", "init", "-q", "-b", "main", str(self.repository), cwd=self.root)
         self.git("config", "user.name", "Release Test")
@@ -221,7 +227,7 @@ class ReleaseScriptTests(unittest.TestCase):
         today = datetime.datetime.now(datetime.UTC).date().isoformat()
         lines = "".join(f"{version}\tabc1234\t{today}\tPASS\n" for version in versions)
         (self.repository / "release-gate/lab-validations.txt").write_text(
-            "# fixture ledger\n" + lines, encoding="utf-8"
+            "# fixture ledger\n" + lines, encoding="utf-8", newline="\n"
         )
 
     def commit_ledger(self, *versions):
@@ -232,7 +238,7 @@ class ReleaseScriptTests(unittest.TestCase):
 
     def run_release(self, *arguments, input_text=None):
         return subprocess.run(
-            [str(self.repository / "scripts/release.sh"), *arguments],
+            [*shell_scripts.command(self.repository / "scripts/release.sh"), *arguments],
             cwd=self.repository,
             env=self.environment,
             input=input_text,

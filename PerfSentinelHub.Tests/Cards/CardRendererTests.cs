@@ -47,9 +47,7 @@ public sealed partial class CardRendererTests : IDisposable
 
     public void Dispose()
     {
-        TestPool.ClearFor(Path.Combine(_workspace, "hub.db"));
-        if (Directory.Exists(_workspace))
-            Directory.Delete(_workspace, true);
+        TestPool.DeleteWorkspace(_workspace, Path.Combine(_workspace, "hub.db"));
     }
 
     [Fact]

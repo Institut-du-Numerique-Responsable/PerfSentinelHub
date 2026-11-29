@@ -38,7 +38,7 @@ def run_checker(payload):
         config = root / "config"
         config.mkdir()
         (config / "security-exceptions.json").write_text(
-            json.dumps(payload), encoding="utf-8"
+            json.dumps(payload), encoding="utf-8", newline="\n"
         )
         return subprocess.run(
             [sys.executable, str(CHECKER)],

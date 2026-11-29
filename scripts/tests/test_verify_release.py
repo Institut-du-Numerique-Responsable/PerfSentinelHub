@@ -252,7 +252,7 @@ class VerifyReleaseTests(unittest.TestCase):
             ReleaseFixture(root)
             manifest = root.parent / f"{root.name}.json"
             self.assertEqual(0, self.create(root, manifest).returncode)
-            (root / "surprise.txt").write_text("extra", encoding="utf-8")
+            (root / "surprise.txt").write_text("extra", encoding="utf-8", newline="\n")
             result = self.verify(root, manifest)
             self.assertNotEqual(0, result.returncode)
             self.assertIn("unlisted files", result.stderr)
@@ -396,7 +396,7 @@ class ImageManifestTests(unittest.TestCase):
                     digest = hashlib.sha256(content).hexdigest()
                     (layout / "blobs" / "sha256" / digest).write_bytes(content)
                     manifests.append({"digest": f"sha256:{digest}", "size": len(content), "platform": {"os": "linux", "architecture": architecture}})
-                (layout / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}\n', encoding="ascii")
+                (layout / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}\n', encoding="ascii", newline="\n")
                 (layout / "index.json").write_bytes(compact_json({"schemaVersion": 2, "manifests": manifests}))
                 result = subprocess.run([sys.executable, str(IMAGE_CHECKER), "--layout", str(layout)], text=True, capture_output=True)
                 self.assertNotEqual(0, result.returncode)
@@ -440,7 +440,7 @@ class ImageManifestTests(unittest.TestCase):
                         "platform": {"os": "linux", "architecture": architecture},
                     }
                 )
-            (layout / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}\n', encoding="ascii")
+            (layout / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}\n', encoding="ascii", newline="\n")
             (layout / "index.json").write_bytes(compact_json({"schemaVersion": 2, "manifests": manifests}))
             result = subprocess.run([sys.executable, str(IMAGE_CHECKER), "--layout", str(layout)], text=True, capture_output=True)
             self.assertNotEqual(0, result.returncode)
@@ -531,7 +531,7 @@ class ReleaseTagCheckerTests(unittest.TestCase):
         (self.repository / "config").mkdir()
         self.config = self.repository / "config/signing-identities.json"
         self.write_config()
-        (self.repository / "file").write_text("one\n", encoding="ascii")
+        (self.repository / "file").write_text("one\n", encoding="ascii", newline="\n")
         self.git("add", "file")
         self.git("commit", "-q", "-m", "one")
 
@@ -552,7 +552,7 @@ class ReleaseTagCheckerTests(unittest.TestCase):
         self.assertNotEqual(0, self.git_result("config", "--local", "--get", "gpg.format").returncode)
         self.assertNotEqual(0, self.git_result("config", "--local", "--get", "gpg.ssh.allowedSignersFile").returncode)
 
-        (self.repository / "file").write_text("two\n", encoding="ascii")
+        (self.repository / "file").write_text("two\n", encoding="ascii", newline="\n")
         self.git("add", "file")
         self.git("commit", "-q", "-m", "two")
         rejected = self.check("v0.1.0", self.git_output("rev-parse", "HEAD"))
@@ -608,7 +608,7 @@ class ReleaseTagCheckerTests(unittest.TestCase):
 
         for content in invalid:
             with self.subTest(content=content):
-                self.config.write_text(content, encoding="utf-8")
+                self.config.write_text(content, encoding="utf-8", newline="\n")
                 result = self.check("v0.1.0", tagged_commit)
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn("signing identity configuration", result.stderr)
@@ -657,7 +657,7 @@ class ReleaseTagCheckerTests(unittest.TestCase):
                 indent=2,
             )
             + "\n",
-            encoding="utf-8",
+            encoding="utf-8", newline="\n",
         )
 
     def check(self, tag, commit):

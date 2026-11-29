@@ -33,7 +33,7 @@ public sealed class AnalysisSubmissionTests : IAsyncLifetime
             {
                 options.Analysis = new AnalysisOptions
                 {
-                    EngineBinaryPath = "/usr/bin/false",
+                    EngineBinaryPath = FakeEngine.Absent,
                     ReportDirectory = Path.GetTempPath()
                 };
                 options.Sources =

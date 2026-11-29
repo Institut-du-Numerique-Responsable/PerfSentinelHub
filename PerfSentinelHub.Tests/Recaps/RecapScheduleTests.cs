@@ -137,8 +137,22 @@ public sealed class RecapScheduleTests
         // 2026-03-29 02:30 does not exist in Paris: clocks jump from 02:00 to 03:00 (01:00Z).
         Assert.Equal(Utc(3, 29, 1, 30), RecapSchedule.DeliveryDueMs(Utc(3, 28, 23), new TimeOnly(2, 30), Paris));
         // Troll jumps two hours, 01:00 to 03:00 (01:00Z): 01:30 moves on to 03:30, the first whole hour on that exists.
-        var troll = TimeZoneInfo.FindSystemTimeZoneById("Antarctica/Troll");
-        Assert.Equal(Utc(3, 29, 1, 30), RecapSchedule.DeliveryDueMs(Utc(3, 28, 23), new TimeOnly(1, 30), troll));
+        Assert.Equal(Utc(3, 29, 1, 30), RecapSchedule.DeliveryDueMs(Utc(3, 28, 23), new TimeOnly(1, 30), Troll()));
+    }
+
+    // Windows has no Antarctica/Troll, so its rules are rebuilt there: UTC, and UTC+2 from the last Sunday of
+    // March to the last Sunday of October, both changes at 01:00Z.
+    private static TimeZoneInfo Troll()
+    {
+        if (TimeZoneInfo.TryFindSystemTimeZoneById("Antarctica/Troll", out var troll))
+            return troll;
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            DateTime.MinValue.Date,
+            DateTime.MaxValue.Date,
+            TimeSpan.FromHours(2),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 1, 0, 0), 3, 5, DayOfWeek.Sunday),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday));
+        return TimeZoneInfo.CreateCustomTimeZone("Antarctica/Troll", TimeSpan.Zero, "Troll", "Troll", "Troll", [rule]);
     }
 
     [Fact]

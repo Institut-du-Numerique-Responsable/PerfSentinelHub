@@ -1468,7 +1468,7 @@ public sealed class AccessRoutesTests : IAsyncLifetime
                 {
                     options.Analysis = new AnalysisOptions
                     {
-                        EngineBinaryPath = "/usr/bin/false",
+                        EngineBinaryPath = FakeEngine.Absent,
                         ReportDirectory = _reports
                     };
                     options.Sources =

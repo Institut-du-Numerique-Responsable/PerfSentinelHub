@@ -145,14 +145,14 @@ def write_root(root: Path, referenced_name="SONAR_TOKEN", policy_mutator=None):
     )
     if referenced_name not in SECRETS:
         references += f"\n  EXTRA: ${{{{ secrets.{referenced_name} }}}}"
-    (workflows / "ci.yml").write_text(f"env:\n{references}\n", encoding="utf-8")
+    (workflows / "ci.yml").write_text(f"env:\n{references}\n", encoding="utf-8", newline="\n")
     policy = json.loads(
         (REPOSITORY / ".github" / "repository-policy.json").read_text(encoding="utf-8")
     )
     if policy_mutator is not None:
         policy_mutator(policy)
     (root / ".github" / "repository-policy.json").write_text(
-        json.dumps(policy), encoding="utf-8"
+        json.dumps(policy), encoding="utf-8", newline="\n"
     )
     config = root / "config"
     config.mkdir()
@@ -172,7 +172,7 @@ def write_root(root: Path, referenced_name="SONAR_TOKEN", policy_mutator=None):
                 ],
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -181,7 +181,7 @@ def run_checker(api, *, referenced_name="SONAR_TOKEN", policy_mutator=None):
         root = Path(directory)
         write_root(root, referenced_name, policy_mutator)
         fixture = root / "api.json"
-        fixture.write_text(json.dumps(api), encoding="utf-8")
+        fixture.write_text(json.dumps(api), encoding="utf-8", newline="\n")
         return subprocess.run(
             [
                 sys.executable,

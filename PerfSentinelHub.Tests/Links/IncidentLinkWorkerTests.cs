@@ -384,10 +384,7 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
         finally
         {
             await worker.StopAsync(CancellationToken.None);
-            TestPool.ClearFor(path);
-            File.Delete(path);
-            File.Delete($"{path}-shm");
-            File.Delete($"{path}-wal");
+            TestPool.DeleteDatabase(path);
         }
     }
 

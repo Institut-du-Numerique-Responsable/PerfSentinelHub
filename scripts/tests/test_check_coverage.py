@@ -33,7 +33,7 @@ def cobertura(*files):
 
 
 def write(path, content):
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="\n")
 
 
 def run_checker(*arguments):
@@ -180,7 +180,7 @@ class CoverageCheckerTests(unittest.TestCase):
             report = root / "current.xml"
             baseline = root / "coverage-baseline.json"
             write(report, cobertura(("src/App.cs", ((1, 1), (2, 1)))))
-            baseline.write_text('{"total_line_coverage": 80.0}\n', encoding="utf-8")
+            baseline.write_text('{"total_line_coverage": 80.0}\n', encoding="utf-8", newline="\n")
 
             result = run_checker(
                 "--current-report", report, "--baseline-file", baseline
@@ -221,7 +221,7 @@ class CoverageCheckerTests(unittest.TestCase):
                     '</lines></class></classes></package></packages></coverage>'
                 ).encode("utf-16")
             )
-            baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8")
+            baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8", newline="\n")
 
             result = run_checker(
                 "--current-report", report, "--baseline-file", baseline
@@ -251,7 +251,7 @@ class CoverageCheckerTests(unittest.TestCase):
                     '<line number="1" hits="1" />'
                     '</lines></class></classes></package></packages></coverage>',
                 )
-                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8")
+                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8", newline="\n")
 
                 result = run_checker(
                     "--current-report", report, "--baseline-file", baseline
@@ -283,7 +283,7 @@ class CoverageCheckerTests(unittest.TestCase):
                 report = root / "current.xml"
                 baseline = root / "coverage-baseline.json"
                 write(report, '<?xml version="1.0" encoding="utf-8"?>' + body)
-                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8")
+                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8", newline="\n")
 
                 result = run_checker(
                     "--current-report", report, "--baseline-file", baseline
@@ -300,7 +300,7 @@ class CoverageCheckerTests(unittest.TestCase):
             write(report, cobertura(("src/App.cs", ((1, 1),))))
             baseline.write_text(
                 '{"total_line_coverage": 100, "total_line_coverage": 0}\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(
@@ -322,7 +322,7 @@ class CoverageCheckerTests(unittest.TestCase):
                 report = root / "current.xml"
                 baseline = root / "coverage-baseline.json"
                 report.write_bytes(payload)
-                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8")
+                baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8", newline="\n")
 
                 result = run_checker(
                     "--current-report", report, "--baseline-file", baseline
@@ -344,7 +344,7 @@ class CoverageCheckerTests(unittest.TestCase):
                     'lines-covered="0" lines-valid="2"',
                 ),
             )
-            baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8")
+            baseline.write_text('{"total_line_coverage": 0}\n', encoding="utf-8", newline="\n")
 
             result = run_checker(
                 "--current-report", report, "--baseline-file", baseline
@@ -372,7 +372,7 @@ class CoverageCheckerTests(unittest.TestCase):
                 'hits="1" branch="False" /></lines></class></classes></package></packages>'
                 '</coverage>',
             )
-            baseline.write_text('{"total_line_coverage": 100}\n', encoding="utf-8")
+            baseline.write_text('{"total_line_coverage": 100}\n', encoding="utf-8", newline="\n")
 
             result = run_checker(
                 "--current-report", report, "--baseline-file", baseline

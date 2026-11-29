@@ -17,6 +17,12 @@ internal sealed record FakeEngine
     // What the engine prints when its --out-dir does not exist: it never creates it.
     private const string Unwritable = """{"result":"input_error","reason":"output_unwritable"}""";
 
+    /// <summary>
+    ///     An absolute path on every OS with no engine behind it, for a Hub that must not render: its
+    ///     probe finds nothing, as <c>/usr/bin/false</c> answered nothing, but Windows accepts the path.
+    /// </summary>
+    internal static readonly string Absent = Path.Combine(Path.GetTempPath(), "perf-sentinel-hub-no-engine");
+
     // The default key less its last character, which is the call's letter.
     internal static readonly string Fingerprint = new('A', 21);
     internal static readonly string PublicKey = new('A', 42);
@@ -235,7 +241,8 @@ internal sealed record FakeEngine
         var keygen = CardKeygenOutput is null
             ? $$"""echo {"fingerprint":"ps1:{{Fingerprint}}%L%","public_key":"{{PublicKey}}%L%"}"""
             : """type "%P%.keygen" """;
-        // ping stands in for sleep: timeout refuses to run once stdin is redirected.
+        // ping stands in for sleep: timeout refuses to run once stdin is redirected. find is called by
+        // its full path, since a PATH from Git Bash puts GNU find, which walks the disk, before it.
         var sleep = SleepSeconds > 0 ? $"ping -n {SleepSeconds + 1} 127.0.0.1 >nul" : "";
         return $"""
                 @echo off
@@ -251,7 +258,7 @@ internal sealed record FakeEngine
                 if not "%~1"=="report" goto query
                 >>render-args.txt echo %*
                 >render-env.txt echo(%PERF_SENTINEL_PGSTAT_AUTH_HEADER%
-                {(RenderFailsOn is null ? "" : $"echo %* | find \"{RenderFailsOn}\" >nul && (type \"%P%.rendererr\" 1>&2 & exit /b 75)")}
+                {(RenderFailsOn is null ? "" : $"echo %* | %SystemRoot%\\System32\\find.exe \"{RenderFailsOn}\" >nul && (type \"%P%.rendererr\" 1>&2 & exit /b 75)")}
                 :next
                 if "%~1"=="" exit /b 0
                 if "%~1"=="--output" copy /y "%P%.html" "%~2" >nul
@@ -270,7 +277,7 @@ internal sealed record FakeEngine
                 goto dnext
                 :keygen
                 >>card-keygen-args.txt echo %*
-                for /f %%n in ('find /c /v "" ^< card-keygen-args.txt') do set /a I=%%n-1
+                for /f %%n in ('%SystemRoot%\System32\find.exe /c /v "" ^< card-keygen-args.txt') do set /a I=%%n-1
                 set "LETTERS={Letters}"
                 call set "L=%%LETTERS:~%I%,1%%"
                 :knext

@@ -30,9 +30,7 @@ public sealed class CardKeysTests : IDisposable
 
     public void Dispose()
     {
-        TestPool.ClearFor(DatabasePath);
-        if (Directory.Exists(_workspace))
-            Directory.Delete(_workspace, true);
+        TestPool.DeleteWorkspace(_workspace, DatabasePath);
     }
 
     [Fact]

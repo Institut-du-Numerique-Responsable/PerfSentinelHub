@@ -79,18 +79,18 @@ def supply_chain():
 def write_repository(root, *, sonar=SONAR, secrets=None, workflow=None):
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True)
-    (workflows / "ci.yml").write_text(sonar, encoding="utf-8")
-    (workflows / "sonar-main.yml").write_text(sonar, encoding="utf-8")
+    (workflows / "ci.yml").write_text(sonar, encoding="utf-8", newline="\n")
+    (workflows / "sonar-main.yml").write_text(sonar, encoding="utf-8", newline="\n")
     config = root / "config"
     config.mkdir()
     (config / "secret-inventory.json").write_text(
-        json.dumps(secrets or secret_inventory()), encoding="utf-8"
+        json.dumps(secrets or secret_inventory()), encoding="utf-8", newline="\n"
     )
     (config / "supply-chain.json").write_text(
-        json.dumps(supply_chain()), encoding="utf-8"
+        json.dumps(supply_chain()), encoding="utf-8", newline="\n"
     )
     if workflow is not None:
-        (workflows / "analysis.yml").write_text(workflow, encoding="utf-8")
+        (workflows / "analysis.yml").write_text(workflow, encoding="utf-8", newline="\n")
 
 
 def run_checker(root, *arguments):
@@ -249,14 +249,14 @@ class AnalysisConfigCheckerTests(unittest.TestCase):
             (root / "artifacts" / "coverage").mkdir(parents=True)
             (root / "artifacts" / "sonar").mkdir(parents=True)
             (root / "artifacts" / "coverage" / "coverage.cobertura.xml").write_text(
-                '<coverage lines-covered="0" lines-valid="0" />\n', encoding="utf-8"
+                '<coverage lines-covered="0" lines-valid="0" />\n', encoding="utf-8", newline="\n"
             )
             (root / "artifacts" / "coverage" / "tests.trx").write_text(
                 '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010" />\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             (root / "artifacts" / "sonar" / "SonarQube.xml").write_text(
-                '<coverage version="1" />\n', encoding="utf-8"
+                '<coverage version="1" />\n', encoding="utf-8", newline="\n"
             )
             present = run_checker(root, "--require-analysis-inputs")
 

@@ -20,7 +20,7 @@ NEW_DIGEST = "sha256:" + "d" * 64
 def write(root: Path, relative: str, text: str) -> None:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def repository(root: Path, *, action=(OLD_SHA, "v1.0.0"), image=("10.0.1-aot", OLD_DIGEST), package="1.0.0", lock_hash="old-lock") -> None:

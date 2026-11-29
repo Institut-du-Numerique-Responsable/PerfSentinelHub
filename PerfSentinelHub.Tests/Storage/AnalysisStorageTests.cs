@@ -17,10 +17,7 @@ public sealed class AnalysisStorageTests : IDisposable
 
     public void Dispose()
     {
-        TestPool.ClearFor(_databasePath);
-        File.Delete(_databasePath);
-        File.Delete($"{_databasePath}-shm");
-        File.Delete($"{_databasePath}-wal");
+        TestPool.DeleteDatabase(_databasePath);
     }
 
     [Fact]

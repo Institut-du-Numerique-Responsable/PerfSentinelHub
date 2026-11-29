@@ -43,7 +43,7 @@ def write_inventory(root, *items):
     inventory_path = root / "config" / "supply-chain.json"
     inventory_path.parent.mkdir(parents=True)
     inventory_path.write_text(
-        json.dumps({"schema_version": 1, "inventory": list(items)}), encoding="utf-8"
+        json.dumps({"schema_version": 1, "inventory": list(items)}), encoding="utf-8", newline="\n"
     )
 
 
@@ -122,7 +122,7 @@ def write_required_declarations(root, packages=()):
                 }
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     package_lines = "\n".join(
         f'    <PackageVersion Include="{name}" Version="{version}" />'
@@ -136,7 +136,7 @@ def write_required_declarations(root, packages=()):
         "  </PropertyGroup>\n"
         f"  <ItemGroup>\n{package_lines}\n  </ItemGroup>\n"
         "</Project>\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     (root / "NuGet.Config").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -146,7 +146,7 @@ def write_required_declarations(root, packages=()):
         '    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />\n'
         "  </packageSources>\n"
         "</configuration>\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -163,7 +163,7 @@ def write_dotnet_tools(root, name="example.tool", version="1.2.3"):
                 },
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -178,7 +178,7 @@ def write_nuget_project(root, packages, lock_dependencies=None):
         "  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n"
         f"  <ItemGroup>\n{package_references}\n  </ItemGroup>\n"
         "</Project>\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     if lock_dependencies is None:
         lock_dependencies = {
@@ -197,7 +197,7 @@ def write_nuget_project(root, packages, lock_dependencies=None):
                 "dependencies": {"net10.0": lock_dependencies},
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -216,7 +216,7 @@ def write_aot_project(
         "<PublishAot>true</PublishAot>"
         "<RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>"
         "</PropertyGroup></Project>\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
     def direct(version, content_hash):
@@ -248,7 +248,7 @@ def write_aot_project(
                 },
             }
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -262,7 +262,7 @@ def canonical_download_lines(url=ARTIFACT_URL, checksum=CHECKSUM, output="tool")
 
 def write_download_fixture(root, item, *body):
     (root / "install-tools.sh").write_text(
-        "\n".join((*DOWNLOAD_HEADER, *body)) + "\n", encoding="utf-8"
+        "\n".join((*DOWNLOAD_HEADER, *body)) + "\n", encoding="utf-8", newline="\n"
     )
     write_inventory(root, item, dotnet_inventory_item())
     write_required_declarations(root)
@@ -281,7 +281,7 @@ def run_download_lines(*lines, items=None):
         body = lines
         if tuple(lines[:2]) != DOWNLOAD_HEADER:
             body = (*DOWNLOAD_HEADER, *lines)
-        (root / "install-tools.sh").write_text("\n".join(body) + "\n", encoding="utf-8")
+        (root / "install-tools.sh").write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
         if items is None:
             items = (
                 inventory_item(
@@ -303,7 +303,7 @@ def run_repository_file(filename, content, *items):
         root = Path(directory)
         target = root / filename
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        target.write_text(content, encoding="utf-8", newline="\n")
         inventory = [*items, dotnet_inventory_item()]
         write_inventory(root, *inventory)
         write_required_declarations(root)
@@ -320,13 +320,13 @@ class SupplyChainCheckerTests(unittest.TestCase):
             local_sdk.mkdir(parents=True)
             (local_sdk / "Sdk.targets").write_text(
                 '<Project><Import Project="generated.targets" /></Project>\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             artifacts = root / "artifacts" / "sonar"
             artifacts.mkdir(parents=True)
             (artifacts / "generated.props").write_text(
                 '<Project><Import Project="generated.targets" /></Project>\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -337,7 +337,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             workflow = root / "ci.yml"
-            workflow.write_text("steps:\n  - uses: actions/checkout@v7\n", encoding="utf-8")
+            workflow.write_text("steps:\n  - uses: actions/checkout@v7\n", encoding="utf-8", newline="\n")
             write_inventory(
                 root,
                 inventory_item(
@@ -355,7 +355,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
     def test_rejects_container_without_digest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "Dockerfile").write_text("FROM alpine:3.22\n", encoding="utf-8")
+            (root / "Dockerfile").write_text("FROM alpine:3.22\n", encoding="utf-8", newline="\n")
             write_inventory(root, inventory_item())
 
             result = run_checker(root)
@@ -574,16 +574,16 @@ class SupplyChainCheckerTests(unittest.TestCase):
             image_digest = "c" * 64
             checksum = "d" * 64
             (root / "ci.yml").write_text(
-                f"steps:\n  - uses: actions/checkout@{action_sha}\n", encoding="utf-8"
+                f"steps:\n  - uses: actions/checkout@{action_sha}\n", encoding="utf-8", newline="\n"
             )
             (root / "Dockerfile").write_text(
                 f"FROM mcr.microsoft.com/dotnet/sdk:10.0.302-noble-aot@sha256:{image_digest}\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             artifact_url = "https://github.com/example/tool/releases/download/v1.2.3/tool"
             (root / "install-tools.sh").write_text(
                 "\n".join(canonical_download_lines(artifact_url, checksum)) + "\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             write_inventory(
                 root,
@@ -619,7 +619,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
             root = Path(directory)
             (root / "release.sh").write_text(
                 "#!/usr/bin/env bash\nset -euo pipefail\ngit status --porcelain=v1\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             write_inventory(root, dotnet_inventory_item())
             write_required_declarations(root)
@@ -636,7 +636,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 "steps:\n"
                 f"  - uses: github/codeql-action/init@{action_sha}\n"
                 f"  - uses: github/codeql-action/analyze@{action_sha}\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             write_inventory(
                 root,
@@ -731,7 +731,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
         for filename, content in files.items():
             with self.subTest(filename=filename), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                (root / filename).write_text(content, encoding="utf-8")
+                (root / filename).write_text(content, encoding="utf-8", newline="\n")
                 write_inventory(
                     root,
                     inventory_item(
@@ -1031,7 +1031,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 write_inventory(root, dotnet_inventory_item())
                 write_required_declarations(root)
                 (root / "global.json").write_text(
-                    json.dumps({"sdk": sdk}), encoding="utf-8"
+                    json.dumps({"sdk": sdk}), encoding="utf-8", newline="\n"
                 )
 
                 result = run_checker(root)
@@ -1063,7 +1063,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 write_required_declarations(root)
                 (root / "Directory.Packages.props").write_text(
                     f"<Project><PropertyGroup>{body}</PropertyGroup><ItemGroup /></Project>\n",
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
 
                 result = run_checker(root)
@@ -1092,7 +1092,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                     "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>"
                     "<TargetFramework>net10.0</TargetFramework></PropertyGroup>"
                     f"<ItemGroup>{declaration}</ItemGroup></Project>\n",
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
 
                 result = run_checker(root)
@@ -1116,7 +1116,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 '<PackageReference Include="Example.Package" />'
                 '<packagereference include="Example.Package" version="9.9.9" />'
                 "</ItemGroup></Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1139,7 +1139,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 "<PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>"
                 '<ItemGroup><PackageReference x:Include="Example.Package" /></ItemGroup>'
                 "</Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1161,14 +1161,14 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 "<Project><PropertyGroup>"
                 "<RestoreSources>https://mirror.example/v3/index.json</RestoreSources>"
                 "</PropertyGroup></Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
             project = root / "App" / "App.csproj"
             project.write_text(
                 project.read_text(encoding="utf-8").replace(
                     "</Project>", '<Import Project="../restore-policy.xml" /></Project>'
                 ),
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1208,7 +1208,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                     ((package["name"], package["version"], package["lock_content_hash"]),),
                 )
                 (root / filename).write_text(
-                    f"<Project>{declaration}</Project>\n", encoding="utf-8"
+                    f"<Project>{declaration}</Project>\n", encoding="utf-8", newline="\n"
                 )
 
                 result = run_checker(root)
@@ -1250,7 +1250,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 if document is None:
                     config.unlink()
                 else:
-                    config.write_text(document, encoding="utf-8")
+                    config.write_text(document, encoding="utf-8", newline="\n")
 
                 result = run_checker(root)
 
@@ -1268,7 +1268,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 "<configuration><packageSources><clear />"
                 '<add key="mirror" value="https://mirror.example/v3/index.json" />'
                 "</packageSources></configuration>",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1343,7 +1343,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                         "resolved": "4.5.6",
                         "contentHash": base64.b64encode(b"o" * 64).decode("ascii"),
                     }
-                    lock_path.write_text(json.dumps(payload), encoding="utf-8")
+                    lock_path.write_text(json.dumps(payload), encoding="utf-8", newline="\n")
 
                 result = run_checker(root)
 
@@ -1473,7 +1473,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
             write_required_declarations(root)
             (root / "global.json").write_text(
                 '{"sdk":{"version":"10.0.302","version":"9.9.9"}}\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1505,7 +1505,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
             write_required_declarations(root)
             (root / "Directory.Packages.props").write_text(
                 '<Project><ItemGroup><PackageVersion Version="9.9.9" Include="Example.Package" /></ItemGroup></Project>\n',
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1530,7 +1530,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 "</PropertyGroup><ItemGroup>"
                 '<PackageVersion Version="1.2.3" Include="Example.Package" />'
                 "</ItemGroup></Project>\n",
-                encoding="utf-8",
+                encoding="utf-8", newline="\n",
             )
 
             result = run_checker(root)
@@ -1555,7 +1555,7 @@ class SupplyChainCheckerTests(unittest.TestCase):
                 root = Path(directory)
                 write_inventory(root, dotnet_inventory_item(), package)
                 write_required_declarations(root)
-                (root / "Directory.Packages.props").write_text(document, encoding="utf-8")
+                (root / "Directory.Packages.props").write_text(document, encoding="utf-8", newline="\n")
 
                 result = run_checker(root)
 
