@@ -573,8 +573,10 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             reads.Ranked.Count,
             reads.Previous?.Count ?? 0,
             reads.All.Count - reads.Ranked.Count,
+            // A member row is a copy of its action with the member marks on: without them it equals the action's
+            // own row (same events list), so an action counts once however many rows show it.
             CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()
-                .Distinct<RecapAction>(ReferenceEqualityComparer.Instance)),
+                .Select(action => action with { Member = null, MemberOf = null }).Distinct()),
             estimate?.DaysWithoutCoefficient ?? 0);
     }
 

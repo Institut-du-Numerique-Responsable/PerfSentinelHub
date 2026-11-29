@@ -234,7 +234,7 @@ public static partial class ApiEndpoints
 
         var status = JiraRules.ActionStatus(issue.Category);
         if (!await TieTicketAsync(gesture, holder is not null, resumed, issue.Key, status))
-            return ActionExistsProblem();
+            return holder is null ? ActionExistsProblem() : await RefuseLinkAsync(gesture) ?? LinkPendingProblem();
 
         // The action takes the ticket's state now rather than at the next sync.
         await database.ApplyJiraReadAsync(write.Signature, issue.Key, issue.Key, issue.Category,
@@ -251,7 +251,8 @@ public static partial class ApiEndpoints
                await ResumableDoneAtAsync(gesture, gesture.Write.Signature, link) is not null;
     }
 
-    // False when another request filed the finding's action first.
+    // False when another request filed the finding's action first, or linked it or reserved its ticket while
+    // Jira was read.
     private static async Task<bool> TieTicketAsync(
         JiraGesture gesture,
         bool existing,
@@ -261,14 +262,17 @@ public static partial class ApiEndpoints
     {
         var (write, database) = (gesture.Write, gesture.Database);
         var project = issueKey[..issueKey.LastIndexOf('-')];
+        if (existing && !resumed)
+            return await database.LinkExistingActionAsync(write.Signature, issueKey, project, gesture.Identity,
+                gesture.NowMs, gesture.Request);
         if (existing)
         {
-            await database.LinkExistingActionAsync(write.Signature, issueKey, project, gesture.Identity,
+            // A resume replaces the old ticket, under the turn it holds; as a resume leaves it, with its event,
+            // and a busy lock leaves it to the read below.
+            await database.RelinkJiraActionAsync(write.Signature, issueKey, project, gesture.Identity,
                 gesture.NowMs, gesture.Request);
-            // As a resume leaves it, with its event; a busy lock leaves it to the read below.
-            if (resumed)
-                await database.UpdateActionAsync(write.Signature, ActionStatuses.Todo, null, false, null,
-                    gesture.Identity, gesture.NowMs, null, CancellationToken.None);
+            await database.UpdateActionAsync(write.Signature, ActionStatuses.Todo, null, false, null,
+                gesture.Identity, gesture.NowMs, null, CancellationToken.None);
             return true;
         }
 
@@ -284,8 +288,9 @@ public static partial class ApiEndpoints
     private static async Task<IResult?> RefuseLinkAsync(JiraGesture gesture)
     {
         var signature = gesture.Write.Signature;
-        var action = (await gesture.Database.ReadActionsAsync([signature], gesture.Request)).Single();
-        if (action.Status == ActionStatuses.Done)
+        // None when a refused reservation was abandoned since the action was resolved.
+        var action = (await gesture.Database.ReadActionsAsync([signature], gesture.Request)).SingleOrDefault();
+        if (action?.Status == ActionStatuses.Done)
             return Problem(StatusCodes.Status409Conflict, ProblemCodes.ActionDone,
                 "This action is done; resume it if the finding comes back.");
         return (await gesture.Database.ReadJiraLinkAsync(signature, gesture.Request))?.State switch
@@ -349,14 +354,15 @@ public static partial class ApiEndpoints
             gesture.Stopping);
         if (created.Value is not { } key)
             return JiraProblem(created.Failure, created.Detail);
-        // Best effort: the new ticket names the old one in its text whatever Jira answers here.
-        if (previousKey is not null)
-            await gesture.Jira.LinkRelatesAsync(key, previousKey, gesture.Stopping);
+        // Recorded before the best-effort call below, whose cancellation at shutdown would otherwise lose the ticket.
         await database.RelinkJiraActionAsync(action, key, project, gesture.Identity, gesture.NowMs,
             CancellationToken.None);
         // A busy lock leaves the action done, which the sync then reads back to do from the new ticket.
         await database.UpdateActionAsync(action, ActionStatuses.Todo, null, false, null, gesture.Identity,
             gesture.NowMs, null, CancellationToken.None);
+        // Best effort: the new ticket names the old one in its text whatever Jira answers here.
+        if (previousKey is not null)
+            await gesture.Jira.LinkRelatesAsync(key, previousKey, gesture.Stopping);
         return await JiraActionAnswerAsync(gesture, action, StatusCodes.Status201Created);
     }
 
@@ -366,7 +372,7 @@ public static partial class ApiEndpoints
     /// </summary>
     private static async Task<long?> ResumableDoneAtAsync(JiraGesture gesture, string action, JiraLinkRow? link)
     {
-        var stored = (await gesture.Database.ReadActionsAsync([action], gesture.Request)).Single();
+        var stored = (await gesture.Database.ReadActionsAsync([action], gesture.Request)).SingleOrDefault();
         if (stored is not { Status: ActionStatuses.Done, DoneAtMs: { } doneAtMs })
             return null;
         return await ActionVerdict.JudgeAsync(gesture.Database, action, doneAtMs, link is { State: "linked" },

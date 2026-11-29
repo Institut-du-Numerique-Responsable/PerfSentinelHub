@@ -134,7 +134,8 @@ public sealed record JiraWrite(
     private static bool TryReadFlag(JsonElement root, out bool flag)
     {
         flag = false;
-        if (!root.TryGetProperty("create_anyway", out var value))
+        // Absent or null is false, as an absent or null text field is no value.
+        if (!root.TryGetProperty("create_anyway", out var value) || value.ValueKind == JsonValueKind.Null)
             return true;
         flag = value.ValueKind == JsonValueKind.True;
         return flag || value.ValueKind == JsonValueKind.False;

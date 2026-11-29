@@ -268,8 +268,11 @@ public sealed partial class HubDatabase
         TouchRecapInputs();
     }
 
-    /// <summary>Links an action that exists to a ticket that exists, replacing a broken or earlier link.</summary>
-    public Task LinkExistingActionAsync(
+    /// <summary>
+    ///     Links an action that exists to a ticket that exists, replacing a broken link. One statement, so a
+    ///     reservation or a link another request made while Jira was read wins: false then.
+    /// </summary>
+    public async Task<bool> LinkExistingActionAsync(
         string signature,
         string issueKey,
         string projectKey,
@@ -277,7 +280,23 @@ public sealed partial class HubDatabase
         long nowMs,
         CancellationToken cancellationToken)
     {
-        return WriteLinkAsync(true, signature, issueKey, projectKey, identity, nowMs, cancellationToken);
+        TouchRecapInputs();
+        var linked = await WriteAsync(true, async command =>
+        {
+            command.CommandText = """
+                                  INSERT INTO jira_links(signature, issue_key, project_key, state, linked_by, linked_at_ms)
+                                  VALUES ($signature, $issue_key, $project_key, 'linked', $by, $at_ms)
+                                  ON CONFLICT(signature) DO UPDATE SET
+                                    issue_key = excluded.issue_key, project_key = excluded.project_key, state = 'linked',
+                                    category = NULL, assignee_display = NULL, done_at_ms = NULL, read_at_ms = NULL,
+                                    linked_by = excluded.linked_by, linked_at_ms = excluded.linked_at_ms
+                                  WHERE jira_links.state = 'broken';
+                                  """;
+            BindLink(command, signature, issueKey, projectKey, identity, nowMs);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+        }, cancellationToken);
+        TouchRecapInputs();
+        return linked;
     }
 
     /// <summary>
@@ -378,6 +397,16 @@ public sealed partial class HubDatabase
             await RunAsync(connection, transaction,
                 "UPDATE jira_links SET read_at_ms = $at_ms WHERE signature = $signature;", cancellationToken,
                 (SignatureParameter, signature), (AtMsParameter, nowMs));
+            // A moved ticket is the same ticket in another project: its project and the verdicts already posted on
+            // it follow it to its new key.
+            if (issueKey != expectedIssueKey)
+                await RunAsync(connection, transaction, """
+                                                        UPDATE jira_links SET project_key = substr($issue_key, 1, instr($issue_key, '-') - 1)
+                                                        WHERE signature = $signature AND instr($issue_key, '-') > 1;
+                                                        UPDATE OR IGNORE jira_comments SET issue_key = $issue_key
+                                                        WHERE signature = $signature AND issue_key = $expected;
+                                                        """, cancellationToken,
+                    (SignatureParameter, signature), (IssueKeyParameter, issueKey), ("$expected", expectedIssueKey));
             if (shown)
                 TouchRecapInputs();
             return await ApplyJiraStatusAsync(connection, transaction, signature, issueKey, actionStatus,

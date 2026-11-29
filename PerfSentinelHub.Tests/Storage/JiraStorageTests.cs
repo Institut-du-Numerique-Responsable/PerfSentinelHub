@@ -231,6 +231,32 @@ public sealed class JiraStorageTests(HubApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task A_verdict_posted_before_a_move_is_not_posted_again_under_the_new_key()
+    {
+        await Database.CreateActionAsync("read-moved", ActionStatuses.Done, null, null, "alice", 100, null, Token);
+        await Database.LinkExistingActionAsync("read-moved", "PAY-8", "PAY", "alice", 150, Token);
+        Assert.True(await Database.TryRecordJiraCommentAsync("read-moved", "PAY-8", "confirmed", 160, Token));
+
+        await Database.ApplyJiraReadAsync("read-moved", "PAY-8", "OPS-8", "done", null, ActionStatuses.Done, 120, 200,
+            Token);
+
+        Assert.False(await Database.TryRecordJiraCommentAsync("read-moved", "OPS-8", "confirmed", 210, Token));
+        Assert.Equal("OPS", (await Database.ReadJiraLinkAsync("read-moved", Token))!.ProjectKey);
+    }
+
+    [Fact]
+    public async Task A_link_over_a_pending_reservation_or_a_linked_ticket_is_refused()
+    {
+        await Database.CreateActionAsync("link-race", ActionStatuses.Todo, null, null, "alice", 100, null, Token);
+        Assert.True(await Database.TryReserveJiraLinkAsync("link-race", "bob", 110, Token));
+
+        Assert.False(await Database.LinkExistingActionAsync("link-race", "PAY-9", "PAY", "alice", 120, Token));
+        await Database.CompleteJiraLinkAsync("link-race", "PAY-10", "PAY", "bob", 130, Token);
+        Assert.False(await Database.LinkExistingActionAsync("link-race", "PAY-9", "PAY", "alice", 140, Token));
+        Assert.Equal("PAY-10", (await Database.ReadJiraLinkAsync("link-race", Token))!.IssueKey);
+    }
+
+    [Fact]
     public async Task A_read_of_a_key_the_link_left_meanwhile_is_dropped()
     {
         await Database.CreateActionAsync("read-relinked", ActionStatuses.Todo, null, null, "alice", 100, null, Token);

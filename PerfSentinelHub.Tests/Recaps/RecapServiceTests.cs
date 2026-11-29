@@ -786,6 +786,21 @@ public sealed class RecapServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_action_shown_on_its_own_row_and_its_members_rows_counts_once()
+    {
+        await SeedAsync("a", S, Thu);
+        await SeedAsync("a", R, Thu);
+        await SeedAsync("a", T, Thu);
+        await ActionAsync(S, ActionStatuses.Todo);
+        await _database.AttachActionMemberAsync(S, R, "twin", "alice", NowMs, Token);
+        await _database.AttachActionMemberAsync(S, T, "lineage", "alice", NowMs, Token);
+
+        var actions = (await WithJira().ComputeAsync(Request(), Token)).Tiles.Actions;
+
+        Assert.Equal(new RecapActionCounts(1, 0, 0, 0, 0, 0), actions);
+    }
+
+    [Fact]
     public async Task A_member_row_names_the_type_of_the_action_it_follows_and_why()
     {
         await SeedAsync("a", S, Thu);
