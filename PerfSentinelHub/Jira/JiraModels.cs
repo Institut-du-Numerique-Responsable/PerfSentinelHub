@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Storage;
 
@@ -47,14 +48,19 @@ public sealed record JiraPerson(string Id, string Display);
 
 /// <summary>
 ///     A ticket link as the Hub shows it: the key and its page in Jira, the link's state (linked or broken), and
-///     what the last read of the ticket found. Category is the statusCategory key, as stored.
+///     what the last read of the ticket found. Category is the statusCategory key, as stored. A frozen
+///     management report keeps the key and the category alone, so the rest is left out when null.
 /// </summary>
 public sealed record JiraLinkView(
     string IssueKey,
-    Uri Url,
-    string State,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Uri? Url,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? State,
     string? Category,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? AssigneeDisplay,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     long? ReadAtMs)
 {
     /// <summary>The view of a stored link, null for none, for a reservation Jira has not answered, or without a site.</summary>

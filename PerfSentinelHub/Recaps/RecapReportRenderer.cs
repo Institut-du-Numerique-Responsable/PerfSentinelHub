@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Localization;
 
 namespace PerfSentinelHub.Recaps;
@@ -605,7 +606,25 @@ public static class RecapReportRenderer
         var at = TimeTag(page, done ? action.DoneAtMs!.Value : action.UpdatedAtMs);
         return chip + OwnerHtml(owner) +
                "<span class=\"when\">" + WithTime(page.T(done ? "recap.when.done" : "recap.when.updated"), at) +
-               SpanEnd;
+               SpanEnd + TicketHtml(page, action.Jira);
+    }
+
+    // The ticket as text, never a link: a report names no Jira site.
+    private static string TicketHtml(Page page, JiraLinkView? ticket)
+    {
+        if (ticket is null)
+            return "";
+        var status = ticket.Category switch
+        {
+            "new" => "todo",
+            "indeterminate" => InProgress,
+            "done" => "done",
+            _ => null
+        };
+        var text = status is null
+            ? page.T("recap.jira.tracked", ("key", ticket.IssueKey))
+            : page.T("recap.jira.tracked_status", ("key", ticket.IssueKey), ("status", Todo(page, status)));
+        return "<span class=\"when\">" + E(text) + SpanEnd;
     }
 
     // The engine writes its suggestions in English: a French page says so to a screen reader.

@@ -1,3 +1,4 @@
+using PerfSentinelHub.Jira;
 using PerfSentinelHub.Localization;
 
 namespace PerfSentinelHub.Recaps;
@@ -75,7 +76,7 @@ public static class RecapViews
     /// <summary>
     ///     The management view a frozen report and its webhook carry: as <see cref="Pilotage" />, but a
     ///     row no label names loses its endpoint too, so the report reads "an unnamed step" there.
-    ///     An action owner is the name a person reads, never the identity behind it.
+    ///     An action owner is the name a person reads, never the identity behind it, and a Jira ticket shows by its key and category only.
     /// </summary>
     public static RecapSnapshot Frozen(RecapSnapshot tech)
     {
@@ -96,6 +97,26 @@ public static class RecapViews
                 CameBack = Unnamed(moves.CameBack),
                 DoneStillDetected = Unnamed(moves.DoneStillDetected)
             }
+        };
+    }
+
+    /// <summary>
+    ///     The engineering view of a frozen report: the snapshot as it holds it, but for the person Jira assigned
+    ///     a ticket to, who reads by name as an owner does in <see cref="Frozen(RecapSnapshot)" />.
+    /// </summary>
+    public static RecapSnapshot FrozenTech(RecapSnapshot tech)
+    {
+        return tech with
+        {
+            Priorities =
+            [
+                .. tech.Priorities.Select(priority => priority.Action?.Jira is { AssigneeDisplay: { } assignee } jira
+                    ? priority with
+                    {
+                        Action = priority.Action with { Jira = jira with { AssigneeDisplay = NameOrNull(assignee) } }
+                    }
+                    : priority)
+            ]
         };
     }
 
@@ -144,11 +165,26 @@ public static class RecapViews
     {
         if (priority.Action is not { } action)
             return priority;
-        var name = NameOnly(RecapText.Owner(action.Owner, action.OwnerDisplay).Text);
+        // The ticket keeps its key and category: a reader finds it in their Jira, and the mail names neither
+        // the Jira site nor the person it is assigned to.
         return priority with
         {
-            Action = action with { Owner = null, OwnerDisplay = name.Length > 0 ? name : null, Events = null }
+            Action = action with
+            {
+                Owner = null,
+                OwnerDisplay = NameOrNull(RecapText.Owner(action.Owner, action.OwnerDisplay).Text),
+                Events = null,
+                Jira = action.Jira is { } ticket
+                    ? new JiraLinkView(ticket.IssueKey, null, null, ticket.Category, null, null)
+                    : null
+            }
         };
+    }
+
+    private static string? NameOrNull(string text)
+    {
+        var name = NameOnly(text);
+        return name.Length > 0 ? name : null;
     }
 
     // Owner keeps a mixed-case or hand-typed identity as it is. Here a name beside an e-mail stays, and
