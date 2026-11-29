@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Links;

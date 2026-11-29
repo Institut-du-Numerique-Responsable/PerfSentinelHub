@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 
 namespace PerfSentinelHub.Tests.Links;
 

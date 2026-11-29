@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
 using PerfSentinelHub.Tests.Support;
 

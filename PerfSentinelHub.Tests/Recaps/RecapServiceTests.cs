@@ -5,6 +5,7 @@ using PerfSentinelHub.Access;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
 

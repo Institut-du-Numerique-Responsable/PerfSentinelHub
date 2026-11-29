@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Tests.Api;

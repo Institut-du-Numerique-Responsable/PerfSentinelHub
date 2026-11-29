@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace PerfSentinelHub.Links;
+namespace PerfSentinelHub.Links.Models;
 
 [JsonConverter(typeof(JsonStringEnumConverter<LinkLevel>))]
 public enum LinkLevel

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 using PerfSentinelHub.Storage;
 using PerfSentinelHub.Tests.Support;
 

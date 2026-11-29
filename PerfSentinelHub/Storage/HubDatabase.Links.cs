@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Links;
+using PerfSentinelHub.Links.Models;
 
 namespace PerfSentinelHub.Storage;
 
