@@ -257,9 +257,7 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
     // an indexer on any other node would throw.
     private static JsonNode? At(JsonNode? node, params string[] path)
     {
-        foreach (var name in path)
-            node = node is JsonObject parent ? parent[name] : null;
-        return node;
+        return path.Aggregate(node, (current, name) => current is JsonObject parent ? parent[name] : null);
     }
 
     private static string? Text(JsonNode? node)
@@ -370,7 +368,8 @@ public sealed partial class JiraClient(IHttpClientFactory clients, IOptions<HubO
         text = Whitespace().Replace(HeaderShape().Replace(UrlShape().Replace(text, "[url]"), "[header]"), " ").Trim();
         if (text.Length <= DetailLimit)
             return text;
-        return text[..(char.IsHighSurrogate(text[DetailLimit - 1]) ? DetailLimit - 1 : DetailLimit)];
+        var end = char.IsHighSurrogate(text[DetailLimit - 1]) ? DetailLimit - 1 : DetailLimit;
+        return text[..end];
     }
 
     private sealed record SearchPage(IReadOnlyList<JiraIssueState> Issues, string? NextPageToken, int Total);

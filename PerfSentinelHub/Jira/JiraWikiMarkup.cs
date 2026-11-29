@@ -72,11 +72,15 @@ public static partial class JiraWikiMarkup
 
     private static string Escaped(char c)
     {
-        if (c is '\n' or '\r' or '\u2028' or '\u2029')
-            return @"\\ ";
-        // Two backslashes are a line break and one before a special character an escape: never let two meet.
-        if (c == '\\')
-            return "\\" + Invisible;
+        switch (c)
+        {
+            case '\n' or '\r' or '\u2028' or '\u2029':
+                return @"\\ ";
+            // Two backslashes are a line break and one before a special character an escape: never let two meet.
+            case '\\':
+                return "\\" + Invisible;
+        }
+
         if (char.IsControl(c))
             return " ";
         return Special.Contains(c) ? "\\" + c : c.ToString();
