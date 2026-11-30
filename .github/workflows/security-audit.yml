@@ -130,17 +130,17 @@ jobs:
               print(*errors, sep=chr(10))
               raise SystemExit(1)
           PY
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/osv.sarif
           category: security-audit/osv
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/gitleaks.sarif
           category: security-audit/gitleaks
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/zizmor.sarif
@@ -224,17 +224,17 @@ jobs:
           limit-severities-for-sarif: true
           version: v0.74.0
           cache: false
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/trivy-fs.sarif
           category: security-audit/trivy-fs
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/trivy-config.sarif
           category: security-audit/trivy-config
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/trivy-image.sarif
@@ -278,7 +278,7 @@ jobs:
           results_format: sarif
           repo_token: ${{ github.token }}
           publish_results: true
-      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: ${{ always() }}
         with:
           sarif_file: artifacts/security/scorecard.sarif
