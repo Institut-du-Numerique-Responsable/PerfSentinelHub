@@ -93,9 +93,10 @@ public sealed partial class RecapJobs(
                 LetGo(replaced, follower);
 
             if (_jobs.Values.Count(item => item.Status == RecapJobStatus.Running) >= MaxRunning ||
-                (follower.Caller is { } caller && _jobs.Values.Count(item =>
+                // "At least MaxRunningPerCaller", which stops at the limit rather than counting every job.
+                (follower.Caller is { } caller && _jobs.Values.Where(item =>
                     item is { Status: RecapJobStatus.Running, Abandoned: false } &&
-                    item.FollowedLatelyBy(caller)) >= MaxRunningPerCaller))
+                    item.FollowedLatelyBy(caller)).Skip(MaxRunningPerCaller - 1).Any()))
             {
                 Count(RecapJobOutcome.Busy);
                 return new RecapJobStart(null);
