@@ -2,6 +2,13 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [Unreleased]
+
+### Fixed
+
+- A number field keeps its rounded end on hover. The browser's spin buttons sat inside the pill's
+  curve and, on Windows where they are a full-height block, squared it.
+
 ## [0.25.0] - 2026-11-29
 
 ### Added
