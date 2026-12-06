@@ -4,6 +4,15 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The image ships perf-sentinel `0.50.3` as its analysis engine, repinned by digest from
+  `0.50.1`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine
+  groups an HTTP target written with an upper-case scheme (`HTTP://Svc/api/x`) with its
+  lower-case form, so a finding on such a target takes the lower-case form's signature. It is
+  built with updated dependencies. A daemon on `0.50.1` or `0.50.2` now reads behind in the
+  launcher.
+
 ### Fixed
 
 - A number field keeps its rounded end on hover. The browser's spin buttons sat inside the pill's
