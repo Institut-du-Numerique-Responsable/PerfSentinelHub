@@ -4,6 +4,10 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- A detection page now carries the carbon upper bound, the energy models, the traces analysed, the traces of each service and the N+1 threshold and window of a day, as perf-sentinel `0.51.0` sends them. A page from an older engine reads them as unknown, and a page with one of them out of bounds is refused whole.
+
 ### Changed
 
 - The recap describes the avoidable volume as counted from traces, not modelled, and ranks by unnecessary operations in the management view.

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Storage;
 
@@ -9,13 +10,25 @@ namespace PerfSentinelHub.Collection;
 ///     daemon pushes it. The whole page is refused on the first value out of bounds: its rows
 ///     merge by MAX, so a wrong count once stored can never come down again.
 /// </summary>
-public static class DetectionLedgerParser
+public static partial class DetectionLedgerParser
 {
     /// <summary>The daemon's own page size, on a poll and on a push.</summary>
     public const int MaxCountRows = 5000;
 
     /// <summary>The daemon retains 31 days at most, so no page describes more.</summary>
     public const int MaxDayRows = 31;
+
+    /// <summary>The engine's own cap on the model labels of one day: it knows nine today.</summary>
+    public const int MaxEnergyModels = 16;
+
+    /// <summary>
+    ///     A defence ceiling above the 257 keys the engine sends at most for one day (256 service names,
+    ///     plus <c>_other</c>).
+    /// </summary>
+    public const int MaxServicesPerDay = 1025;
+
+    /// <summary>The engine's <c>MAX_SERVICE_LENGTH</c>, which it counts in bytes and the Hub in characters.</summary>
+    public const int MaxServiceLength = 256;
 
     private const int MaxSignatureLength = 1024;
 
@@ -99,9 +112,9 @@ public static class DetectionLedgerParser
             OptionalInteger(row, "below_threshold_passes"), grouping);
     }
 
-    private static bool IsReadable(string value)
+    private static bool IsReadable(string value, int maxLength = MaxSignatureLength)
     {
-        return value.Length is > 0 and <= MaxSignatureLength && !value.Any(char.IsControl);
+        return value.Length > 0 && value.Length <= maxLength && !value.Any(char.IsControl);
     }
 
     private static DetectionDayRow ReadDay(JsonElement row, DayWindow window)
@@ -124,8 +137,62 @@ public static class DetectionLedgerParser
             OptionalInteger(row, "avoidable_io_ops"),
             OptionalNumber(row, "avoidable_gco2_low"),
             OptionalInteger(row, "total_io_ops"),
-            ReadThresholds(row));
+            ReadThresholds(row),
+            OptionalNumber(row, "avoidable_gco2_high"),
+            ReadEnergyModels(row),
+            OptionalInteger(row, "traces_analyzed"),
+            ReadTracesByService(row));
     }
+
+    // Sorted and without duplicates, null when absent or empty (a day with no scored carbon). A label this Hub
+    // does not know is kept, so a later engine may add one; the alphabet leaves out the comma that joins
+    // the labels in the database.
+    private static string[]? ReadEnergyModels(JsonElement row)
+    {
+        if (IsAbsent(row, "energy_models"))
+            return null;
+        var models = row.GetProperty("energy_models");
+        if (models.ValueKind != JsonValueKind.Array || models.GetArrayLength() > MaxEnergyModels)
+            throw Invalid($"energy_models is not an array of at most {MaxEnergyModels} labels.");
+        string[] labels =
+        [
+            .. models.EnumerateArray()
+                .Select(model => model.ValueKind == JsonValueKind.String && model.GetString() is { } label &&
+                                 EnergyModelLabel().IsMatch(label)
+                    ? label
+                    : throw Invalid("energy_models holds a label outside [a-z0-9_.+-]{1,64}."))
+                .Distinct()
+                .Order(StringComparer.Ordinal)
+        ];
+        return labels.Length == 0 ? null : labels;
+    }
+
+    // The traces each service appears in that day. Null when absent or empty.
+    private static Dictionary<string, long>? ReadTracesByService(JsonElement row)
+    {
+        if (IsAbsent(row, "traces_by_service"))
+            return null;
+        var services = row.GetProperty("traces_by_service");
+        if (services.ValueKind != JsonValueKind.Object || services.GetPropertyCount() > MaxServicesPerDay)
+            throw Invalid($"traces_by_service is not an object of at most {MaxServicesPerDay} services.");
+        var traces = new Dictionary<string, long>(services.GetPropertyCount(), StringComparer.Ordinal);
+        foreach (var service in services.EnumerateObject())
+        {
+            if (!IsReadable(service.Name, MaxServiceLength))
+                throw Invalid(
+                    $"traces_by_service has a service name that is empty, over {MaxServiceLength} characters or holds a control character.");
+            // The value is read off the property itself: a lookup by name would scan the object for each service.
+            traces[service.Name] = service.Value is { ValueKind: JsonValueKind.Number } value &&
+                                   value.TryGetInt64(out var count) && count is >= 0 and <= MaxInteger
+                ? count
+                : throw Invalid("traces_by_service holds a count that is not an integer in [0, 2^53].");
+        }
+
+        return traces.Count == 0 ? null : traces;
+    }
+
+    [GeneratedRegex(@"^[a-z0-9_.+-]{1,64}\z")]
+    private static partial Regex EnergyModelLabel();
 
     // Absent on an engine before C1. Unknown keys are ignored so a later engine may add one.
     private static DetectionThresholds? ReadThresholds(JsonElement row)
@@ -141,7 +208,9 @@ public static class DetectionLedgerParser
             OptionalInteger(thresholds, "max_fanout"),
             OptionalInteger(thresholds, "chatty_threshold"),
             OptionalInteger(thresholds, "pool_saturation_threshold"),
-            OptionalInteger(thresholds, "serialized_min_calls"));
+            OptionalInteger(thresholds, "serialized_min_calls"),
+            OptionalInteger(thresholds, "n_plus_one_threshold"),
+            OptionalInteger(thresholds, "n_plus_one_window_ms"));
     }
 
     // The daemon writes a lower-case hyphenated UUID, and the ledger is keyed on it: an

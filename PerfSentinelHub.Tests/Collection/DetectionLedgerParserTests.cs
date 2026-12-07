@@ -310,6 +310,152 @@ public sealed class DetectionLedgerParserTests
         Assert.Null(read.AvoidableGco2Low);
     }
 
+    private static DetectionDayRow ParseDay(JsonObject day)
+    {
+        var json = Valid();
+        json["days"] = new JsonArray(day);
+        return Assert.Single(Parse(json).Days);
+    }
+
+    [Fact]
+    public void Scoring_fields_are_read()
+    {
+        var day = ParseDay(DetectionLedgerJson.Day(Today, avoidableGco2: 12.5, avoidableIoOps: 400,
+            avoidableGco2Low: 1.2, avoidableGco2High: 130.0,
+            energyModels: ["io_proxy_v3", "alumet_rapl", "io_proxy_v3"],
+            tracesAnalyzed: 9000, tracesByService: new JsonObject { ["orders"] = 7000, ["_other"] = 12 },
+            thresholds: new JsonObject { ["n_plus_one_threshold"] = 5, ["n_plus_one_window_ms"] = 500 }));
+
+        Assert.Equal(130.0, day.AvoidableGco2High);
+        Assert.Equal(["alumet_rapl", "io_proxy_v3"], day.EnergyModels);
+        Assert.Equal(9000, day.TracesAnalyzed);
+        Assert.Equal(7000, day.TracesByService!["orders"]);
+        Assert.Equal(12, day.TracesByService["_other"]);
+        Assert.Equal((5L, 500L), (day.Thresholds!.NPlusOneThreshold, day.Thresholds.NPlusOneWindowMs));
+    }
+
+    [Fact]
+    public void Absent_scoring_fields_read_as_null()
+    {
+        // A page from an engine before 0.51.0 has none of the keys.
+        var day = ParseDay(DetectionLedgerJson.Day(Today, thresholds: new JsonObject { ["max_fanout"] = 20 }));
+
+        Assert.Null(day.AvoidableGco2High);
+        Assert.Null(day.EnergyModels);
+        Assert.Null(day.TracesAnalyzed);
+        Assert.Null(day.TracesByService);
+        Assert.Equal((null, null), (day.Thresholds!.NPlusOneThreshold, day.Thresholds.NPlusOneWindowMs));
+    }
+
+    [Fact]
+    public void An_empty_energy_models_array_and_an_empty_service_object_read_as_null()
+    {
+        var day = ParseDay(DetectionLedgerJson.Day(Today, energyModels: [], tracesByService: new JsonObject()));
+
+        Assert.Null(day.EnergyModels);
+        Assert.Null(day.TracesByService);
+    }
+
+    [Fact]
+    public void An_unknown_energy_model_is_kept()
+    {
+        var day = ParseDay(DetectionLedgerJson.Day(Today, energyModels: ["future_model_v9", "io_proxy_v3+cal"]));
+
+        Assert.Equal(["future_model_v9", "io_proxy_v3+cal"], day.EnergyModels);
+    }
+
+    [Theory]
+    [InlineData("energy_models", "[\"IO_PROXY\"]")]
+    [InlineData("energy_models", "[\"a,b\"]")]
+    [InlineData("energy_models", "[\"\"]")]
+    [InlineData("energy_models", "[\"io_proxy\\n\"]")]
+    [InlineData("energy_models", "[3]")]
+    [InlineData("energy_models", "\"io_proxy_v3\"")]
+    [InlineData("traces_by_service", "{\"\":1}")]
+    [InlineData("traces_by_service", "{\"a\\u0001\":1}")]
+    [InlineData("traces_by_service", "{\"a\":-1}")]
+    [InlineData("traces_by_service", "{\"a\":\"3\"}")]
+    [InlineData("traces_by_service", "{\"a\":9007199254740994}")]
+    [InlineData("traces_by_service", "[]")]
+    [InlineData("traces_analyzed", "-1")]
+    [InlineData("avoidable_gco2_high", "-0.5")]
+    [InlineData("avoidable_gco2_high", "\"130\"")]
+    public void A_scoring_field_out_of_bounds_is_refused(string field, string literal)
+    {
+        var day = DetectionLedgerJson.Day(Today);
+        day[field] = JsonNode.Parse(literal);
+        var json = Valid();
+        json["days"] = new JsonArray(day);
+
+        var error = Assert.Throws<InvalidDataException>(() => Parse(json));
+
+        Assert.Contains(field, error.Message);
+    }
+
+    [Theory]
+    [InlineData("n_plus_one_threshold")]
+    [InlineData("n_plus_one_window_ms")]
+    public void A_negative_n_plus_one_threshold_is_refused(string field)
+    {
+        var json = Valid();
+        json["days"] = new JsonArray(DetectionLedgerJson.Day(Today, thresholds: new JsonObject { [field] = -1 }));
+
+        var error = Assert.Throws<InvalidDataException>(() => Parse(json));
+
+        Assert.Contains(field, error.Message);
+    }
+
+    [Fact]
+    public void Seventeen_energy_models_are_refused()
+    {
+        var models = Enumerable.Range(0, DetectionLedgerParser.MaxEnergyModels + 1).Select(i => $"model_{i}").ToArray();
+        var json = Valid();
+        json["days"] = new JsonArray(DetectionLedgerJson.Day(Today, energyModels: models));
+
+        var error = Assert.Throws<InvalidDataException>(() => Parse(json));
+
+        Assert.Contains("energy_models", error.Message);
+        Assert.Equal(16, DetectionLedgerParser.MaxEnergyModels);
+        Assert.Equal(16, ParseDay(DetectionLedgerJson.Day(Today, energyModels: models[..16])).EnergyModels!.Count);
+    }
+
+    private static JsonObject Services(int count)
+    {
+        var services = new JsonObject();
+        for (var i = 0; i < count; i++)
+            services[$"svc-{i}"] = i;
+        return services;
+    }
+
+    [Fact]
+    public void A_day_with_1026_services_is_refused_and_1025_accepted()
+    {
+        Assert.Equal(1025, DetectionLedgerParser.MaxServicesPerDay);
+        Assert.Equal(1025,
+            ParseDay(DetectionLedgerJson.Day(Today, tracesByService: Services(1025))).TracesByService!.Count);
+        var json = Valid();
+        json["days"] = new JsonArray(DetectionLedgerJson.Day(Today, tracesByService: Services(1026)));
+
+        var error = Assert.Throws<InvalidDataException>(() => Parse(json));
+
+        Assert.Contains("traces_by_service", error.Message);
+    }
+
+    [Fact]
+    public void A_257_char_service_is_refused()
+    {
+        Assert.Equal(256, DetectionLedgerParser.MaxServiceLength);
+        Assert.Single(ParseDay(DetectionLedgerJson.Day(Today,
+            tracesByService: new JsonObject { [new string('s', 256)] = 1 })).TracesByService!);
+        var json = Valid();
+        json["days"] = new JsonArray(DetectionLedgerJson.Day(Today,
+            tracesByService: new JsonObject { [new string('s', 257)] = 1 }));
+
+        var error = Assert.Throws<InvalidDataException>(() => Parse(json));
+
+        Assert.Contains("traces_by_service", error.Message);
+    }
+
     private static JsonObject AllThresholds()
     {
         return new JsonObject
