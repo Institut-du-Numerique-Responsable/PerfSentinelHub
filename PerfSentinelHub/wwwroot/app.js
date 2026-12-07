@@ -12884,7 +12884,24 @@
      */
     function factorTable(wrap) {
         const table = wrap.querySelector('table');
-        if (table) table.classList.add('disc-factors');
+        if (!table) return wrap;
+        table.classList.add('disc-factors');
+        // The narrow layout turns rows into grids, which drops table semantics in Safari: say them.
+        table.setAttribute('role', 'table');
+        /**
+         * @param {string} selector
+         * @param {string} role
+         */
+        const roles = function (selector, role) {
+            table.querySelectorAll(selector).forEach(function (node) {
+                node.setAttribute('role', role);
+            });
+        };
+        roles('thead', 'rowgroup');
+        roles('tbody', 'rowgroup');
+        roles('tr', 'row');
+        roles('th', 'columnheader');
+        roles('td', 'cell');
         return wrap;
     }
 

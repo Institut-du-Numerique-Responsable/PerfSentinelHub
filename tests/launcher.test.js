@@ -1397,6 +1397,14 @@ test("choosing another source or another mode withdraws the confirmation of the 
     assert.match(appFunction("buildRequest"), /PSL\.fetchRequested\(/);
 });
 
+test("the factor table keeps its table roles when a narrow panel turns its rows into grids", () => {
+    // Safari drops table semantics from a grid row, so the roles are set explicitly.
+    const body = appFunction("factorTable");
+    assert.match(body, /table\.setAttribute\('role', 'table'\)/);
+    for (const [selector, role] of [["thead", "rowgroup"], ["tbody", "rowgroup"], ["tr", "row"], ["th", "columnheader"], ["td", "cell"]])
+        assert.ok(body.includes(`roles('${selector}', '${role}')`), role);
+});
+
 test("a link moves the form to a trace backend through the same switch as a click, and saves nothing", () => {
     // The reader's saved source is a preference: only their own click writes it. Same reading of app.js as above.
     const click = appFunction("selectSource");
