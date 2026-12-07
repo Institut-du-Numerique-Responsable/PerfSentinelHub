@@ -190,6 +190,7 @@ scoped to a source, an environment or a grant filters, counts and judges status 
 | `finding_lineage`              | successor and predecessor signature                            | with its successor                         |
 | `detection_ledgers`            | source and daemon ledger, with its start and the poll's cursor | retention, on `last_read_ms`               |
 | `detection_days`               | source, ledger and UTC day, with what the day says of itself and the thresholds it applied | retention, by whole day                    |
+| `detection_day_services`       | source, ledger, UTC day and service, with the traces the service appears in | retention, by whole day                    |
 | `detection_counts`             | signature, source, ledger and UTC day, with its detections and passes below the threshold | retention, by whole day                    |
 | `endpoint_heartbeats`          | source, service and endpoint                                   | retention, on `last_seen_any_ms`           |
 | `source_state`                 | source, the poll's reachability                                | retention, on `last_attempt_ms`            |

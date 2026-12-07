@@ -147,7 +147,7 @@ public sealed partial class HubDatabase
                     Schema.V1 + Schema.V2 + Schema.V3 + Schema.V4 + Schema.V5 + Schema.V6 + Schema.V7 + Schema.V8 +
                     Schema.V9 + Schema.V10 + Schema.V11 + Schema.V12 + Schema.V13 + Schema.V14 +
                     Schema.V15 + Schema.V16 + Schema.V17 + Schema.V18 + Schema.V19 + Schema.V20 +
-                    Schema.V22 + Schema.V24 + Schema.V26 + Schema.V27;
+                    Schema.V22 + Schema.V24 + Schema.V26 + Schema.V27 + Schema.V28;
                 await migration.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -164,6 +164,7 @@ public sealed partial class HubDatabase
             await RebuildDetectionCountsAsync(connection, transaction, cancellationToken);
             await EnsureDetectionLedgerSplitColumnAsync(connection, transaction, cancellationToken);
             await EnsureDetectionWalkColumnsAsync(connection, transaction, cancellationToken);
+            await EnsureDetectionDayScoringColumnsAsync(connection, transaction, cancellationToken);
             await BackfillGroupingsAsync(connection, transaction, cancellationToken);
 
             await using (var version = connection.CreateCommand())
@@ -179,7 +180,7 @@ public sealed partial class HubDatabase
                                              (16, $applied_at_ms), (17, $applied_at_ms), (18, $applied_at_ms),
                                              (19, $applied_at_ms), (20, $applied_at_ms), (21, $applied_at_ms),
                                              (23, $applied_at_ms), (24, $applied_at_ms), (25, $applied_at_ms),
-                                             (26, $applied_at_ms), (27, $applied_at_ms);
+                                             (26, $applied_at_ms), (27, $applied_at_ms), (28, $applied_at_ms);
                                       """;
                 version.Parameters.AddWithValue(
                     "$applied_at_ms",
@@ -434,6 +435,30 @@ public sealed partial class HubDatabase
                             ALTER TABLE detection_ledgers ADD COLUMN pass_after TEXT;
                             ALTER TABLE detection_ledgers ADD COLUMN pass_after_grouping TEXT;
                             ALTER TABLE detection_ledgers ADD COLUMN pass_sealed_through INTEGER;
+                            """;
+        await alter.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Version 28 too: the day's high CO2 bound, its energy models (sorted, joined by commas), the
+    ///     traces it analyzed and its N+1 thresholds. NULL on a row an engine before 0.51.0 wrote.
+    /// </summary>
+    private static async Task EnsureDetectionDayScoringColumnsAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (await HasColumnAsync(connection, transaction, "detection_days", "avoidable_gco2_high", cancellationToken))
+            return;
+
+        await using var alter = connection.CreateCommand();
+        alter.Transaction = transaction;
+        alter.CommandText = """
+                            ALTER TABLE detection_days ADD COLUMN avoidable_gco2_high REAL;
+                            ALTER TABLE detection_days ADD COLUMN energy_models TEXT;
+                            ALTER TABLE detection_days ADD COLUMN traces_analyzed INTEGER;
+                            ALTER TABLE detection_days ADD COLUMN n_plus_one_threshold INTEGER;
+                            ALTER TABLE detection_days ADD COLUMN n_plus_one_window_ms INTEGER;
                             """;
         await alter.ExecuteNonQueryAsync(cancellationToken);
     }

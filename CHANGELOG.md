@@ -6,7 +6,7 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ### Added
 
-- A detection page now carries the carbon upper bound, the energy models, the traces analysed, the traces of each service and the N+1 threshold and window of a day, as perf-sentinel `0.51.0` sends them. A page from an older engine reads them as unknown, and a page with one of them out of bounds is refused whole.
+- A detection page now carries the carbon upper bound, the energy models, the traces analysed, the traces of each service and the N+1 threshold and window of a day, as perf-sentinel `0.51.0` sends them. The Hub stores and merges them like the rest of the ledger, an absent value never lowering a stored one. A page from an older engine reads them as unknown, and a page with one of them out of bounds is refused whole.
 
 ### Changed
 

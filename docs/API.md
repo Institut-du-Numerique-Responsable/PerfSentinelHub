@@ -58,7 +58,15 @@ which no read counts as a detection. A day object may carry `thresholds`, an obj
 integer keys `slow_query_threshold_ms`, `slow_http_threshold_ms`, `max_fanout`, `chatty_threshold`,
 `pool_saturation_threshold` and `serialized_min_calls`, the thresholds the daemon applied that
 day; a key the Hub does not know is ignored. Both are optional and merge by maximum, an absent
-value never lowering a stored one. Refusals count on
+value never lowering a stored one. From perf-sentinel 0.51.0, a day object may also carry
+`avoidable_gco2_high` (the high bound in grams of CO2eq, from 0 to 2^53), `energy_models` (at most
+16 labels matching `[a-z0-9_.+-]{1,64}`), `traces_analyzed` (an integer) and `traces_by_service`
+(an object of at most 1,025 services, each name of at most 256 characters with no control
+character, mapped to the integer count of traces it appears in), and `thresholds` the integer keys
+`n_plus_one_threshold` and `n_plus_one_window_ms`. The high bound, the analyzed traces, each
+service's traces and the two thresholds merge by maximum, an absent value never lowering a stored
+one; the longer list of energy models wins, since the engine never drops a model from a day under
+way. They are absent on engines before 0.51.0. Refusals count on
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 A stored page answers `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` the number of count

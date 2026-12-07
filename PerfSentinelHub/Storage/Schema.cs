@@ -709,4 +709,18 @@ internal static class Schema
           PRIMARY KEY(signature, issue_key, verdict)
         );
         """;
+
+    // Version 28: the traces a ledger day saw per service, merged by maximum like the rest of the ledger.
+    // EnsureDetectionDayScoringColumnsAsync adds the day's high bound, energy models, analyzed traces and
+    // N+1 thresholds to detection_days beside it.
+    internal const string V28 = """
+        CREATE TABLE IF NOT EXISTS detection_day_services (
+          source_id TEXT NOT NULL,
+          ledger_id TEXT NOT NULL,
+          day INTEGER NOT NULL,
+          service TEXT NOT NULL,
+          traces INTEGER NOT NULL,
+          PRIMARY KEY(source_id, ledger_id, day, service)
+        );
+        """;
 }

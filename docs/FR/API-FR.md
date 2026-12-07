@@ -64,7 +64,16 @@ objet jour peut porter `thresholds`, un objet aux clés entières `slow_query_th
 `slow_http_threshold_ms`, `max_fanout`, `chatty_threshold`, `pool_saturation_threshold` et
 `serialized_min_calls`, les seuils que le daemon a appliqués ce jour-là ; une clé que le Hub ne
 connaît pas est ignorée. Les deux sont facultatifs et fusionnent par maximum, une valeur absente
-n'abaissant jamais une valeur stockée. Les refus se comptent sur
+n'abaissant jamais une valeur stockée. Depuis perf-sentinel 0.51.0, un objet jour peut aussi
+porter `avoidable_gco2_high` (la borne haute en grammes de CO2eq, de 0 à 2^53), `energy_models`
+(16 libellés au plus, au format `[a-z0-9_.+-]{1,64}`), `traces_analyzed` (un entier) et
+`traces_by_service` (un objet de 1 025 services au plus, chaque nom de 256 caractères au plus sans
+caractère de contrôle, associé au nombre entier de traces où il apparaît), et `thresholds` les
+clés entières `n_plus_one_threshold` et `n_plus_one_window_ms`. La borne haute, les traces
+analysées, les traces de chaque service et les deux seuils fusionnent par maximum, une valeur
+absente n'abaissant jamais une valeur stockée ; la liste de modèles d'énergie la plus longue
+l'emporte, puisque le moteur ne retire jamais un modèle d'un jour en cours. Ils sont absents des
+moteurs antérieurs à 0.51.0. Les refus se comptent sur
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 Une page enregistrée répond `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` étant le nombre

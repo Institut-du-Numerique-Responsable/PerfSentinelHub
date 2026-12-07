@@ -206,6 +206,7 @@ une autorisation filtre, compte et juge le statut.
 | `finding_lineage`              | signature successeur et prédécesseur                                 | avec son successeur                        |
 | `detection_ledgers`            | source et registre du daemon, avec son départ et le curseur du poll  | rétention, sur `last_read_ms`              |
 | `detection_days`               | source, registre et jour UTC, avec ce que le jour dit de lui-même et les seuils appliqués | rétention, par jour entier                 |
+| `detection_day_services`       | source, registre, jour UTC et service, avec les traces où le service apparaît | rétention, par jour entier                 |
 | `detection_counts`             | signature, source, registre et jour UTC, avec ses détections et passages sous le seuil | rétention, par jour entier                 |
 | `endpoint_heartbeats`          | source, service et endpoint                                          | rétention, sur `last_seen_any_ms`          |
 | `source_state`                 | source, la joignabilité vue par le poll                              | rétention, sur `last_attempt_ms`           |
