@@ -2668,7 +2668,7 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Previous(100, null, null, "up", 0.51), "~100 g (+51%)");
     assert.equal(PSL.co2Previous(100, null, null, "up", null), "~100 g (up)");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
-    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed: not seen for a full day after the fix");
+    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by observation");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back", "pilotage"), "Came back");
     assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of measurements");

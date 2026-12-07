@@ -159,7 +159,7 @@ public sealed class RecapTextTests
         Assert.Equal("", RecapText.Co2Tail(0, "tech", basis: "mixed"));
         Assert.Equal(", from operation counts, could be ten times lower or higher, part of the activity has no CO2 estimate",
             RecapText.Co2Tail(1, "pilotage", low: 100, high: 5000, basis: "proxy"));
-        Assert.Equal("Confirmed: not seen for a full day after the fix", RecapText.Confirmation("confirmed", "pilotage"));
+        Assert.Equal("Confirmed by observation", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
         Assert.Equal("Waiting for a full day of measurements", RecapText.Confirmation("awaiting", "pilotage"));

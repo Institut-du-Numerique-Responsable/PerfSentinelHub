@@ -281,7 +281,7 @@ function frozenTables(source) {
     const [english, french] = source.split("FrozenDictionary<string, string> French");
     const unescape = value => value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
         .replace(/\\(.)/g, "$1");
-    const table = part => Object.fromEntries([...part.matchAll(/\["([^"]+)"\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)]
+    const table = part => Object.fromEntries([...part.matchAll(/\["([^"]+)"\]\s*=\s*"((?:[^"\\]|\\.)*)"(?=\s*[,}])/g)]
         .map(match => [match[1], unescape(match[2])]));
     const entries = part => (part.match(/^\s*\["[^"]+"\]\s*=/gm) || []).length;
     return {en: table(english), fr: table(french), lines: {en: entries(english), fr: entries(french)}};
@@ -331,10 +331,13 @@ test("no screen or frozen text claims more than the Hub computes", () => {
         "t en g: Confirmed by the measurements", "t fr a: économisé", "t fr b: fourchette", "t fr c: résultat mesuré",
         "t fr d: non biaisé", "t fr f: coûte en carbone", "t fr g: mesures le soutiennent"]);
     // A frozen value keeps its escapes decoded: a no-break space glued to a word does not hide it.
-    const cs = '["k"] = "a",\nFrozenDictionary<string, string> French\n["k"] =\n    "«\\u00A0économie\\u00A0» ici",\n';
+    const cs = '["k"] = "a",\nFrozenDictionary<string, string> French\n["k"] =\n    "«\\u00A0économie\\u00A0» ici"\n}';
     const {lines: sampleLines, ...frozenSample} = frozenTables(cs);
     assert.equal(frozenSample.fr.k, "«\u00A0économie\u00A0» ici");
     assert.deepEqual(sampleLines, {en: 1, fr: 1});
+    // A concatenated value reads as a missing key, so the count of entry lines tells it apart.
+    const joined = frozenTables('["k"] = "a" + "b",\n["j"] = "c",\nFrozenDictionary<string, string> French\n');
+    assert.deepEqual([Object.keys(joined.en), joined.lines.en], [["j"], 2]);
     assert.deepEqual(overclaims({f: frozenSample}, []).found, ["f fr k: économie"]);
     const {lines, ...frozen} = frozenTables(require("node:fs").readFileSync(
         require("node:path").join(__dirname, "..", "PerfSentinelHub", "Localization", "HubText.cs"), "utf8"));
