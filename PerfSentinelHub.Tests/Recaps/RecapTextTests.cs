@@ -272,7 +272,7 @@ public sealed class RecapTextTests
             },
             {
                 500, 0, null, "pilotage", 100, 5000, "proxy",
-                "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où l'écart entre les deux bornes"
+                "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où une plage aussi large"
             },
             { 5, 1, null, "tech", 0.5, 50, null, "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient" },
             {
@@ -289,7 +289,7 @@ public sealed class RecapTextTests
             },
             {
                 2000, 1, null, "pilotage", 400, 20000, "proxy",
-                "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où l'écart entre les deux bornes, une partie de l'activité n'a pas d'estimation CO2"
+                "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où une plage aussi large, une partie de l'activité n'a pas d'estimation CO2"
             }
         };
     }

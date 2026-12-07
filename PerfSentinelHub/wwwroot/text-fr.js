@@ -1734,7 +1734,7 @@
         'recap.co2.range': '{low} à {high}',
         'recap.co2.basis.proxy.tech': ', calculée au proxy d\'E/S, incertitude ×/÷10',
         'recap.co2.basis.proxy.pilotage':
-            ', calculée à partir du nombre d\'opérations, d\'où l\'écart entre les deux bornes',
+            ', calculée à partir du nombre d\'opérations, d\'où une plage aussi large',
         'recap.co2.basis.mixed.tech': ', énergie de sources mélangées',
         'recap.co2.basis.mixed.pilotage': ', combine des chiffres obtenus de façons différentes',
         'recap.trend.new': 'nouveau',

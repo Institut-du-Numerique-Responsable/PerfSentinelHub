@@ -26,7 +26,7 @@ All notable changes to PerfSentinelHub are recorded here.
 - The recap's CO2 trend leaves today's open day out of the current side, as it is out of the previous one, so a period in progress no longer reads up for the hours already counted today.
 - A Jira ticket reads the volume and the carbon of the seven UTC days up to its creation day, no longer eight.
 - A Jira ticket says the CO2 is a partial minimum when a source sends no coefficient, and shows the range and its basis.
-- The recap, a Jira ticket and a share card show no CO2 range over a day whose low bound is above its high one, which an image rolled back to 0.25.1 can leave in the store.
+- The recap and a Jira ticket show no CO2 range over a day whose low bound is above its high one, and a share card prints no CO2 at all, since it signs neither bound. An image rolled back to 0.25.1 can leave such a day in the store.
 - A v1.9 disclosure filed by a Hub that did not read the carbon bounds gets them from its stored report at the next start, so the screen shows them and a re-post of the same report is no longer refused as a conflict.
 
 ## [0.25.1] - 2026-12-06
