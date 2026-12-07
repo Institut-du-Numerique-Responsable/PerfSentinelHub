@@ -7,7 +7,7 @@ using PerfSentinelHub.Storage;
 namespace PerfSentinelHub.Cards;
 
 /// <summary>
-///     Computes a share card over a closed period: the signed scope, the fixes the measure confirms,
+///     Computes a share card over a closed period: the signed scope, the fixes confirmed by observation,
 ///     then the story of one, the waste-ratio curve or the collective count. The rules live in
 ///     CardRules and CardFigures; this class reads the store and assembles card.json.
 /// </summary>

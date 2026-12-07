@@ -18,7 +18,7 @@ public static partial class DetectionLedgerParser
     /// <summary>The daemon retains 31 days at most, so no page describes more.</summary>
     public const int MaxDayRows = 31;
 
-    /// <summary>The engine's own cap on the model labels of one day: it knows nine today.</summary>
+    /// <summary>The Hub's own ceiling on the model labels of one day: the engine's ledger sets none.</summary>
     public const int MaxEnergyModels = 16;
 
     /// <summary>

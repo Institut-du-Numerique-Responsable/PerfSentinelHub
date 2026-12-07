@@ -12876,9 +12876,6 @@
     }
 
     /**
-     * @param {DisclosureReport | null} report
-     */
-    /**
      * The factor table fits its panel: no wide-table floor, the source wraps.
      * @param {HTMLElement} wrap the simpleTable wrapper
      */
@@ -12905,6 +12902,9 @@
         return wrap;
     }
 
+    /**
+     * @param {DisclosureReport | null} report
+     */
     function methodPanel(report) {
         if (!report) return null;
         const methodology = report.methodology || {};

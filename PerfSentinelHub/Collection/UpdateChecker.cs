@@ -7,9 +7,10 @@ namespace PerfSentinelHub.Collection;
 /// <summary>
 ///     Asks GitHub what the newest published release of each product is, so the
 ///     Hub can say that what it is running may no longer be current.
-///     This is the Hub's only outbound destination that is not a configured source,
-///     which is why it has its own configuration section, its own endpoints and a
-///     single key that turns it off. Nothing here blocks or fails a request: a
+///     This is the one outbound destination on by default that is not a configured
+///     source (Jira, the SMTP relay, the webhooks and the card check go out only once
+///     configured or asked), which is why it has its own configuration section, its
+///     own endpoints and a single key that turns it off. Nothing here blocks or fails a request: a
 ///     version that was never read stays null, and the front end shows nothing
 ///     rather than guessing.
 /// </summary>
