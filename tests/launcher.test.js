@@ -2455,6 +2455,15 @@ test("the carbon figure says it is an estimate and what it lacks", () => {
     assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000, 'mixed'),
         "100 g to 5 kg CO2e, estimate, energy from mixed sources");
     assert.equal(PSL.co2Text(0.5, 0, null, undefined, undefined, 0.2, 0.9), "< 1 g CO2e, estimate");
+    // "at least" would contradict a range that starts under a gram; the tail still says partial.
+    assert.equal(PSL.co2Text(5, 1, null, undefined, undefined, 0.5, 50),
+        "< 1 g to 50 g CO2e, estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(0.5, 1, null, undefined, undefined, 0.2, 5),
+        "< 1 g to 5 g CO2e, estimate, 1 source without a coefficient");
+    // A range whose bounds print alike reads as the single figure, approximate.
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, 299.6, 300.4), "~300 g CO2e, estimate");
+    assert.equal(PSL.co2Text(2000, 1, null, undefined, undefined, 400, 20000, 'proxy'),
+        "at least 400 g to 20 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient");
     assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null), "~300 g CO2e, estimate");
     // A basis qualifies a range, so a figure without one never carries it.
     assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null, 'proxy'), "~300 g CO2e, estimate");
@@ -2578,9 +2587,14 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Tail(2, "tech", 3), ", 2 sources without a coefficient on 3 days");
     assert.equal(PSL.co2Tail(1, "tech", 1), ", 1 source without a coefficient on 1 day");
     assert.equal(PSL.co2Tail(1, "pilotage", 2), ", part of the activity has no CO2 estimate");
-    assert.equal(PSL.co2Tail(0, "tech", undefined, "mixed"), ", energy from mixed sources");
-    assert.equal(PSL.co2Tail(1, "pilotage", undefined, "proxy"),
-        ", part of the activity has no CO2 estimate, from operation counts, could be ten times lower or higher");
+    assert.equal(PSL.co2Tail(0, "tech", undefined, 100, 5000, "mixed"), ", energy from mixed sources");
+    // A basis qualifies a range, so the tail drops it when no range is shown.
+    assert.equal(PSL.co2Tail(0, "tech", undefined, null, null, "mixed"), "");
+    assert.equal(PSL.co2Tail(1, "pilotage", undefined, 100, 5000, "proxy"),
+        ", from operation counts, could be ten times lower or higher, part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
+        "at least 400 g to 20 kg CO2e, estimate, from operation counts, could be ten times lower or higher, "
+        + "part of the activity has no CO2 estimate");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
     assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by the measurements");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");

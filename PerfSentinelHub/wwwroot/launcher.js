@@ -3308,15 +3308,29 @@
                 unit: t(missingReason === 'no_avoidable_io' ? 'recap.co2.no_avoidable_io' : 'recap.co2.no_coefficient')
             };
         }
-        // A nonzero estimate never rounds to zero; "at least" would contradict "< 1 g".
-        const under = grams > 0 && grams < 1;
-        const lead = sourcesWithoutCoefficient > 0 && !under ? t('recap.co2.lead') : '';
+        let figure;
         if (typeof low === 'number' && typeof high === 'number') {
             const from = co2Bound(low);
             const to = co2Bound(high);
-            return {lead, figure: from === to ? from : t('recap.co2.range', {low: from, high: to}), unit: 'CO2e'};
+            figure = from === to ? co2Approximate(from) : t('recap.co2.range', {low: from, high: to});
+        } else {
+            figure = co2Approximate(co2Bound(grams));
         }
-        return {lead, figure: (under ? '' : '~') + co2Bound(grams), unit: 'CO2e'};
+        // A nonzero estimate never rounds to zero; "at least" would contradict "< 1 g".
+        return {
+            lead: sourcesWithoutCoefficient > 0 && !figure.startsWith('<') ? t('recap.co2.lead') : '',
+            figure,
+            unit: 'CO2e'
+        };
+    }
+
+    /**
+     * "< 1 g" already says it is rounded; any other single amount takes the "~".
+     * @param {string} bound
+     * @returns {string}
+     */
+    function co2Approximate(bound) {
+        return bound.startsWith('<') ? bound : '~' + bound;
     }
 
     /**
@@ -3348,27 +3362,30 @@
     function co2Text(grams, sourcesWithoutCoefficient, missingReason, view, days, low, high, basis) {
         const parts = co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, low, high);
         if (grams === null || grams === undefined) return parts.figure + ' ' + parts.unit;
-        const ranged = typeof low === 'number' && typeof high === 'number';
         return t('recap.co2.text', {
             value: (parts.lead ? parts.lead + ' ' : '') + parts.figure + ' ' + parts.unit,
-            tail: co2Tail(sourcesWithoutCoefficient, view, days, ranged ? basis : null)
+            tail: co2Tail(sourcesWithoutCoefficient, view, days, low, high, basis)
         });
     }
 
     /**
-     * What a partial carbon figure leaves out, after a comma, then how its range was obtained
-     * when the basis is `proxy` or `mixed`; nothing when it is whole and plain.
+     * How a carbon range was obtained when the basis is `proxy` or `mixed` and a range is shown
+     * (low and high), then what a partial figure leaves out, each after a comma; nothing when it
+     * is whole and plain. The basis comes first so it never reads as qualifying the missing part.
      * @param {number} sourcesWithoutCoefficient
      * @param {string} [view]
      * @param {number} [days] the distinct days left unpriced; absent on a report frozen before they were counted
+     * @param {number | null} [low]
+     * @param {number | null} [high]
      * @param {string | null} [basis] `proxy` or `mixed`
      * @returns {string}
      */
-    function co2Tail(sourcesWithoutCoefficient, view, days, basis) {
-        const basisText = basis === 'proxy' || basis === 'mixed'
+    function co2Tail(sourcesWithoutCoefficient, view, days, low, high, basis) {
+        const ranged = typeof low === 'number' && typeof high === 'number';
+        const basisText = ranged && (basis === 'proxy' || basis === 'mixed')
             ? t('recap.co2.basis.' + basis + '.' + (view === 'pilotage' ? 'pilotage' : 'tech'))
             : '';
-        return co2MissingTail(sourcesWithoutCoefficient, view, days) + basisText;
+        return basisText + co2MissingTail(sourcesWithoutCoefficient, view, days);
     }
 
     /**

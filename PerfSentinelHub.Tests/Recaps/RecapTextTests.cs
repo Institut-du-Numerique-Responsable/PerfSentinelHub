@@ -31,6 +31,15 @@ public sealed class RecapTextTests
             { 500, 0, null, 100, 5000, "proxy", "100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10" },
             { 500, 0, null, 100, 5000, "mixed", "100 g to 5 kg CO2e, estimate, energy from mixed sources" },
             { 0.5, 0, null, 0.2, 0.9, null, "< 1 g CO2e, estimate" },
+            // "at least" would contradict a range that starts under a gram; the tail still says partial.
+            { 5, 1, null, 0.5, 50, null, "< 1 g to 50 g CO2e, estimate, 1 source without a coefficient" },
+            { 0.5, 1, null, 0.2, 5, null, "< 1 g to 5 g CO2e, estimate, 1 source without a coefficient" },
+            // A range whose bounds print alike reads as the single figure, approximate.
+            { 300, 0, null, 299.6, 300.4, null, "~300 g CO2e, estimate" },
+            {
+                2000, 1, null, 400, 20000, "proxy",
+                "at least 400 g to 20 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient"
+            },
             // A basis qualifies a range, so a figure without one never carries it.
             { 300, 0, null, null, null, "proxy", "~300 g CO2e, estimate" }
         };
@@ -131,9 +140,11 @@ public sealed class RecapTextTests
         Assert.Equal(", 2 sources sans coefficient sur 3 jours", RecapText.Co2Tail(2, "tech", HubLang.Fr, 3));
         Assert.Equal(", 1 source sans coefficient sur 1 jour", RecapText.Co2Tail(1, "tech", HubLang.Fr, 1));
         Assert.Equal("", RecapText.Co2Tail(0, "pilotage"));
-        Assert.Equal(", energy from mixed sources", RecapText.Co2Tail(0, "tech", basis: "mixed"));
-        Assert.Equal(", part of the activity has no CO2 estimate, from operation counts, could be ten times lower or higher",
-            RecapText.Co2Tail(1, "pilotage", basis: "proxy"));
+        Assert.Equal(", energy from mixed sources", RecapText.Co2Tail(0, "tech", low: 100, high: 5000, basis: "mixed"));
+        // A basis qualifies a range, so the tail drops it when no range is shown.
+        Assert.Equal("", RecapText.Co2Tail(0, "tech", basis: "mixed"));
+        Assert.Equal(", from operation counts, could be ten times lower or higher, part of the activity has no CO2 estimate",
+            RecapText.Co2Tail(1, "pilotage", low: 100, high: 5000, basis: "proxy"));
         Assert.Equal("Confirmed by the measurements", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
@@ -248,6 +259,19 @@ public sealed class RecapTextTests
             {
                 500, 0, null, "pilotage", 100, 5000, "proxy",
                 "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, peut être dix fois plus basse ou plus haute"
+            },
+            { 5, 1, null, "tech", 0.5, 50, null, "< 1 g à 50 g CO2e, estimation, 1 source sans coefficient" },
+            {
+                2000000, 0, null, "tech", 1234567, 12345678, null,
+                "1\u202f230 kg à 12\u202f300 kg CO2e, estimation"
+            },
+            {
+                2000, 1, null, "tech", 400, 20000, "proxy",
+                "au moins 400 g à 20 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient"
+            },
+            {
+                2000, 1, null, "pilotage", 400, 20000, "proxy",
+                "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, peut être dix fois plus basse ou plus haute, une partie de l'activité n'a pas d'estimation CO2"
             }
         };
     }
