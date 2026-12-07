@@ -9,7 +9,8 @@ namespace PerfSentinelHub.Jira;
 
 /// <summary>
 ///     What a ticket says about a finding, read from the Hub's store as the caller sees it: the copies they read,
-///     the labels the Hub holds and the last seven days for the volume and the carbon, the recap's default week, whenever the finding was last seen.
+///     the labels the Hub holds, and for the volume and the carbon the seven UTC days up to today, that day still
+///     open, the length of the recap's default week, whenever the finding was last seen.
 /// </summary>
 public static class JiraFacts
 {
@@ -35,8 +36,9 @@ public static class JiraFacts
         if (stored is null)
             return null;
 
-        // A windowed read leaves out a finding the window did not see, so it only gives the volume.
-        var fromMs = nowMs - PeriodDays * DayMs;
+        // A windowed read leaves out a finding the window did not see, so it only gives the volume. The window
+        // starts at midnight UTC, so its day bounds hold seven days, today included.
+        var fromMs = (nowMs / DayMs - PeriodDays + 1) * DayMs;
         var windowed = (await database.QueryFindingsAsync(
             new FindingQuery(null, null, null, 1, FromMs: fromMs, ToMs: nowMs, Signature: signature, Access: reads),
             cancellationToken)).SingleOrDefault();

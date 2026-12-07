@@ -379,12 +379,12 @@ where the text is Jira's wiki markup, that escaping has not been checked against
 yet, and a stray backslash can show in a ticket. On Cloud the text travels as a structured document
 with no markup to escape.
 
-**The carbon line is the recap's.** A ticket prices the finding's extra I/O over the UTC days from
-seven days before its creation to its creation day, that day still open, with the recap's rules and wording: the range and its basis when those days
-have them, "at least" and the sources without a coefficient when some lack one, "partial estimate"
-under a gram. The line is left out when the estimate is zero or unknown. It is frozen at creation
-with the rest of the ticket, so it follows neither later days nor a range that later data would
-give.
+**The carbon line is the recap's.** A ticket prices the finding's extra I/O over the seven UTC days
+up to its creation day, that day still open, with the recap's rules and wording: the range and its
+basis when those days have them, "at least" and the sources without a coefficient when some lack
+one, "partial estimate" under a gram. The line is left out when the estimate is zero or unknown. It
+is frozen at creation with the rest of the ticket, so it follows neither later days nor a range that
+later data would give.
 
 ## What a disclosure's carbon bounds claim
 

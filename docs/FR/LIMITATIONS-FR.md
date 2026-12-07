@@ -410,11 +410,11 @@ vérifié sur une instance réelle, et une barre oblique inverse perdue peut app
 Sur Cloud, le texte voyage comme un document structuré, sans balisage à échapper.
 
 **La ligne carbone est celle du récap.** Un ticket valorise les E/S en trop du finding sur les
-jours UTC de sept jours avant sa création au jour de sa création, ce dernier encore ouvert, avec les règles et les mots du récap : la plage et sa base
-quand ces jours en ont, "au moins" et les sources sans coefficient quand certaines en manquent,
-"estimation partielle" sous le gramme. La ligne disparaît quand l'estimation est nulle ou
-inconnue. Elle est figée à la création avec le reste du ticket : elle ne suit ni les jours
-suivants ni une plage que des données ultérieures donneraient.
+sept jours UTC qui se terminent le jour de sa création, ce jour encore ouvert, avec les règles et
+les mots du récap : la plage et sa base quand ces jours en ont, "au moins" et les sources sans
+coefficient quand certaines en manquent, "estimation partielle" sous le gramme. La ligne disparaît
+quand l'estimation est nulle ou inconnue. Elle est figée à la création avec le reste du ticket :
+elle ne suit ni les jours suivants ni une plage que des données ultérieures donneraient.
 
 ## Ce qu'affirment les bornes de carbone d'une divulgation
 
