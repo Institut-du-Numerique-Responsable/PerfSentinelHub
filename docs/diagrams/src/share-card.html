@@ -43,7 +43,7 @@
       <div class="diagram-container">
         <svg viewBox="0 0 1040 880" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="share-card-title share-card-desc">
           <title id="share-card-title">A share card: prepared by the Hub, signed by the engine, checked by anyone</title>
-          <desc id="share-card-desc">The Hub computes a card's figures from a closed period, the fixes confirmed by observation and the ledger, with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone and prints no range. The engine makes the signing key on first use, then signs the figures and writes the card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page on perf-sentinel.dev reads the DNS line only.</desc>
+          <desc id="share-card-desc">The Hub computes a card's figures from a closed period, the fixes confirmed by observation and the ledger, with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone and prints no range. The engine makes the signing key on first use, then signs the figures and writes the card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page at perf-sentinel.dev/verifier reads the DNS line only.</desc>
           <defs><marker id="share-card-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f6357"/></marker><marker id="share-card-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#107a56"/></marker></defs>
           <rect width="100%" height="100%" fill="#ffffff"/>
           <!-- zones -->
@@ -166,8 +166,8 @@
           <rect x="500" y="704" width="488" height="72" rx="6" fill="#ffffff"/>
           <rect x="500" y="704" width="488" height="72" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
           <text x="516" y="729" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">The check page</text>
-          <text x="516" y="745" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">on perf-sentinel.dev, opened from the QR code:</text>
-          <text x="516" y="761" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">the figures and the DNS line only</text>
+          <text x="516" y="745" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">on perf-sentinel.dev/verifier, opened from the</text>
+          <text x="516" y="761" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">QR code: the figures and the DNS line only</text>
           <text x="32" y="836" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Revoking a key makes every card it signed read as revoked: the date on a card is written by whoever holds the key.</text>
           <text x="32" y="852" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">After a revocation, replace the TXT line, not only the file: the check page reads the DNS line alone.</text>
         </svg>
@@ -178,7 +178,7 @@
       <div class="diagram-container">
         <svg viewBox="0 0 1040 880" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="share-card-dark-title share-card-dark-desc">
           <title id="share-card-dark-title">A share card: prepared by the Hub, signed by the engine, checked by anyone</title>
-          <desc id="share-card-dark-desc">The Hub computes a card's figures from a closed period, the fixes confirmed by observation and the ledger, with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone and prints no range. The engine makes the signing key on first use, then signs the figures and writes the card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page on perf-sentinel.dev reads the DNS line only.</desc>
+          <desc id="share-card-dark-desc">The Hub computes a card's figures from a closed period, the fixes confirmed by observation and the ledger, with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone and prints no range. The engine makes the signing key on first use, then signs the figures and writes the card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page at perf-sentinel.dev/verifier reads the DNS line only.</desc>
           <defs><marker id="share-card-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a9b9b0"/></marker><marker id="share-card-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3ecf9d"/></marker></defs>
           <rect width="100%" height="100%" fill="#141a17"/>
           <!-- zones -->
@@ -301,8 +301,8 @@
           <rect x="500" y="704" width="488" height="72" rx="6" fill="#141a17"/>
           <rect x="500" y="704" width="488" height="72" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
           <text x="516" y="729" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">The check page</text>
-          <text x="516" y="745" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">on perf-sentinel.dev, opened from the QR code:</text>
-          <text x="516" y="761" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">the figures and the DNS line only</text>
+          <text x="516" y="745" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">on perf-sentinel.dev/verifier, opened from the</text>
+          <text x="516" y="761" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">QR code: the figures and the DNS line only</text>
           <text x="32" y="836" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Revoking a key makes every card it signed read as revoked: the date on a card is written by whoever holds the key.</text>
           <text x="32" y="852" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">After a revocation, replace the TXT line, not only the file: the check page reads the DNS line alone.</text>
         </svg>

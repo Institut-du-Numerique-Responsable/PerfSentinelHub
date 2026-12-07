@@ -17,8 +17,8 @@ DESC = ("The Hub computes a card's figures from a closed period, the fixes confi
         "with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone "
         "and prints no range. The engine makes the signing key on first use, then signs the figures and writes the "
         "card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. "
-        "verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page on "
-        "perf-sentinel.dev reads the DNS line only.")
+        "verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page at "
+        "perf-sentinel.dev/verifier reads the DNS line only.")
 W = 1040
 
 # Code constants the figure draws, checked against the C# sources by build.py.
@@ -41,7 +41,7 @@ DESC_FR = ("Le Hub calcule les chiffres d'une carte à partir d'une période clo
            "antérieur à 0.51.0 ne reçoit que la borne basse et n'imprime aucune plage. Le moteur crée la clé de "
            "signature au premier usage, puis signe les chiffres et écrit la carte avec un QR code. Un administrateur "
            "publie la clé dans un enregistrement DNS TXT et un fichier .well-known. verify-card --online lit les "
-           "deux, par cloudflare-dns.com quand le Hub le lance ; la page de vérification de perf-sentinel.dev ne lit "
+           "deux, par cloudflare-dns.com quand le Hub le lance ; la page de vérification perf-sentinel.dev/verifier ne lit "
            "que la ligne DNS.")
 NOTE_FR = ("Révoquer une clé fait lire révoquée chaque carte qu'elle a signée : la date d'une carte est écrite par "
            "qui détient la clé.",
@@ -90,8 +90,8 @@ FR = {
         "lit la ligne DNS et le fichier `.well-known` ;\nvérifie un fichier original octet par octet",
     L_VERIFY: f"la vérification du rattachement dans le Hub passe\npar `{DOH}`",
     "The check page": "La page de vérification",
-    "on perf-sentinel.dev, opened from the QR code:\nthe figures and the DNS line only":
-        "sur perf-sentinel.dev, ouverte depuis le QR code :\nles chiffres et la ligne DNS seuls",
+    "on perf-sentinel.dev/verifier, opened from the\nQR code: the figures and the DNS line only":
+        "sur perf-sentinel.dev/verifier, ouverte depuis le\nQR code : les chiffres et la ligne DNS seuls",
     "spawns": "lance",
     "shared": "partagée",
 }
@@ -154,7 +154,7 @@ def draw(theme, prefix, lang="en"):
     ], valign="top")
     chk = f.node(vx, ver[1] + ver[3] + 20, vw, [
         ("name", "The check page"),
-        ("bodyink", "on perf-sentinel.dev, opened from the QR code:\nthe figures and the DNS line only"),
+        ("bodyink", "on perf-sentinel.dev/verifier, opened from the\nQR code: the figures and the DNS line only"),
     ], valign="top")
     bottom = max(pub[1] + pub[3], chk[1] + chk[3])
     z3b = bottom + 24

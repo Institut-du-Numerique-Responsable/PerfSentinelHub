@@ -10,18 +10,24 @@ se lise avant de déployer quoi que ce soit.
 
 | Flux                       | Sens    | Ce qu'il porte                                                                                                  |
 |----------------------------|---------|-----------------------------------------------------------------------------------------------------------------|
-| daemon vers Hub            | entrant | le chemin principal des findings, `POST /api/import/findings` avec `X-API-Key`                                  |
-| Hub vers daemon            | sortant | le poll, lecture de la liste `api/acks` comprise, la joignabilité, et `api/export/report` au lancement d'un run |
+| daemon vers Hub            | entrant | le push, avec la `X-API-Key` de la source : findings, incidents et corrélations vers `POST /api/import/findings`, `/incidents` et `/correlations`, le registre de détections vers `/detections` et `/detections/by-grouping` |
+| Hub vers daemon            | sortant | le poll à chaque `Hub:PollInterval` : `api/status`, `api/config`, findings, incidents, la liste `api/acks` et le registre, qui fixent la joignabilité ; `api/export/report` au lancement d'un run, et la rangée qu'un écran de flotte déplie |
 | Hub vers daemon, relais    | sortant | un acquittement ou une révocation, envoyés avec l'`AckHeaderName/Value` de la source, jamais sans lui           |
-| Hub vers backend de traces | sortant | pendant un run, et jamais autrement                                                                             |
+| Hub vers backend de traces | sortant | la requête du moteur pendant un run, et jamais autrement                                                        |
 | navigateur vers Hub        | entrant | le lanceur et les rapports qu'il ouvre                                                                          |
+| navigateur vers fournisseur d'identité | sortant depuis le navigateur | la redirection de connexion vers `Hub:Auth:AuthorizationEndpoint`, avec `Hub:Auth` actif |
+| Hub vers fournisseur d'identité | sortant | l'échange du code sur `Hub:Auth:TokenEndpoint` et la lecture de `Hub:Auth:UserInformationEndpoint`, une fois par connexion, avec `Hub:Auth` actif |
 | greffon d'IDE ou job de CI | entrant | `GET /api/findings`, rien d'autre                                                                               |
+| terminal d'un développeur vers Hub | entrant | `perf-sentinel login` sur `/auth/device` et `/auth/device/token`, puis l'API avec un jeton `pshub_`, avec `Hub:Access` actif et `Hub:Auth:TrustedProxyNetworks` renseigné |
 | job de CI vers Hub, divulgations | entrant | `POST /api/import/disclosures` avec sa propre `X-API-Key`, une fois par période, quand les divulgations sont actives |
+| Prometheus vers Hub        | entrant | `GET /metrics`, sur `Hub:MetricsPort` seulement, quand il est renseigné                                          |
 | Hub vers destinataires de webhook | sortant | un `POST` signé par divulgation publiée ou retirée, vers chaque entrée de `Hub:Disclosures:Webhooks` |
 | Hub vers destinataires de récap | sortant | un `POST` signé par rapport de récap, vers chaque entrée de `Hub:Recaps:Webhooks` qu'un abonnement nomme |
 | Hub vers relais SMTP | sortant | les e-mails de récap, vers `Hub:Recaps:Smtp:Host` seulement, en STARTTLS sur le port 587 par défaut |
+| Hub vers Jira | sortant | avec `Hub:Jira` : les tickets des actions du récap, leur lecture à chaque `Hub:Jira:PollInterval` (5 minutes) et un commentaire portant le verdict d'une action terminée, vers `Hub:Jira:BaseUrl`, ou `api.atlassian.com` avec `Hub:Jira:CloudId` |
+| Hub vers `cloudflare-dns.com` et le domaine de la carte | sortant | la vérification du rattachement d'une carte à partager (`verify-card --online`, lancé par le moteur), à la demande : l'enregistrement DNS TXT par `cloudflare-dns.com` et le `/.well-known/perf-sentinel-key` du domaine |
 | n'importe qui vers Hub, liens de partage | entrant | `GET /share/{token}/{name}`, les fichiers d'une divulgation sous un jeton qui expire |
-| Hub vers api.github.com    | sortant | la vérification de version, que `Hub:UpdateCheck:Enabled` désactive                                             |
+| Hub vers api.github.com    | sortant | la vérification de version, une fois par jour, que `Hub:UpdateCheck:Enabled` désactive                            |
 
 Le Hub n'initie jamais rien vers une CI. Un build lance le moteur en mode
 batch, il n'y a pas de daemon dedans, donc rien à interroger. La même topologie
@@ -76,8 +82,9 @@ daemon. Voir [LIMITATIONS-FR.md](LIMITATIONS-FR.md).
 
 Cinq choses exigent que le Hub joigne le daemon, et non l'inverse. La
 joignabilité est écrite par le poll et par rien d'autre, donc une source en
-push seul n'affiche aucun dernier succès, et deux jugements qui reposent sur la
-joignabilité ne se font jamais pour elle : un finding ne passe à
+push seul n'affiche aucun dernier succès. Son poll tourne quand même et échoue,
+ce qui marque la source injoignable, et deux jugements ne se font alors jamais
+pour elle : un finding ne passe à
 `likely_resolved` que sur le heartbeat d'une source joignable, et une
 correction n'est confirmée par l'observation que sur les jours scellés d'une
 source joignable. Déplier une rangée daemon dans

@@ -18,7 +18,7 @@ DESC = ("The recap reads what the daemons sent: the detection counts and extra I
         "the findings by avoidable I/O and never by carbon, and gives the CO2 as an attributed share with a range from "
         "the low to the high bound when every priced day carries both. The screen computes it as a job; a "
         "subscription or a person freezes it into a report; a report that moved is sent by webhook and e-mail in the "
-        "management view; an action of a row can open a Jira ticket.")
+        "management view, with a link to the engineering view; an action of a row can open a Jira ticket.")
 W = 1040
 
 # Code constants the figure draws, checked against the C# sources by build.py.
@@ -52,7 +52,7 @@ DESC_FR = ("Le récap lit ce que les daemons ont envoyé : les détections et le
            "de même longueur, classe les findings par I/O évitables et jamais par carbone, et donne le CO2 comme une "
            "part attribuée, avec une plage de la borne basse à la borne haute quand chaque jour chiffré porte les "
            "deux. L'écran le calcule comme une tâche ; un abonnement ou une personne le fige en rapport ; un rapport "
-           "où quelque chose a bougé part par webhook et par e-mail, en vue pilotage ; l'action d'une ligne peut "
+           "où quelque chose a bougé part par webhook et par e-mail, en vue pilotage avec un lien vers la vue technique ; l'action d'une ligne peut "
            "ouvrir un ticket Jira.")
 # English label -> French label; `code` spans are never translated.
 FR = {
@@ -102,8 +102,8 @@ FR = {
                f"({MAX_DELAY_H} h) passé ; ou à la\ndemande ; gardé {RECAP_D} jours"),
     "Webhooks, e-mail": "Webhooks, e-mail",
     "`Hub:Recaps:Subscriptions`:": "`Hub:Recaps:Subscriptions` :",
-    "the Management view only;\nnothing moved, nothing sent":
-        "la vue Pilotage seule ; rien\nn'a bougé, rien n'est envoyé",
+    "the Management view, with\na link to Engineering;\nnothing moved, nothing sent":
+        "la vue Pilotage, avec un\nlien vers la vue Technique ;\nrien n'a bougé, rien n'est\nenvoyé",
     "Jira": "Jira",
     "`Hub:Jira`: a ticket for the\naction of a row, from\n`POST /api/actions/jira`":
         "`Hub:Jira` : un ticket pour\nl'action d'une ligne, par\n`POST /api/actions/jira`",
@@ -164,7 +164,7 @@ def draw(theme, prefix, lang="en"):
         ([("name", "The recap screen"), ("body", L_SCREEN), ("bodyink", "two views: Engineering and\nManagement")], "step"),
         ([("name", "A frozen report"), ("body", L_REPORT)], "step"),
         ([("name", "Webhooks, e-mail"), ("body", "`Hub:Recaps:Subscriptions`:"),
-          ("bodyink", "the Management view only;\nnothing moved, nothing sent")], "soft"),
+          ("bodyink", "the Management view, with\na link to Engineering;\nnothing moved, nothing sent")], "soft"),
         ([("name", "Jira"), ("body", "`Hub:Jira`: a ticket for the\naction of a row, from\n`POST /api/actions/jira`")],
          "soft"),
     ]

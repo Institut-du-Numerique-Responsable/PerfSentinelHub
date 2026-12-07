@@ -43,7 +43,7 @@
       <div class="diagram-container">
         <svg viewBox="0 0 1040 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-fr-title deployment-shapes-fr-desc">
           <title id="deployment-shapes-fr-title">Trois places pour le Hub, et ce qui franchit la frontière du cluster</title>
-          <desc id="deployment-shapes-fr-desc">Un Hub dans chaque cluster y joint ses daemons et ses backends de traces et n'ouvre aucune règle de pare-feu, au prix d'une adresse par environnement. Un Hub central ouvert dans les deux sens demande le push des daemons en entrée et le poll du Hub en sortie de chaque cluster, et un troisième flux pour analyser un backend de traces depuis le Hub. Un Hub central qui ne reçoit que le push ouvre un seul flux et perd ce qui exige que le Hub joigne le daemon : la joignabilité et ce qui en dépend, le dépliage d'une rangée daemon, les runs sur une source daemon, le relais d'acquittement et les findings devenus silencieux.</desc>
+          <desc id="deployment-shapes-fr-desc">Un Hub dans chaque cluster y joint ses daemons et ses backends de traces et n'ouvre aucune règle de pare-feu, au prix d'une adresse par environnement. Un Hub central ouvert dans les deux sens demande le push des daemons en entrée et le poll du Hub en sortie de chaque cluster, et un troisième flux pour analyser un backend de traces depuis le Hub. Un Hub central qui ne reçoit que le push ouvre un seul flux ; son poll échoue et marque la source injoignable, d'où la perte de likely_resolved, de la correction confirmée par l'observation, du dépliage d'une rangée daemon, des runs sur une source daemon, du relais d'acquittement et des findings devenus silencieux.</desc>
           <defs><marker id="deployment-shapes-fr-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f6357"/></marker><marker id="deployment-shapes-fr-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#107a56"/></marker></defs>
           <rect width="100%" height="100%" fill="#ffffff"/>
           <!-- zones -->
@@ -139,9 +139,9 @@
           <text x="384" y="408" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">un troisième flux, en pointillé,</text>
           <text x="384" y="424" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">pour analyser un backend de</text>
           <text x="384" y="440" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">traces depuis le Hub</text>
-          <text x="716" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">ce qui est poussé arrive ;</text>
-          <text x="716" y="384" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">perdus :</text>
-          <text x="716" y="404" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">la joignabilité, donc</text>
+          <text x="716" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">ce qui est poussé arrive ; le</text>
+          <text x="716" y="384" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">poll échoue et marque la source</text>
+          <text x="716" y="400" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">injoignable ; perdus :</text>
           <rect x="712" y="408.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="716" y="419.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
           <text x="819" y="420" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> et la correction</text>
@@ -160,10 +160,13 @@
           <text x="32" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll : à chaque </text>
           <rect x="111.21" y="566.89" width="113.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="115.21" y="577.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
-          <text x="224.81" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), statut, findings, incidents, acks et registre ; un run sur daemon lit </text>
-          <rect x="601.18" y="566.89" width="120.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="605.18" y="577.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
-          <text x="721.38" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, et un acquittement passe par le relais.</text>
+          <text x="224.81" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), statut, </text>
+          <rect x="292.16" y="566.89" width="74" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="296.16" y="577.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/config</text>
+          <text x="366.16" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, findings, incidents, acks et registre ; un run sur daemon lit </text>
+          <rect x="680.34" y="566.89" width="120.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="684.34" y="577.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
+          <text x="800.54" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, et un acquittement passe par le relais.</text>
           <text x="32" y="594" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Le moteur ne lit un backend de traces que pendant un run ; un backend que le Hub ne joint pas reste analysable depuis un terminal.</text>
         </svg>
       </div>
@@ -173,7 +176,7 @@
       <div class="diagram-container">
         <svg viewBox="0 0 1040 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-fr-dark-title deployment-shapes-fr-dark-desc">
           <title id="deployment-shapes-fr-dark-title">Trois places pour le Hub, et ce qui franchit la frontière du cluster</title>
-          <desc id="deployment-shapes-fr-dark-desc">Un Hub dans chaque cluster y joint ses daemons et ses backends de traces et n'ouvre aucune règle de pare-feu, au prix d'une adresse par environnement. Un Hub central ouvert dans les deux sens demande le push des daemons en entrée et le poll du Hub en sortie de chaque cluster, et un troisième flux pour analyser un backend de traces depuis le Hub. Un Hub central qui ne reçoit que le push ouvre un seul flux et perd ce qui exige que le Hub joigne le daemon : la joignabilité et ce qui en dépend, le dépliage d'une rangée daemon, les runs sur une source daemon, le relais d'acquittement et les findings devenus silencieux.</desc>
+          <desc id="deployment-shapes-fr-dark-desc">Un Hub dans chaque cluster y joint ses daemons et ses backends de traces et n'ouvre aucune règle de pare-feu, au prix d'une adresse par environnement. Un Hub central ouvert dans les deux sens demande le push des daemons en entrée et le poll du Hub en sortie de chaque cluster, et un troisième flux pour analyser un backend de traces depuis le Hub. Un Hub central qui ne reçoit que le push ouvre un seul flux ; son poll échoue et marque la source injoignable, d'où la perte de likely_resolved, de la correction confirmée par l'observation, du dépliage d'une rangée daemon, des runs sur une source daemon, du relais d'acquittement et des findings devenus silencieux.</desc>
           <defs><marker id="deployment-shapes-fr-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a9b9b0"/></marker><marker id="deployment-shapes-fr-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3ecf9d"/></marker></defs>
           <rect width="100%" height="100%" fill="#141a17"/>
           <!-- zones -->
@@ -269,9 +272,9 @@
           <text x="384" y="408" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">un troisième flux, en pointillé,</text>
           <text x="384" y="424" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">pour analyser un backend de</text>
           <text x="384" y="440" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">traces depuis le Hub</text>
-          <text x="716" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">ce qui est poussé arrive ;</text>
-          <text x="716" y="384" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">perdus :</text>
-          <text x="716" y="404" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">la joignabilité, donc</text>
+          <text x="716" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">ce qui est poussé arrive ; le</text>
+          <text x="716" y="384" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">poll échoue et marque la source</text>
+          <text x="716" y="400" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">injoignable ; perdus :</text>
           <rect x="712" y="408.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="716" y="419.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
           <text x="819" y="420" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> et la correction</text>
@@ -290,10 +293,13 @@
           <text x="32" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll : à chaque </text>
           <rect x="111.21" y="566.89" width="113.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="115.21" y="577.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
-          <text x="224.81" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), statut, findings, incidents, acks et registre ; un run sur daemon lit </text>
-          <rect x="601.18" y="566.89" width="120.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="605.18" y="577.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
-          <text x="721.38" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, et un acquittement passe par le relais.</text>
+          <text x="224.81" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), statut, </text>
+          <rect x="292.16" y="566.89" width="74" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="296.16" y="577.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/config</text>
+          <text x="366.16" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, findings, incidents, acks et registre ; un run sur daemon lit </text>
+          <rect x="680.34" y="566.89" width="120.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="684.34" y="577.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
+          <text x="800.54" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, et un acquittement passe par le relais.</text>
           <text x="32" y="594" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Le moteur ne lit un backend de traces que pendant un run ; un backend que le Hub ne joint pas reste analysable depuis un terminal.</text>
         </svg>
       </div>

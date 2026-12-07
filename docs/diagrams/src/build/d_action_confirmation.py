@@ -17,7 +17,7 @@ TITLE = "When a fix marked done reads as confirmed by observation"
 DESC = ("Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket "
         "tracks it. A sealed day with no detection confirms the fix. A detection before any such day reads still "
         "detected, one after it came back, and with no day sealed yet the action waits. A clean day is sealed at "
-        "a source the poll reaches and holds no detection of the action's signatures there. The recap judges "
+        "a source the poll reaches, with no detection of the action's signatures that day at any source judged. The recap judges "
         "within its filters, a share card within its sources, the Jira comment at every source.")
 W = 1040
 
@@ -25,8 +25,8 @@ W = 1040
 GRACE = 2
 CS_INPUTS = {"PerfSentinelHub/Configuration/JiraOptions.cs": {"JiraOptions.GraceDays": GRACE}}
 L_LINKED = f"`GraceDays`, {GRACE} by default"
-NOTE = ("Clean: sealed at a source the poll reaches, with no detection there of the action's signature or of its "
-        "members', the findings that follow it.",
+NOTE = ("Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the "
+        "action's signature or of its members', the findings that follow it.",
         "Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at "
         "every source.",
         "A confirmation is an absence of detection on the traffic observed, not a measurement.")
@@ -35,18 +35,18 @@ TITLE_FR = "Quand une correction terminée est confirmée par l'observation"
 DESC_FR = ("Les jours comptent à partir du jour UTC qui suit le passage de l'action à terminée, ou GraceDays plus "
            "tard quand un ticket Jira la suit. Un jour scellé sans détection confirme la correction. Une détection "
            "avant un tel jour se lit toujours détecté, une détection après se lit revenu, et sans jour scellé "
-           "l'action attend. Un jour propre est scellé sur une source que le poll joint et ne porte aucune "
-           "détection des signatures de l'action à cet endroit. Le récap juge dans ses filtres, une carte à "
+           "l'action attend. Un jour propre est scellé sur une source que le poll joint, sans détection ce "
+           "jour-là des signatures de l'action sur aucune des sources jugées. Le récap juge dans ses filtres, une carte à "
            "partager dans ses sources, le commentaire Jira sur toutes les sources.")
-NOTE_FR = ("Propre : scellé sur une source que le poll joint, sans détection à cet endroit de la signature de "
-           "l'action ni de celles de ses membres, les findings qui la suivent.",
-           "Où le jugement se fait : le récap dans ses filtres, une carte à partager dans ses sources, le "
+NOTE_FR = ("Propre : scellé sur une source que le poll joint, sans aucune détection ce jour-là, sur les sources "
+           "jugées, de l'action ou de ses membres (les findings qui la suivent).",
+           "Périmètre du jugement : le récap dans ses filtres, une carte à partager dans ses sources, le "
            "commentaire Jira sur toutes les sources.",
            "Une confirmation est une absence de détection sur le trafic observé, pas une mesure.")
 # English label -> French label; `code` spans are never translated.
 FR = {
     "The evidence": "Ce qui est observé",
-    "done day": "jour terminé",
+    "done day": "jour de fin",
     "day 1": "jour 1",
     "day 2": "jour 2",
     "day 3": "jour 3",
@@ -55,7 +55,7 @@ FR = {
     "a clean sealed day": "un jour scellé propre",
     "a detection first": "une détection d'abord",
     "a clean day, then\na detection": "un jour propre, puis\nune détection",
-    "no day sealed yet": "aucun jour scellé",
+    "no day sealed yet": "pas encore de jour scellé",
     "linked to a Jira ticket": "lié à un ticket Jira",
     L_LINKED: f"`GraceDays`, {GRACE} par défaut",
     "marked done": "terminée",

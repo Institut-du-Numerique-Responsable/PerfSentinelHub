@@ -131,7 +131,7 @@ def draw(theme, prefix, lang="en"):
     ]
     ch = max(f.height(lines) for lines in creds)
     for x, lines in zip(xs, creds):
-        f.node(x, 88, 296, lines, h=ch, kind="soft" if x == xs[2] else "step", valign="top")
+        f.node(x, 88, 296, lines, h=ch, valign="top")
     z1b = 88 + ch + 24
     f.zone(32, 24, 976, z1b - 24, "The credential",
            "with `Hub:Access` on, the browser's side and the API alike")

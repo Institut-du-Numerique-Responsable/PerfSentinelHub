@@ -41,19 +41,19 @@
     <section>
       <h2>Light figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 572" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-title deployment-shapes-desc">
+        <svg viewBox="0 0 1040 604" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-title deployment-shapes-desc">
           <title id="deployment-shapes-title">Three places for the Hub, and what crosses the cluster's edge</title>
-          <desc id="deployment-shapes-desc">A Hub in each cluster reaches its daemons and trace backends inside it and opens no firewall rule, at the cost of one address per environment. A central Hub open both ways needs the daemons' push in and the Hub's poll out of each cluster, and a third flow to analyse a trace backend from the Hub. A central Hub that only receives the push opens one flow and loses what needs the Hub to reach the daemon: reachability and what rests on it, unfolding a daemon row, runs on a daemon source, the ack relay and the findings that went quiet.</desc>
+          <desc id="deployment-shapes-desc">A Hub in each cluster reaches its daemons and trace backends inside it and opens no firewall rule, at the cost of one address per environment. A central Hub open both ways needs the daemons' push in and the Hub's poll out of each cluster, and a third flow to analyse a trace backend from the Hub. A central Hub that only receives the push opens one flow; its poll fails and marks the source unreachable, so it loses likely_resolved, a fix confirmed by observation, unfolding a daemon row, runs on a daemon source, the ack relay and the findings that went quiet.</desc>
           <defs><marker id="deployment-shapes-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f6357"/></marker><marker id="deployment-shapes-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#107a56"/></marker></defs>
           <rect width="100%" height="100%" fill="#ffffff"/>
           <!-- zones -->
-          <rect x="32" y="24" width="312" height="452" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <rect x="32" y="24" width="312" height="484" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
           <text x="52" y="50" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">ONE HUB PER CLUSTER</text>
           <text x="52" y="68" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">opens nothing</text>
-          <rect x="364" y="24" width="312" height="452" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <rect x="364" y="24" width="312" height="484" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
           <text x="384" y="50" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">CENTRAL HUB, BOTH WAYS</text>
           <text x="384" y="68" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">two flows per cluster</text>
-          <rect x="696" y="24" width="312" height="452" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <rect x="696" y="24" width="312" height="484" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
           <text x="716" y="50" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">CENTRAL HUB, PUSH ONLY</text>
           <text x="716" y="68" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one flow per cluster</text>
           <!-- under -->
@@ -135,48 +135,53 @@
           <text x="384" y="388" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one address, one fleet screen;</text>
           <text x="384" y="408" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a third flow, dashed, to analyse</text>
           <text x="384" y="424" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a trace backend from the Hub</text>
-          <text x="716" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">what is pushed arrives; lost:</text>
-          <text x="716" y="388" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">reachability, so </text>
-          <rect x="799.48" y="376.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="803.48" y="387.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
-          <text x="716" y="404" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">and a fix confirmed by observation;</text>
-          <text x="716" y="420" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a daemon row unfolded; a run on a</text>
-          <text x="716" y="436" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">daemon source; the ack relay; a</text>
-          <text x="716" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">finding that went quiet</text>
-          <text x="32" y="512" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Push: findings, incidents, correlations and the detection ledger, to </text>
-          <rect x="383.46" y="500.89" width="126.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="387.46" y="511.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">POST /api/import/*</text>
-          <text x="510.26" y="512" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> with the source's </text>
-          <rect x="606.95" y="500.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="610.95" y="511.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">X-API-Key</text>
-          <text x="674.35" y="512" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
-          <text x="32" y="530" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll: every </text>
-          <rect x="88.83" y="518.89" width="113.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="92.83" y="529.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
-          <text x="202.43" y="530" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), status, findings, incidents, acks and ledger; a daemon run reads </text>
-          <rect x="572.1" y="518.89" width="120.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="576.1" y="529.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
-          <text x="692.3" y="530" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, and an ack goes through the relay.</text>
-          <text x="32" y="546" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A trace backend is read by the engine during a run, never otherwise; one the Hub cannot reach stays analysable from a terminal.</text>
+          <text x="716" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">what is pushed arrives; the poll</text>
+          <text x="716" y="384" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">fails and marks the source</text>
+          <text x="716" y="400" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">unreachable; lost:</text>
+          <rect x="712" y="408.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="716" y="419.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
+          <text x="819" y="420" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and a fix</text>
+          <text x="716" y="436" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">confirmed by observation; a daemon</text>
+          <text x="716" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">row unfolded; a run on a daemon</text>
+          <text x="716" y="468" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">source; the ack relay; a finding</text>
+          <text x="716" y="484" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">that went quiet</text>
+          <text x="32" y="544" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Push: findings, incidents, correlations and the detection ledger, to </text>
+          <rect x="383.46" y="532.89" width="126.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="387.46" y="543.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">POST /api/import/*</text>
+          <text x="510.26" y="544" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> with the source's </text>
+          <rect x="606.95" y="532.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="610.95" y="543.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">X-API-Key</text>
+          <text x="674.35" y="544" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
+          <text x="32" y="562" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll: every </text>
+          <rect x="88.83" y="550.89" width="113.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="92.83" y="561.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
+          <text x="202.43" y="562" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), status, </text>
+          <rect x="271.04" y="550.89" width="74" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="275.04" y="561.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/config</text>
+          <text x="345.04" y="562" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, findings, incidents, acks and ledger; a daemon run reads </text>
+          <rect x="651.25" y="550.89" width="120.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="655.25" y="561.78" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
+          <text x="771.45" y="562" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, and an ack goes through the relay.</text>
+          <text x="32" y="578" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A trace backend is read by the engine during a run, never otherwise; one the Hub cannot reach stays analysable from a terminal.</text>
         </svg>
       </div>
     </section>
     <section>
       <h2>Dark figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 572" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-dark-title deployment-shapes-dark-desc">
+        <svg viewBox="0 0 1040 604" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-shapes-dark-title deployment-shapes-dark-desc">
           <title id="deployment-shapes-dark-title">Three places for the Hub, and what crosses the cluster's edge</title>
-          <desc id="deployment-shapes-dark-desc">A Hub in each cluster reaches its daemons and trace backends inside it and opens no firewall rule, at the cost of one address per environment. A central Hub open both ways needs the daemons' push in and the Hub's poll out of each cluster, and a third flow to analyse a trace backend from the Hub. A central Hub that only receives the push opens one flow and loses what needs the Hub to reach the daemon: reachability and what rests on it, unfolding a daemon row, runs on a daemon source, the ack relay and the findings that went quiet.</desc>
+          <desc id="deployment-shapes-dark-desc">A Hub in each cluster reaches its daemons and trace backends inside it and opens no firewall rule, at the cost of one address per environment. A central Hub open both ways needs the daemons' push in and the Hub's poll out of each cluster, and a third flow to analyse a trace backend from the Hub. A central Hub that only receives the push opens one flow; its poll fails and marks the source unreachable, so it loses likely_resolved, a fix confirmed by observation, unfolding a daemon row, runs on a daemon source, the ack relay and the findings that went quiet.</desc>
           <defs><marker id="deployment-shapes-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a9b9b0"/></marker><marker id="deployment-shapes-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3ecf9d"/></marker></defs>
           <rect width="100%" height="100%" fill="#141a17"/>
           <!-- zones -->
-          <rect x="32" y="24" width="312" height="452" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <rect x="32" y="24" width="312" height="484" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
           <text x="52" y="50" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">ONE HUB PER CLUSTER</text>
           <text x="52" y="68" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">opens nothing</text>
-          <rect x="364" y="24" width="312" height="452" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <rect x="364" y="24" width="312" height="484" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
           <text x="384" y="50" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">CENTRAL HUB, BOTH WAYS</text>
           <text x="384" y="68" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">two flows per cluster</text>
-          <rect x="696" y="24" width="312" height="452" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <rect x="696" y="24" width="312" height="484" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
           <text x="716" y="50" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">CENTRAL HUB, PUSH ONLY</text>
           <text x="716" y="68" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one flow per cluster</text>
           <!-- under -->
@@ -258,29 +263,34 @@
           <text x="384" y="388" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one address, one fleet screen;</text>
           <text x="384" y="408" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a third flow, dashed, to analyse</text>
           <text x="384" y="424" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a trace backend from the Hub</text>
-          <text x="716" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">what is pushed arrives; lost:</text>
-          <text x="716" y="388" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">reachability, so </text>
-          <rect x="799.48" y="376.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="803.48" y="387.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
-          <text x="716" y="404" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">and a fix confirmed by observation;</text>
-          <text x="716" y="420" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a daemon row unfolded; a run on a</text>
-          <text x="716" y="436" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">daemon source; the ack relay; a</text>
-          <text x="716" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">finding that went quiet</text>
-          <text x="32" y="512" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Push: findings, incidents, correlations and the detection ledger, to </text>
-          <rect x="383.46" y="500.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="387.46" y="511.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">POST /api/import/*</text>
-          <text x="510.26" y="512" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> with the source's </text>
-          <rect x="606.95" y="500.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="610.95" y="511.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">X-API-Key</text>
-          <text x="674.35" y="512" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
-          <text x="32" y="530" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll: every </text>
-          <rect x="88.83" y="518.89" width="113.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="92.83" y="529.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
-          <text x="202.43" y="530" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), status, findings, incidents, acks and ledger; a daemon run reads </text>
-          <rect x="572.1" y="518.89" width="120.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="576.1" y="529.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
-          <text x="692.3" y="530" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, and an ack goes through the relay.</text>
-          <text x="32" y="546" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A trace backend is read by the engine during a run, never otherwise; one the Hub cannot reach stays analysable from a terminal.</text>
+          <text x="716" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">what is pushed arrives; the poll</text>
+          <text x="716" y="384" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">fails and marks the source</text>
+          <text x="716" y="400" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">unreachable; lost:</text>
+          <rect x="712" y="408.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="716" y="419.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">likely_resolved</text>
+          <text x="819" y="420" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and a fix</text>
+          <text x="716" y="436" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">confirmed by observation; a daemon</text>
+          <text x="716" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">row unfolded; a run on a daemon</text>
+          <text x="716" y="468" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">source; the ack relay; a finding</text>
+          <text x="716" y="484" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">that went quiet</text>
+          <text x="32" y="544" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Push: findings, incidents, correlations and the detection ledger, to </text>
+          <rect x="383.46" y="532.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="387.46" y="543.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">POST /api/import/*</text>
+          <text x="510.26" y="544" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> with the source's </text>
+          <rect x="606.95" y="532.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="610.95" y="543.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">X-API-Key</text>
+          <text x="674.35" y="544" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
+          <text x="32" y="562" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Poll: every </text>
+          <rect x="88.83" y="550.89" width="113.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="92.83" y="561.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:PollInterval</text>
+          <text x="202.43" y="562" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> (1 h), status, </text>
+          <rect x="271.04" y="550.89" width="74" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="275.04" y="561.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/config</text>
+          <text x="345.04" y="562" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, findings, incidents, acks and ledger; a daemon run reads </text>
+          <rect x="651.25" y="550.89" width="120.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="655.25" y="561.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
+          <text x="771.45" y="562" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, and an ack goes through the relay.</text>
+          <text x="32" y="578" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A trace backend is read by the engine during a run, never otherwise; one the Hub cannot reach stays analysable from a terminal.</text>
         </svg>
       </div>
     </section>

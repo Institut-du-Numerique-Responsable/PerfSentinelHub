@@ -10,18 +10,24 @@ before any of it is deployed.
 
 | Flow                          | Direction | What it carries                                                                                                |
 |-------------------------------|-----------|----------------------------------------------------------------------------------------------------------------|
-| daemon to Hub                 | inbound   | the primary findings path, `POST /api/import/findings` with `X-API-Key`                                        |
-| Hub to daemon                 | outbound  | the poll, its read of the `api/acks` listing included, reachability, and `api/export/report` when a run starts |
+| daemon to Hub                 | inbound   | the push, with the source's `X-API-Key`: findings, incidents and correlations to `POST /api/import/findings`, `/incidents` and `/correlations`, the detection ledger to `/detections` and `/detections/by-grouping` |
+| Hub to daemon                 | outbound  | the poll every `Hub:PollInterval`: `api/status`, `api/config`, findings, incidents, the `api/acks` listing and the ledger, which set reachability; `api/export/report` when a run starts, and the row a fleet screen unfolds |
 | Hub to daemon, ack relay      | outbound  | an ack or a revoke, sent with the source's `AckHeaderName/Value` and never when that credential is absent      |
-| Hub to trace backend          | outbound  | during a run, and never otherwise                                                                              |
+| Hub to trace backend          | outbound  | the engine's query during a run, and never otherwise                                                           |
 | browser to Hub                | inbound   | the launcher and the reports it opens                                                                          |
+| browser to identity provider  | outbound from the browser | the sign-in redirect to `Hub:Auth:AuthorizationEndpoint`, with `Hub:Auth` on                 |
+| Hub to identity provider      | outbound  | the code exchange at `Hub:Auth:TokenEndpoint` and the read of `Hub:Auth:UserInformationEndpoint`, once per sign-in, with `Hub:Auth` on |
 | IDE plugin or CI job to Hub   | inbound   | `GET /api/findings`, nothing else                                                                              |
+| developer's terminal to Hub   | inbound   | `perf-sentinel login` on `/auth/device` and `/auth/device/token`, then the API with a `pshub_` token, with `Hub:Access` on and `Hub:Auth:TrustedProxyNetworks` set |
 | CI job to Hub, disclosures    | inbound   | `POST /api/import/disclosures` with its own `X-API-Key`, once a period, when disclosures are on               |
+| Prometheus to Hub             | inbound   | `GET /metrics`, on `Hub:MetricsPort` only, when it is set                                                       |
 | Hub to webhook receivers      | outbound  | a signed `POST` per disclosure published or withdrawn, to each `Hub:Disclosures:Webhooks` entry                |
 | Hub to recap receivers        | outbound  | a signed `POST` per recap report, to each `Hub:Recaps:Webhooks` entry a subscription names                     |
 | Hub to SMTP relay             | outbound  | the recap e-mails, to `Hub:Recaps:Smtp:Host` only, with STARTTLS on port 587 by default                        |
+| Hub to Jira                   | outbound  | with `Hub:Jira`: the tickets of the recap's actions, their read every `Hub:Jira:PollInterval` (5 minutes) and a comment with the verdict on a done one, to `Hub:Jira:BaseUrl`, or `api.atlassian.com` with `Hub:Jira:CloudId` |
+| Hub to `cloudflare-dns.com` and the card's domain | outbound | a share card's attachment check (`verify-card --online`, run by the engine), when someone asks for it: the DNS TXT record through `cloudflare-dns.com` and the domain's `/.well-known/perf-sentinel-key` |
 | anyone to Hub, share links    | inbound   | `GET /share/{token}/{name}`, a disclosure's files under an expiring token                                      |
-| Hub to api.github.com         | outbound  | the version check, which `Hub:UpdateCheck:Enabled` turns off                                                   |
+| Hub to api.github.com         | outbound  | the version check, once a day, which `Hub:UpdateCheck:Enabled` turns off                                       |
 
 The Hub never initiates anything toward a CI system. A build runs the engine in
 batch, there is no daemon in it, so there is nothing to poll. The same topology
@@ -73,10 +79,10 @@ in the fleet screen. Raise `[daemon] max_retained_findings`, shorten
 
 Five things need the Hub to reach the daemon rather than the reverse.
 Reachability is written by the poll and by nothing else, so a push-only source
-reports no last success, and two judgements that rest on reachability never
-happen for it: a finding reads `likely_resolved` only on the heartbeat of a
-reachable source, and a fix is confirmed by observation only on a reachable
-source's sealed days. Unfolding a daemon row in the fleet screen reads that
+reports no last success. Its poll still runs and fails, which marks the source
+unreachable, and two judgements then never happen for it: a finding reads
+`likely_resolved` only on the heartbeat of a reachable source, and a fix is
+confirmed by observation only on a reachable source's sealed days. Unfolding a daemon row in the fleet screen reads that
 source on demand. Launching a run against a daemon source starts by fetching
 `api/export/report` from it. Relaying an ack or a revoke writes to the daemon,
 whatever ack credential the source carries. And a finding that stopped
