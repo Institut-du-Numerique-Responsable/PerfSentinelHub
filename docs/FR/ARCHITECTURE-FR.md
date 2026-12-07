@@ -1,15 +1,15 @@
 # Comment le Hub s'articule
 
 Cinq schémas, chacun répondant à une question que le README énonce en prose mais ne
-dessine pas. Les sources vivent dans [`../diagrams/mmd/`](../diagrams/mmd), les SVG
-rendus dans [`../diagrams/svg/`](../diagrams/svg). Modifier un schéma veut dire modifier
-le `.mmd` et réexporter les deux thèmes, jamais retoucher le SVG à la main.
+dessine pas. Un build Python les dessine, dans [`../diagrams/src/build/`](../diagrams/src/build), et les SVG
+rendus sont dans [`../diagrams/svg/`](../diagrams/svg). Modifier un schéma veut dire modifier
+son module et relancer le build, jamais retoucher le SVG à la main.
 
 ## L'ensemble d'un seul coup d'œil
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/hub-integration_dark.svg">
-  <img alt="Comment le Hub, la flotte, le navigateur et le moteur s'articulent" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/hub-integration.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/hub-integration_fr_dark.svg">
+  <img alt="Comment le Hub, la flotte, le navigateur et le moteur s'articulent" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/hub-integration_fr.svg">
 </picture>
 
 Un seul Hub sert deux publics qui ne se recouvrent jamais. Le navigateur reçoit le
@@ -30,8 +30,8 @@ réside dans le Hub.
 ## Push et poll, et lequel des deux possède la joignabilité
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/push-and-poll_dark.svg">
-  <img alt="Le chemin de push, le chemin de poll, et le fait qu'un seul possède" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/push-and-poll.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/push-and-poll_fr_dark.svg">
+  <img alt="Le chemin de push, le chemin de poll, et le fait qu'un seul possède" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/push-and-poll_fr.svg">
 </picture>
 
 Les deux chemins écrivent des findings. Un seul écrit la joignabilité.
@@ -106,8 +106,8 @@ ses comptes sont stockés par signature. Un daemon dont le statut ne nomme aucun
 ## Ce que fait réellement une analyse lancée
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/analysis-run_dark.svg">
-  <img alt="Un run, de la soumission au rapport embarqué" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/analysis-run.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/analysis-run_fr_dark.svg">
+  <img alt="Un run, de la soumission au rapport embarqué" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/analysis-run_fr.svg">
 </picture>
 
 Deux choses de cette séquence se manquent facilement.
@@ -126,8 +126,8 @@ déjà exactement ce JSON.
 ## Trois horloges de rétention
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/retention-clocks_dark.svg">
-  <img alt="Findings, fenêtre de statut et rapports rendus expirent chacun sur son horloge" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/retention-clocks.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/retention-clocks_fr_dark.svg">
+  <img alt="Findings, fenêtre de statut et rapports rendus expirent chacun sur son horloge" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/retention-clocks_fr.svg">
 </picture>
 
 Aucune des trois ne se déduit des autres, et elles sont appliquées par trois mécanismes
@@ -432,8 +432,8 @@ clé supprime son fichier privé. `CardKeyLines` écrit les enregistrements DNS 
 ## Un run atteint toujours un état terminal
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/run-states_dark.svg">
-  <img alt="Les états que traverse un run et qui déplace chaque arête" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/run-states.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/run-states_fr_dark.svg">
+  <img alt="Les états que traverse un run et qui déplace chaque arête" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/run-states_fr.svg">
 </picture>
 
 Quoi qu'il arrive, une ligne ne reste pas en `running`. Un process qui meurt en cours de
@@ -447,32 +447,21 @@ l'heure prévue et le run garde ses paramètres, donc il peut être relancé tel
 
 ## Modifier un schéma
 
-Les sources `.mmd` font foi. Elles ne portent aucun bloc de thème `%%{init}%%`, et c'est
-volontaire : le thème est un argument d'export, ce qui permet à une source unique de
-produire à la fois le SVG clair et le sombre.
+Chaque figure est un module Python de [`../diagrams/src/build/`](../diagrams/src/build), copie
+adaptée du build du moteur : les figures du Hub en partagent la palette, la typographie et les
+puces de code. Un module dessine sa figure en clair et en sombre, en anglais et en français, et
+le build exporte les quatre SVG en passant par les contrôles de la skill `diagram-design`. Son
+[README](../diagrams/src/build/README.md) donne la commande et la version épinglée de la skill.
 
-L'export est manuel, par [mermaid.live](https://mermaid.live) : coller la source,
-choisir le thème, utiliser le bouton d'export SVG. C'est ainsi qu'a été produite la
-famille perf-sentinel et les deux concordent, ce qui compte puisque les SVG se côtoient
-dans le même genre de document.
+Les figures dessinent des valeurs du code : horloges de rétention, backoff du poll, plafonds
+d'import, nombre de workers, statuts des runs et codes d'échec. Chaque module les nomme avec le
+fichier C# d'où elles viennent, et `build.py --check-constants` échoue quand l'une d'elles a
+changé dans le code sans changer dans la figure. Le workflow `Diagram constants` lance ce
+contrôle sur chaque pull request qui touche le build ou un fichier C#.
 
-`mermaid-cli` n'en est pas un substitut direct. Mesuré sur les sources de ce dépôt,
-`mmdc` sans option de fond écrit `hsl(80, 100%, 96.2%)` là où la famille existante a
-`rgb(255, 255, 255)`, et `-t dark -b '#232030'` écrit malgré tout
-`hsl(20, 1.6%, 12.4%)` plutôt que le `rgb(35, 32, 48)` de la famille, le fond propre au
-thème l'emportant sur l'option. Il reste utile pour contrôler qu'une source parse, ce
-qui vaut la peine avant d'ouvrir un navigateur :
-
-```bash
-npx -y @mermaid-js/mermaid-cli@latest -i docs/diagrams/mmd/<nom>.mmd -o /tmp/check.svg
-```
-
-Cette invocation exige un Chrome ou un Chromium que Puppeteer sache trouver, et le dit
-clairement quand elle n'en trouve pas.
-
-Les deux fichiers d'une paire doivent exister. Un schéma livré avec la seule variante
-claire est une dalle blanche pour tout lecteur en thème sombre, ce qui est exactement la
-dérive que la convention de nommage existe pour rendre visible.
+Les deux fichiers d'une paire doivent exister, dans chaque langue. Un schéma livré avec la
+seule variante claire est une dalle blanche pour tout lecteur en thème sombre. Le build écrit
+les quatre d'un coup, et un second build réécrit les mêmes octets.
 
 ## Chaque flèche, confrontée au code
 
@@ -495,10 +484,10 @@ correspond à un appel réel. Désigné par symbole plutôt que par ligne, un nu
 | Hub vers le daemon, le relais d'acquittement      | `Api/ApiEndpoints.Acks.cs`, `RelayAckAsync`, écrit par `AckRelay` via `SendAckAsync`                           |
 | La joignabilité, posée et effacée                 | `Collection/SourcePoller.cs`, les deux appels `MarkSource` et `UpsertBatchAsync`                               |
 | Hub vers SQLite                                   | `Storage/Schema.cs`                                                                                            |
-| Le Hub lance le moteur                            | `Analysis/AnalysisRunner.cs`, deux fois par run                                                                |
+| Le Hub lance le moteur                            | `Analysis/AnalysisRunner.cs`, une fois pour un run sur daemon, deux pour un run sur backend de traces          |
 | Le moteur écrit le rapport                        | `Analysis/AnalysisRunner.cs`                                                                                   |
 | Le rapport servi dans l'iframe                    | `Api/ApiEndpoints.Analysis.cs`, `GetReportAsync`                                                               |
-| Hub vers api.github.com                           | `Collection/UpdateChecker.cs`, `ReadAsync`, seul appel sortant qui ne soit pas une source configurée           |
+| Hub vers api.github.com                           | `Collection/UpdateChecker.cs`, `ReadAsync`, seul appel sortant actif par défaut qui ne vise pas une source     |
 | CLI vers le Hub, la connexion du terminal         | `Api/ApiEndpoints.Terminal.cs`, `StartDeviceAsync`, `PollDeviceAsync`, `RevokeTokenAsync`                      |
 | Navigateur vers le Hub, l'approbation             | `Api/ApiEndpoints.Terminal.cs`, `DevicePageAsync`, `VerifyDeviceAsync`, `ApproveDeviceAsync`                   |
 | CLI vers le Hub, avec un jeton de terminal        | `Access/HubTokenHandler.cs`, `TerminalAsync`, sur `FindTerminalTokenAsync`                                     |

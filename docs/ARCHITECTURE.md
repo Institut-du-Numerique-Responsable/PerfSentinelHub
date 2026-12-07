@@ -1,9 +1,9 @@
 # How the Hub fits together
 
 Five diagrams, each answering a question the README states in prose but does not draw.
-Sources live in [`diagrams/mmd/`](diagrams/mmd), rendered SVGs in
-[`diagrams/svg/`](diagrams/svg). Editing a diagram means editing the `.mmd` and
-re-exporting both themes, never touching the SVG by hand.
+They are drawn by a Python build in [`diagrams/src/build/`](diagrams/src/build), rendered
+SVGs in [`diagrams/svg/`](diagrams/svg). Editing a diagram means editing its module and
+rebuilding, never touching the SVG by hand.
 
 ## The whole thing at once
 
@@ -417,32 +417,21 @@ parameters, so it can be launched again as it was.
 
 ## Editing a diagram
 
-The `.mmd` sources are the source of truth. They carry no `%%{init}%%` theme block on
-purpose: the theme is an export argument, which is what lets one source produce both
-the light and the dark SVG.
+Each figure is a Python module of [`diagrams/src/build/`](diagrams/src/build), an adapted copy
+of the engine's build, so the Hub's figures share its palette, type and code chips. One module
+draws a figure in light and dark, in English and in French, and the build exports the four SVGs
+through the `diagram-design` skill's checks. Its [README](diagrams/src/build/README.md) gives
+the command and the pinned skill version.
 
-The export is manual, through [mermaid.live](https://mermaid.live): paste the source,
-pick the theme, use the SVG export button. That is how the perf-sentinel family was
-produced and the two match, which matters because the SVGs sit side by side in the same
-kind of document.
+The figures draw values of the code: retention clocks, the poll's backoff, import caps, the
+number of workers, the run statuses and failure codes. Each module names them with the C# file
+they come from, and `build.py --check-constants` fails when one of them changed in the code but
+not in the figure. The `Diagram constants` workflow runs that check on every pull request that
+touches the build or a C# file.
 
-`mermaid-cli` is not a drop-in replacement for that. Measured on this repository's own
-sources, `mmdc` with no background flag writes `hsl(80, 100%, 96.2%)` where the existing
-family has `rgb(255, 255, 255)`, and `-t dark -b '#232030'` still writes
-`hsl(20, 1.6%, 12.4%)` rather than the family's `rgb(35, 32, 48)`, because the theme's
-own background wins over the flag. It is useful for checking that a source parses at
-all, which is worth doing before opening a browser:
-
-```bash
-npx -y @mermaid-js/mermaid-cli@latest -i docs/diagrams/mmd/<name>.mmd -o /tmp/check.svg
-```
-
-That invocation needs a Chrome or Chromium that Puppeteer can find, and says so plainly
-when it cannot.
-
-Both files of a pair must exist. A diagram shipped with only the light variant is a
-white slab for every reader in dark mode, which is exactly the drift the naming
-convention exists to make visible.
+Both files of a pair must exist, in each language. A diagram shipped with only the light
+variant is a white slab for every reader in dark mode. The build writes the four at once, and a
+second build rewrites the same bytes.
 
 ## Every arrow, against the code
 
@@ -465,10 +454,10 @@ is wrong the first time anyone edits above it.
 | Hub to daemon, ack relay                  | `Api/ApiEndpoints.Acks.cs`, `RelayAckAsync`, written by `AckRelay` through `SendAckAsync`                    |
 | Reachability set, and cleared             | `Collection/SourcePoller.cs`, the two `MarkSource` calls and `UpsertBatchAsync`                              |
 | Hub to SQLite                             | `Storage/Schema.cs`                                                                                          |
-| Hub spawns the engine                     | `Analysis/AnalysisRunner.cs`, twice per run                                                                  |
+| Hub spawns the engine                     | `Analysis/AnalysisRunner.cs`, once for a daemon run, twice for a trace backend run                           |
 | Engine writes the report                  | `Analysis/AnalysisRunner.cs`                                                                                 |
 | Report served into the iframe             | `Api/ApiEndpoints.Analysis.cs`, `GetReportAsync`                                                             |
-| Hub to api.github.com                     | `Collection/UpdateChecker.cs`, `ReadAsync`, the only outbound call that is not a configured source           |
+| Hub to api.github.com                     | `Collection/UpdateChecker.cs`, `ReadAsync`, the one outbound call on by default that is not a source         |
 | CLI to Hub, terminal sign-in              | `Api/ApiEndpoints.Terminal.cs`, `StartDeviceAsync`, `PollDeviceAsync`, `RevokeTokenAsync`                    |
 | Browser to Hub, approving a terminal      | `Api/ApiEndpoints.Terminal.cs`, `DevicePageAsync`, `VerifyDeviceAsync`, `ApproveDeviceAsync`                 |
 | CLI to Hub, with a terminal token         | `Access/HubTokenHandler.cs`, `TerminalAsync`, over `FindTerminalTokenAsync`                                  |

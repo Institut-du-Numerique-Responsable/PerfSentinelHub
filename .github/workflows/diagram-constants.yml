@@ -1,0 +1,49 @@
+name: Diagram constants
+
+# The documentation figures draw constants of the Hub: retention clocks, the
+# poll's backoff, import caps, worker counts, the run states and failure codes.
+# `build.py --check-constants` reads them back from the C# sources and fails
+# when one drifted from the value a figure draws. It runs on the Python
+# standard library alone, without the diagram-design skill. ci.yml runs no
+# Python check on the figures and does not run on a push to main, so this
+# workflow carries the check for both sides: a figure module and the C# code
+# it draws.
+#
+# It reads the repository only: no secret, no network call.
+on:
+  pull_request:
+    paths:
+      - 'docs/diagrams/src/build/**'
+      - 'PerfSentinelHub/**/*.cs'
+      - '.github/workflows/diagram-constants.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/diagrams/src/build/**'
+      - 'PerfSentinelHub/**/*.cs'
+      - '.github/workflows/diagram-constants.yml'
+
+permissions: {}
+
+# Pull requests get re-pushed often. Cancel the stale run, but never one on main.
+concurrency:
+  group: diagram-constants-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check-constants:
+    name: Diagram constants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check the constants the figures draw
+        run: python3 docs/diagrams/src/build/build.py --check-constants
