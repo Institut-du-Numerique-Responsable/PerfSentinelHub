@@ -127,6 +127,19 @@ public static class RecapText
         return basisText + MissingTail(sourcesWithoutCoefficient, view, lang, days);
     }
 
+    /// <summary>
+    ///     The previous period's carbon figure with its own range, then how the unrounded totals compared
+    ///     (<see cref="Trend" />) when the Hub could compare them, as <c>co2Previous</c> writes it; null with no figure.
+    /// </summary>
+    public static string? Co2Previous(double? grams, double? low, double? high, string? trend, double? change,
+        string lang = HubLang.En)
+    {
+        if (grams is null)
+            return null;
+        var figure = Co2Parts(grams, 0, null, RecapViewNames.Tech, lang, low, high).Figure;
+        return trend is null ? figure : figure + " (" + Trend(trend, change, lang) + ")";
+    }
+
     private static string MissingTail(int sourcesWithoutCoefficient, string view, string lang, int days)
     {
         if (sourcesWithoutCoefficient <= 0)

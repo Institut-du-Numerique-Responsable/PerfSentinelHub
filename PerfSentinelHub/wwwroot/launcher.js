@@ -3389,6 +3389,22 @@
     }
 
     /**
+     * The previous period's carbon figure with its own range, then how the unrounded totals compared
+     * (`trendText`) when the Hub could compare them; null with no figure.
+     * @param {number | null | undefined} grams
+     * @param {number | null | undefined} low
+     * @param {number | null | undefined} high
+     * @param {string | null | undefined} trend
+     * @param {number | null | undefined} change
+     * @returns {string | null}
+     */
+    function co2Previous(grams, low, high, trend, change) {
+        if (grams === null || grams === undefined) return null;
+        const figure = co2Parts(grams, 0, null, 'tech', low, high).figure;
+        return trend ? figure + ' (' + trendText(trend, change) + ')' : figure;
+    }
+
+    /**
      * @param {number} sourcesWithoutCoefficient
      * @param {string} [view]
      * @param {number} [days]
@@ -3900,8 +3916,8 @@
                 body: [guideText(tiles.co2_missing_reason === 'no_avoidable_io' ? 'co2.no_io' : 'co2.none')]
             });
         }
-        const parts = co2Parts(
-            tiles.co2_grams, tiles.co2_sources_without_coefficient, tiles.co2_missing_reason, 'pilotage');
+        const parts = co2Parts(tiles.co2_grams, tiles.co2_sources_without_coefficient, tiles.co2_missing_reason,
+            'pilotage', tiles.co2_low_grams, tiles.co2_high_grams);
         const body = [guideText('co2.body')];
         if (parts.lead) body.push(guideText('co2.least'));
         return guideStep('co2', ['recap.co2'], {body});
@@ -4099,7 +4115,8 @@
         }
         const without = tiles.co2_sources_without_coefficient;
         const body = [techText('co2.body')];
-        if (co2Parts(tiles.co2_grams, without, tiles.co2_missing_reason, 'tech').lead) {
+        if (co2Parts(tiles.co2_grams, without, tiles.co2_missing_reason, 'tech', tiles.co2_low_grams,
+            tiles.co2_high_grams).lead) {
             const days = tiles.co2_days_without_coefficient;
             body.push(days !== undefined && days > 0
                 ? techText('co2.least.days.' + plural(without), {
@@ -5832,6 +5849,7 @@
         co2Parts,
         co2Text,
         co2Tail,
+        co2Previous,
         trendText,
         hasAvoidableVolume,
         dividesBefore,

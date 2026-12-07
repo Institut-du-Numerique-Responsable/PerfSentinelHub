@@ -19,10 +19,18 @@ public static class RecapMoves
 
         if (now is null && before is null) return ("unknown", null);
         if (now > 0 && before is 0) return ("up", null);
-        if (now is not { } cur || before is not { } prev) return ("unknown", null);
-        if (prev == 0) return ("flat", 0);
+        return now is { } cur && before is { } prev ? Compare(cur, prev, threshold) : ("unknown", null);
+    }
 
-        var change = (double)(cur - prev) / prev;
+    /// <summary>
+    ///     The relative change from <paramref name="before" /> to <paramref name="now" /> against the movement
+    ///     threshold. From zero, any amount is up with no percentage; zero to zero is flat.
+    /// </summary>
+    public static (string Trend, double? Change) Compare(double now, double before, double threshold)
+    {
+        if (before == 0) return now > 0 ? ("up", null) : ("flat", 0);
+
+        var change = (now - before) / before;
         if (change >= threshold) return ("up", change);
         return (change <= -threshold ? "down" : "flat", change);
     }

@@ -2595,6 +2595,12 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
         "at least 400 g to 20 kg CO2e, estimate, from operation counts, could be ten times lower or higher, "
         + "part of the activity has no CO2 estimate");
+    // The previous period: its own range, then the unrounded comparison when both totals are whole.
+    assert.equal(PSL.co2Previous(null, null, null, "flat", 0.01), null);
+    assert.equal(PSL.co2Previous(1000, null, null, null, null), "~1 kg");
+    assert.equal(PSL.co2Previous(1000, 1000, 50000, "flat", 0.01), "1 kg to 50 kg (stable)");
+    assert.equal(PSL.co2Previous(100, null, null, "up", 0.51), "~100 g (+51%)");
+    assert.equal(PSL.co2Previous(100, null, null, "up", null), "~100 g (up)");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
     assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by the measurements");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
@@ -3562,6 +3568,10 @@ guideTest("a known carbon figure is an order of magnitude, at least when sources
     assert.ok(!techSteps({tiles: {co2_grams: 1200, co2_sources_without_coefficient: 2}}).co2.body.join(" ")
         .includes(threeDays));
     assert.ok(!steps({tiles}).co2.body.join(" ").includes(threeDays));
+    // A range that starts under a gram drops "at least" on the tile, so the guide does not explain it either.
+    const ranged = {co2_grams: 5, co2_sources_without_coefficient: 2, co2_low_grams: 0.5, co2_high_grams: 50};
+    assert.ok(!steps({tiles: ranged}).co2.body.join(" ").includes(says.atLeast));
+    assert.equal(techSteps({tiles: ranged}).co2.body.length, 1);
     // Under a gram the tile reads "< 1 g" with no "at least": the guide does not point at a word it does not show.
     assert.ok(!steps({tiles: {co2_grams: 0.4, co2_sources_without_coefficient: 2}}).co2.body.join(" ")
         .includes(says.atLeast));

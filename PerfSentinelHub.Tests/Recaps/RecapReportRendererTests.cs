@@ -237,6 +237,11 @@ public sealed partial class RecapReportRendererTests
             StringComparison.Ordinal);
         Assert.StartsWith("<!doctype html>\n<html lang=\"en\"", Encoding.UTF8.GetString(html),
             StringComparison.Ordinal);
+        // Frozen before the CO2 range: no range, no basis, no comparison.
+        var visible = Visible(Encoding.UTF8.GetString(html));
+        Assert.DoesNotContain(" to ", Co2TileOf(Encoding.UTF8.GetString(html)), StringComparison.Ordinal);
+        Assert.DoesNotContain("proxy", visible, StringComparison.Ordinal);
+        Assert.DoesNotContain("(stable)", visible, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -687,9 +692,48 @@ public sealed partial class RecapReportRendererTests
     {
         var visible = Visible(Html(RecapSnapshots.Distinctive()));
 
-        Assert.Contains("~2 kg", visible, StringComparison.Ordinal);
+        Assert.Contains("~2\u00a0kg", visible, StringComparison.Ordinal);
         Assert.Contains("order of magnitude", visible, StringComparison.Ordinal);
         Assert.Contains("CO2 is an order-of-magnitude estimate.", visible, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Co2_tile_shows_the_range_the_basis_and_the_unrounded_trend()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        snapshot = snapshot with
+        {
+            Tiles = snapshot.Tiles with
+            {
+                Co2LowGrams = 400,
+                Co2HighGrams = 20000,
+                Co2Basis = "proxy",
+                PreviousCo2LowGrams = 1000,
+                PreviousCo2HighGrams = 50000,
+                Co2Trend = "flat",
+                Co2Change = 0.01
+            }
+        };
+
+        var html = Html(snapshot);
+        var tile = Co2TileOf(html);
+
+        // An amount keeps its unit when a narrow tile wraps the range.
+        Assert.Contains("400\u00a0g to 20\u00a0kg", tile, StringComparison.Ordinal);
+        Assert.Contains("from the I/O proxy, uncertainty ×/÷10", tile, StringComparison.Ordinal);
+        Assert.Contains("previous week 1\u00a0kg to 50\u00a0kg (stable)", tile, StringComparison.Ordinal);
+        Assert.Contains("title=\"400 g to 20 kg CO2e, estimate, from the I/O proxy", html, StringComparison.Ordinal);
+        var french = Co2TileOf(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)),
+            "Estimation CO2");
+        Assert.Contains("400\u00a0g à 20\u00a0kg", french, StringComparison.Ordinal);
+        Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
+    }
+
+    // The visible text of the CO2 tile alone.
+    private static string Co2TileOf(string html, string label = "CO2 estimate")
+    {
+        var from = html.IndexOf("<span class=\"tile-label\">" + label, StringComparison.Ordinal);
+        return Visible(html[from..html.IndexOf("</div>", from, StringComparison.Ordinal)]);
     }
 
     [Fact]

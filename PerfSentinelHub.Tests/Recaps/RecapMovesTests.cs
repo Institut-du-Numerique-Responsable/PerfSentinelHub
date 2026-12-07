@@ -32,6 +32,25 @@ public sealed class RecapMovesTests
         return new RecapMovements([], [], 0, up ?? [], [], [], doneStillDetected ?? []);
     }
 
+    [Theory]
+    [InlineData(151.0, 149.0, "flat")]
+    [InlineData(200.0, 100.0, "up")]
+    [InlineData(100.0, 200.0, "down")]
+    [InlineData(5.0, 0.0, "up")]
+    [InlineData(0.0, 0.0, "flat")]
+    public void Compare_reads_the_unrounded_change(double now, double before, string trend)
+    {
+        Assert.Equal(trend, RecapMoves.Compare(now, before, Threshold).Trend);
+    }
+
+    [Fact]
+    public void Compare_against_zero_has_no_change()
+    {
+        Assert.Equal(("up", null), RecapMoves.Compare(5, 0, Threshold));
+        Assert.Equal(("flat", 0.0), RecapMoves.Compare(0, 0, Threshold));
+        Assert.Equal(0.5, RecapMoves.Compare(150, 100, Threshold).Change);
+    }
+
     [Fact]
     public void No_previous_is_new()
     {

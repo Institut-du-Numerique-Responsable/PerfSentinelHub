@@ -8780,26 +8780,37 @@
     function recapCo2Tile(snapshot) {
         const tiles = snapshot.tiles;
         const without = tiles.co2_sources_without_coefficient;
-        const co2 = PSL.co2Parts(tiles.co2_grams, without, tiles.co2_missing_reason, snapshot.view);
+        const low = tiles.co2_low_grams;
+        const high = tiles.co2_high_grams;
+        const basis = tiles.co2_basis;
+        const co2 = PSL.co2Parts(tiles.co2_grams, without, tiles.co2_missing_reason, snapshot.view, low, high);
         const known = tiles.co2_grams !== null && tiles.co2_grams !== undefined;
-        const previous = tiles.previous_co2_grams === null || tiles.previous_co2_grams === undefined
-            ? null : PSL.co2Parts(tiles.previous_co2_grams, 0, null).figure;
         // The full sentence stays on the figure for a reader the small print does not reach.
         const value = el('span', {
             class: 'disc-figure-value',
             title: PSL.co2Text(tiles.co2_grams, without, tiles.co2_missing_reason, snapshot.view,
-                tiles.co2_days_without_coefficient)
+                tiles.co2_days_without_coefficient, low, high, basis)
         }, [
             co2.lead ? el('small', {text: co2.lead}) : null,
-            document.createTextNode(co2.figure),
+            document.createTextNode(recapKeepUnits(co2.figure)),
             el('span', {class: 'disc-figure-unit', text: co2.unit})
         ]);
         return recapTile(t('recap.tile.co2'), recapProgressChip(snapshot), value, [
             known ? t('recap.tile.magnitude', {
-                tail: PSL.co2Tail(without, snapshot.view, tiles.co2_days_without_coefficient)
+                tail: PSL.co2Tail(without, snapshot.view, tiles.co2_days_without_coefficient, low, high, basis)
             }) : '',
-            previous ? recapPreviousText(snapshot, previous) : ''
+            recapPreviousText(snapshot, recapKeepUnits(PSL.co2Previous(tiles.previous_co2_grams,
+                tiles.previous_co2_low_grams, tiles.previous_co2_high_grams, tiles.co2_trend, tiles.co2_change)))
         ], recapHelp(snapshot, 'co2'), t('recap.topic.co2'), 'recap.co2');
+    }
+
+    /**
+     * A narrow tile wraps a range at "to", never between an amount and its unit.
+     * @param {string | null} text
+     * @returns {string | null}
+     */
+    function recapKeepUnits(text) {
+        return text && text.replace(/ (k?g)(?![a-z])/g, '\u00a0$1');
     }
 
     /**

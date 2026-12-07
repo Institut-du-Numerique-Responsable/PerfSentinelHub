@@ -728,6 +728,16 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   leaves them out. A period in progress covers the days up to today. With none, `co2_grams` is `null` and `co2_missing_reason` is
   `no_coefficient`, or `no_avoidable_io` when there is nothing to price. A priority carries
   its own `co2_grams` and `co2_partial`.
+  `co2_low_grams` and `co2_high_grams` give the range, each bound rounded to one significant
+  figure, over the same priced days as `co2_grams`: a partial figure keeps a partial range. They
+  are present only when every priced day carries both bounds (perf-sentinel 0.51.0 and later).
+  `co2_basis` is `proxy` when every priced day comes from the uncalibrated I/O proxy, whose
+  uncertainty is ×/÷10, `mixed` when the days combine energy models, and `null` otherwise or
+  when unknown. `co2_trend` and `co2_change` compare the unrounded totals of the two periods
+  with the movement threshold, as a priority's `trend` and `change` do, and only between two
+  whole totals: `null` when either period has a source without a coefficient. `previous_co2_low_grams`
+  and `previous_co2_high_grams` give the previous period's range. All seven are absent from a
+  report frozen before them.
 - **Actions and confirmation.** A priority carries its `action` (status, owner, `owner_display`,
   times and, in `tech`, the `events`). A `done` action is judged on the days after the one it was
   marked done: `confirmed` once a day sealed at a reachable source of the finding holds no

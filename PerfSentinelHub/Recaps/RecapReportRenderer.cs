@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -217,22 +218,29 @@ public static class RecapReportRenderer
         var lang = page.Lang;
         var tiles = snapshot.Tiles;
         var without = tiles.Co2SourcesWithoutCoefficient;
+        var (low, high, basis) = (tiles.Co2LowGrams, tiles.Co2HighGrams, tiles.Co2Basis);
         var (lead, figure, unit) =
-            RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang);
+            RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang, low, high);
         var known = tiles.Co2Grams is not null;
-        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") + E(figure) + Unit(unit);
-        var previous = tiles.PreviousCo2Grams is { } grams
-            ? RecapText.Co2Parts(grams, 0, null, RecapViewNames.Tech, lang).Figure
-            : null;
+        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") + E(KeepUnits(figure)) + Unit(unit);
         Tile(html, page, page.T("recap.tile.co2"), snapshot.Period.InProgress, value,
         [
             known
                 ? page.T("recap.tile.magnitude",
-                    ("tail", RecapText.Co2Tail(without, snapshot.View, lang, tiles.Co2DaysWithoutCoefficient)))
+                    ("tail", RecapText.Co2Tail(without, snapshot.View, lang, tiles.Co2DaysWithoutCoefficient, low,
+                        high, basis)))
                 : "",
-            previous is null ? "" : PreviousText(page, previous)
+            PreviousText(page, KeepUnits(RecapText.Co2Previous(tiles.PreviousCo2Grams, tiles.PreviousCo2LowGrams,
+                tiles.PreviousCo2HighGrams, tiles.Co2Trend, tiles.Co2Change, lang)))
         ], true, RecapText.Co2(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang,
-            tiles.Co2DaysWithoutCoefficient));
+            tiles.Co2DaysWithoutCoefficient, low, high, basis));
+    }
+
+    // A narrow tile wraps a range at "to", never between an amount and its unit.
+    [return: NotNullIfNotNull(nameof(text))]
+    private static string? KeepUnits(string? text)
+    {
+        return text?.Replace(" kg", "\u00a0kg", StringComparison.Ordinal).Replace(" g", "\u00a0g", StringComparison.Ordinal);
     }
 
     // A tile's label, value and lines, each written where the tile shows it.

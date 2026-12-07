@@ -116,6 +116,18 @@ public sealed class RecapTextTests
     }
 
     [Fact]
+    public void Co2_previous_matches_the_launcher()
+    {
+        Assert.Null(RecapText.Co2Previous(null, null, null, "flat", 0.01));
+        Assert.Equal("~1 kg", RecapText.Co2Previous(1000, null, null, null, null));
+        Assert.Equal("1 kg to 50 kg (stable)", RecapText.Co2Previous(1000, 1000, 50000, "flat", 0.01));
+        Assert.Equal("~100 g (+51%)", RecapText.Co2Previous(100, null, null, "up", 0.51));
+        Assert.Equal("~100 g (up)", RecapText.Co2Previous(100, null, null, "up", null));
+        Assert.Equal("1 kg à 50 kg (-30\u202f%)",
+            RecapText.Co2Previous(1000, 1000, 50000, "down", -0.3, HubLang.Fr));
+    }
+
+    [Fact]
     public void Management_text_matches_the_launcher_helpers()
     {
         Assert.Equal("Incomplete: a day not finished yet, another measurement gap",

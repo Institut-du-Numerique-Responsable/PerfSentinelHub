@@ -117,7 +117,14 @@ public sealed record RecapTiles(
     int PreviousActiveFindings,
     int AckedFindings,
     RecapActionCounts Actions,
-    int Co2DaysWithoutCoefficient = 0);
+    int Co2DaysWithoutCoefficient = 0,
+    double? Co2LowGrams = null,
+    double? Co2HighGrams = null,
+    double? PreviousCo2LowGrams = null,
+    double? PreviousCo2HighGrams = null,
+    string? Co2Basis = null,
+    string? Co2Trend = null,
+    double? Co2Change = null);
 
 public sealed record RecapActionCounts(
     int Todo,

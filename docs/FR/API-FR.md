@@ -786,6 +786,16 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   cours couvre les jours jusqu'à aujourd'hui. Sans aucun coefficient, `co2_grams` vaut `null`
   et `co2_missing_reason` vaut `no_coefficient`, ou `no_avoidable_io` quand il n'y a rien à
   valoriser. Une priorité porte son propre `co2_grams` et `co2_partial`.
+  `co2_low_grams` et `co2_high_grams` donnent la plage, chaque borne arrondie à un chiffre
+  significatif, sur les mêmes jours chiffrés que `co2_grams` : un chiffre partiel garde une plage
+  partielle. Elles ne figurent que si chaque jour chiffré porte ses deux bornes (perf-sentinel
+  0.51.0 et au-delà). `co2_basis` vaut `proxy` quand tous les jours chiffrés viennent du proxy
+  d'E/S non calibré, d'incertitude ×/÷10, `mixed` quand les jours mêlent des modèles d'énergie,
+  et `null` sinon ou si on l'ignore. `co2_trend` et `co2_change` comparent les totaux non
+  arrondis des deux périodes au seuil de mouvement, comme le `trend` et le `change` d'une
+  priorité, et seulement entre deux totaux complets : `null` dès qu'une des périodes a une source
+  sans coefficient. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
+  période précédente. Les sept champs sont absents d'un rapport figé avant eux.
 - **Actions et confirmation.** Une priorité porte son `action` (statut, responsable, `owner_display`,
   dates et, en `tech`, les `events`). Une action `done` est jugée sur les jours après celui où elle a
   été marquée faite : `confirmed` dès qu'un jour scellé dans une source joignable du finding

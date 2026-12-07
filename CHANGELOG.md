@@ -11,6 +11,7 @@ All notable changes to PerfSentinelHub are recorded here.
 ### Changed
 
 - The recap describes the avoidable volume as counted from traces, not modelled, and ranks by unnecessary operations in the management view.
+- The recap's CO2 tile shows the low to high range, says when the figure comes from the I/O proxy (uncertainty ×/÷10) or mixes energy models, and compares with the previous period before rounding. The guide's CO2 step reads the same range, so it explains "at least" only when the tile shows it.
 
 ### Fixed
 

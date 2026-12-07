@@ -568,6 +568,16 @@ export interface RecapTiles {
     /** Distinct days left unpriced; absent on a report frozen before 0.21.0. */
     co2_days_without_coefficient?: number;
     co2_missing_reason: string | null;
+    /** The range, each bound to one significant figure; absent on a report frozen before the range. */
+    co2_low_grams?: number | null;
+    co2_high_grams?: number | null;
+    previous_co2_low_grams?: number | null;
+    previous_co2_high_grams?: number | null;
+    /** `proxy` or `mixed`, see co2Tail. */
+    co2_basis?: string | null;
+    /** The comparison of the unrounded totals, only between two whole ones. */
+    co2_trend?: string | null;
+    co2_change?: number | null;
     active_findings: number;
     previous_active_findings: number;
     acked_findings: number;
