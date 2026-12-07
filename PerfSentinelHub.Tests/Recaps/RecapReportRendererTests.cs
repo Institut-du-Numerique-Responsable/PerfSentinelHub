@@ -719,13 +719,14 @@ public sealed partial class RecapReportRendererTests
         var tile = Co2TileOf(html);
 
         // An amount keeps its unit when a narrow tile wraps the range.
-        Assert.Contains("400\u00a0g to 20\u00a0kg", tile, StringComparison.Ordinal);
+        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(html, "CO2 estimate"));
         Assert.Contains("from the I/O proxy, uncertainty ×/÷10", tile, StringComparison.Ordinal);
         Assert.Contains("previous week 1\u00a0kg to 50\u00a0kg (stable)", tile, StringComparison.Ordinal);
         Assert.Contains("title=\"400 g to 20 kg CO2e, estimate, from the I/O proxy", html, StringComparison.Ordinal);
         var french = Co2TileOf(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)),
             "Estimation CO2");
-        Assert.Contains("400\u00a0g à 20\u00a0kg", french, StringComparison.Ordinal);
+        Assert.Equal("400\u00a0g à 20\u00a0kg",
+            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
         Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
     }
 
@@ -759,6 +760,26 @@ public sealed partial class RecapReportRendererTests
         Assert.Matches("<small>to</small>", html);
         // A whole figure keeps the plain magnitude line.
         Assert.DoesNotContain("partial", Co2TileOf(Html(RecapSnapshots.Distinctive())), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_co2_range_reads_whole_as_text()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        snapshot = snapshot with { Tiles = snapshot.Tiles with { Co2LowGrams = 400, Co2HighGrams = 20000 } };
+
+        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(Html(snapshot), "CO2 estimate"));
+        Assert.Equal("400\u00a0g à 20\u00a0kg",
+            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
+    }
+
+    // The tile figure's text content as a screen reader or a copy gets it: tags dropped, nothing added.
+    private static string Co2FigureText(string html, string label)
+    {
+        var tile = html.IndexOf("<span class=\"tile-label\">" + label, StringComparison.Ordinal);
+        var from = html.IndexOf('>', html.IndexOf("<span class=\"tile-value\"", tile, StringComparison.Ordinal)) + 1;
+        var to = html.IndexOf("<span class=\"tile-unit\">", from, StringComparison.Ordinal);
+        return WebUtility.HtmlDecode(Tag().Replace(html[from..to], "")).Trim();
     }
 
     // The visible text of the CO2 tile alone.

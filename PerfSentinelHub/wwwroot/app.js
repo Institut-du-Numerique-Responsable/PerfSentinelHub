@@ -8808,6 +8808,7 @@
 
     /**
      * A range's two bounds, the connector set small between them as the lead is, so they read as a pair.
+     * The spaces keep the text whole for a screen reader or a copy; the flex box lays the pieces out the same.
      * @param {string} figure
      * @returns {Node[]}
      */
@@ -8816,9 +8817,9 @@
         const at = figure.indexOf(' ' + connector + ' ');
         if (at < 0) return [document.createTextNode(recapKeepUnits(figure))];
         return [
-            document.createTextNode(recapKeepUnits(figure.slice(0, at))),
+            document.createTextNode(recapKeepUnits(figure.slice(0, at)) + ' '),
             el('small', {text: connector}),
-            document.createTextNode(recapKeepUnits(figure.slice(at + connector.length + 2)))
+            document.createTextNode(' ' + recapKeepUnits(figure.slice(at + connector.length + 2)))
         ];
     }
 

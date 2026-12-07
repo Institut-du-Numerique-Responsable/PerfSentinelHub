@@ -240,12 +240,13 @@ public static partial class RecapReportRenderer
             tiles.Co2DaysWithoutCoefficient, low, high, basis));
     }
 
-    // A range's two bounds, the connector set small between them as the lead is, so they read as a pair.
+    // A range's two bounds, the connector set small between them as the lead is, so they read as a pair. The
+    // spaces keep the text whole for a screen reader or a copy; the flex box lays the pieces out the same.
     private static string Co2Figure(string figure, string connector)
     {
         var bounds = figure.Split(" " + connector + " ", 2, StringSplitOptions.None);
         return bounds.Length == 2
-            ? E(KeepUnits(bounds[0])) + SmallStart + E(connector) + "</small>" + E(KeepUnits(bounds[1]))
+            ? E(KeepUnits(bounds[0])) + " " + SmallStart + E(connector) + "</small> " + E(KeepUnits(bounds[1]))
             : E(KeepUnits(figure));
     }
 
