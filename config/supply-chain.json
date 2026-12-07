@@ -76,20 +76,20 @@
     {
       "name": "xunit.v3",
       "kind": "nuget",
-      "version": "4.0.3",
-      "digest_or_sha": "sha512-base64:cpENjBNI1hIrTJrDc4GKx8598a7T1XgHf8A91TOESj7RCSnqyuycLhDYhKedCKudeuYHS8pZVPrqQRNmK0WYAw==",
-      "lock_content_hash": "GxBopTuV5aU7NS0iE1P6I6YCQscIAP0iIyyZqZhs1c8Ry3cdiOouEtQQpX8cA7E1gEnKGRMNA+7NlhBy13AEyg==",
-      "released_at": "2026-11-09T00:41:32.12Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/xunit.v3/4.0.3.json",
+      "version": "4.0.4",
+      "digest_or_sha": "sha512-base64:QIVsN2Bo1EGo4VNg3hLHuQfip0JBB89uqkpStW2yXBTYPS5uSP+nnPrCVm2T4Au2i4MZfyiuhGi0rPAY2Zb1BA==",
+      "lock_content_hash": "LpqCoeKHRNf1Jj3Ig5GQVci9G+xkRAegBQcrIo+MjP3Zuq0ycDu9V82BeIrCMoEje3nvWfuZKciG/PqWg/QVNQ==",
+      "released_at": "2026-12-04T17:17:58.77Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/xunit.v3/4.0.4.json",
       "reason": "Latest stable xUnit v3 meta-package."
     },
     {
       "name": "dotnet-reportgenerator-globaltool",
       "kind": "dotnet-tool",
-      "version": "5.6.1",
-      "digest_or_sha": "sha512-base64:g3tGgqV1K0elPiV30l7nLvEF36QZk+ykIScCbUH+R0JivHFKXcGUrgbXklJGgXK0YOUDoJCnA03zzdIhtda/Eg==",
-      "released_at": "2026-11-20T20:03:15.133Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-reportgenerator-globaltool/5.6.1.json",
+      "version": "5.6.3",
+      "digest_or_sha": "sha512-base64:nV3OlZcixE6F3MGI2WV61iCLs/56qhlkYmbt00cpIt4OdIntsSKY4XmhIKXYPJKcW4dQ4P0lTvNxlTuaMFuVaA==",
+      "released_at": "2026-12-05T16:01:19.217Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-reportgenerator-globaltool/5.6.3.json",
       "reason": "Latest stable report generator tool."
     },
     {
