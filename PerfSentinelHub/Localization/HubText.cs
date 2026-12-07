@@ -52,7 +52,7 @@ public static class HubText
         ["recap.help.tech.period"] =
             "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. While the period is in progress, trends compare its closed days with the same days of the previous period; today counts in the tiles only. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.tech.io"] =
-            "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Measured, not estimated.",
+            "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Counted from traces, not modelled. A lower bound when traces are sampled or dropped, summed over findings that can overlap.",
         ["recap.help.tech.co2"] =
             "An order of magnitude, never a ranking key: each finding's avoidable calls times the day's grams per avoidable call the daemon reports. \"At least\" when some sources send no coefficient.",
         ["recap.help.tech.findings"] =
@@ -66,13 +66,13 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "A week runs Monday to Sunday, counted in UTC days. While it is not over, comparisons only use the days already finished. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.pilotage.io"] =
-            "Work the application did for nothing on this period, counted by Perf Sentinel. Measured, not estimated.",
+            "Work the application did for nothing on this period, counted by Perf Sentinel. Counted, not modelled: some of it is missed when not every request is observed, and one call can count in two problems.",
         ["recap.help.pilotage.co2"] =
             "A rough estimate of the carbon this unnecessary work cost. It gives a scale, not an exact figure.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
         ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the measurements confirm it.",
         ["recap.help.pilotage.prio"] =
-            "The problems that cost the most come first. A team can name its services and steps in the Hub, so this report speaks its language.",
+            "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
         ["recap.overline"] = "// recap",
         ["recap.title"] = "What wastes the most, and what moved",
@@ -357,7 +357,7 @@ public static class HubText
         ["recap.help.tech.period"] =
             "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Tant que la période est en cours, les tendances comparent ses jours clos aux mêmes jours de la période précédente. Le jour en cours ne compte que dans les tuiles. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.tech.io"] =
-            "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Mesuré, pas estimé.",
+            "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Compté dans les traces, pas modélisé. Une borne basse quand des traces sont échantillonnées ou perdues, additionnée sur des findings qui peuvent se recouper.",
         ["recap.help.tech.co2"] =
             "Un ordre de grandeur, jamais une clé de classement\u00a0: les appels évitables de chaque finding multipliés par les grammes par appel évitable que le daemon donne pour le jour. «\u00a0Au moins\u00a0» quand des sources n'envoient pas de coefficient.",
         ["recap.help.tech.findings"] =
@@ -371,13 +371,13 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, les comparaisons n'utilisent que les jours déjà terminés. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.pilotage.io"] =
-            "Le travail que l'application a fait pour rien sur cette période, compté par Perf Sentinel. Mesuré, pas estimé.",
+            "Le travail que l'application a fait pour rien sur cette période, compté par Perf Sentinel. Compté, pas modélisé\u00a0: une partie échappe au comptage quand tout le trafic n'est pas observé, et un même appel peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
             "Une estimation grossière du carbone que ce travail inutile a coûté. Elle donne un ordre de grandeur, pas un chiffre exact.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
         ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si les mesures le confirment.",
         ["recap.help.pilotage.prio"] =
-            "Les problèmes qui coûtent le plus passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
+            "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =
             "«\u00a0Disparu\u00a0» veut dire que le problème n'a pas été vu sur cette période\u00a0: probablement corrigé, mais sans preuve.",
         ["recap.overline"] = "// récap",

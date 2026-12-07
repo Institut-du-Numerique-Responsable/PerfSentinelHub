@@ -207,6 +207,13 @@ test("every problem code has its sentence", () => {
     assert.deepEqual(missing, []);
 });
 
+test("no screen text claims a measurement for the avoidable volume", () => {
+    const claims = ["en", "fr"].flatMap(lang => Object.entries(TEXT[lang])
+        .filter(([, value]) => /Measured, not estimated|Mesuré, pas estimé/.test(value))
+        .map(([key]) => lang + " " + key));
+    assert.deepEqual(claims, []);
+});
+
 test("an unknown code falls back to the detail", () => {
     assert.equal(PSL.problemText({code: "nope", detail: "X"}), "X");
     assert.equal(PSL.problemText({detail: "X"}), "X");

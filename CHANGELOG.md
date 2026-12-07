@@ -4,6 +4,10 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The recap describes the avoidable volume as counted from traces, not modelled, and ranks by unnecessary operations in the management view.
+
 ### Fixed
 
 - A finding the previous period has no volume for reads unknown on the recap, no longer up.
