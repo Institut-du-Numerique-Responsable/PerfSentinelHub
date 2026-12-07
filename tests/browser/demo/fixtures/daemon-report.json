@@ -431,9 +431,9 @@
     ],
     "co2": {
       "total": {
-        "low": 0.0055,
+        "low": 0.0036666666666666666,
         "mid": 0.011,
-        "high": 0.022,
+        "high": 0.033,
         "model": "io_proxy_v1",
         "methodology": "sci_v1_numerator+transport"
       },
@@ -445,15 +445,18 @@
         "methodology": "sci_v1_operational_ratio"
       },
       "operational_gco2": 0.0,
+      "operational_gco2_low": 0.0,
+      "operational_gco2_high": 0.0,
       "embodied_gco2": 0.011,
       "sci_per_trace": {
-        "low": 0.0005,
+        "low": 0.0003333333333333333,
         "mid": 0.001,
-        "high": 0.002,
+        "high": 0.003,
         "model": "io_proxy_v1",
         "methodology": "sci_v1_intensity"
       },
-      "functional_unit": "trace"
+      "functional_unit": "trace",
+      "uncertainty_model": "ghg_lognormal_bounds_v1"
     },
     "regions": [
       {
@@ -560,7 +563,7 @@
       "io_ops": 3
     }
   ],
-  "binary_version": "0.50.3",
+  "binary_version": "0.51.1",
   "detection_config": {
     "n_plus_one_threshold": 5,
     "window_ms": 500,

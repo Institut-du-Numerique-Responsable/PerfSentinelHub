@@ -1,72 +1,72 @@
 {
-  "ledger_id": "06fbbab0-e0b4-4565-9cd3-e49b8d92ee30",
-  "started_ms": 1796549720097,
-  "current_day": 20793,
-  "oldest_day": 20793,
+  "ledger_id": "8931dff2-4ff7-4260-a642-5e899c15b80c",
+  "started_ms": 1796671684600,
+  "current_day": 20794,
+  "oldest_day": 20794,
   "sealed_through": null,
   "counts": [
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "chatty_service:gateway-svc:GET__api_dashboard_home:dc7922ae7d890d0820ea0258e62b0063",
       "detections": 3,
       "extra_io_ops": 0
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "excessive_fanout:checkout-svc:POST__api_checkout_confirm:66cbb3a40d4bbd150b75825ad291a654",
       "detections": 3,
       "extra_io_ops": 0
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "n_plus_one_http:order-svc:POST__api_orders_42_submit:cd80e7e97cf84255958943efe281962e",
       "detections": 3,
       "extra_io_ops": 12
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "n_plus_one_messaging:notify-svc:POST__api_orders_42_confirm:f3b67952aac8de2a1a28e878ae6d46f5",
       "detections": 3,
       "extra_io_ops": 15
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "n_plus_one_sql:order-svc:POST__api_orders_42_submit:c69d2f3ae7f5c6cdb2c6762367852ec7",
       "detections": 3,
       "extra_io_ops": 27
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "pool_saturation:orders-svc:POST__api_orders_bulk:225de5d9d670bf7f6506ce486e60029e",
       "detections": 3,
       "extra_io_ops": 0
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "redundant_http:profile-svc:GET__api_profile_me:e167b77a3ea5f1ae4be4329f9c53d628",
       "detections": 3,
       "extra_io_ops": 6
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "redundant_sql:cache-svc:GET__api_settings:fc69ff1576a432e7dbd051866296ceaa",
       "detections": 3,
       "extra_io_ops": 6
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "serialized_calls:dashboard-svc:GET__api_dashboard:93aed6727189a479070abc5dcf787e3b",
       "detections": 3,
       "extra_io_ops": 0
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "slow_http:reports-svc:GET__api_reports_quarterly:159443f16f97c995c7d4c085220f4572",
       "detections": 3,
       "extra_io_ops": 0
     },
     {
-      "day": 20793,
+      "day": 20794,
       "signature": "slow_sql:reports-svc:GET__api_reports_monthly:a4b5db4724748c9affb0e10d1321ebca",
       "detections": 3,
       "extra_io_ops": 0
@@ -74,7 +74,7 @@
   ],
   "days": [
     {
-      "day": 20793,
+      "day": 20794,
       "sealed": false,
       "gap": true,
       "overflow_detections": 0,
@@ -88,12 +88,30 @@
         "max_fanout": 20,
         "chatty_threshold": 15,
         "pool_saturation_threshold": 10,
-        "serialized_min_calls": 3
+        "serialized_min_calls": 3,
+        "n_plus_one_threshold": 5,
+        "n_plus_one_window_ms": 500
       },
       "avoidable_gco2": 0.0001896822321428569,
-      "avoidable_gco2_low": 9.484111607142845e-05,
+      "avoidable_gco2_low": 1.8592868015333602e-05,
+      "avoidable_gco2_high": 0.0019351156132031034,
       "avoidable_io_ops": 66,
-      "total_io_ops": 252
+      "total_io_ops": 252,
+      "energy_models": [
+        "io_proxy_v3"
+      ],
+      "traces_analyzed": 33,
+      "traces_by_service": {
+        "cache-svc": 3,
+        "checkout-svc": 3,
+        "dashboard-svc": 3,
+        "gateway-svc": 3,
+        "notify-svc": 3,
+        "order-svc": 6,
+        "orders-svc": 3,
+        "profile-svc": 3,
+        "reports-svc": 6
+      }
     }
   ],
   "next_after": null

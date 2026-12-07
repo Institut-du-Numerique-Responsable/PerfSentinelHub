@@ -19,8 +19,10 @@ link fills it, and `launcher_light.gif` and `launcher_dark.gif`. The seventh is
 card section with a curve card previewed. It needs an engine with the `card` subcommand,
 named by `HUB_ENGINE_BINARY`: on an engine without it the recap shows no card section and
 the still is skipped. `global-setup.ts` turns cards on (`Hub__Cards__Organisation` and
-`Hub__Cards__Domain`) and pushes a ledger for the last two closed months, every day sealed
-with its avoidable and total operations, which is what a curve compares. The GIFs
+`Hub__Cards__Domain`) and pushes a ledger from the month before last up to today, every closed
+day sealed with its avoidable and total operations, which is what a curve compares. Its carbon is
+priced at the rate and with the bounds of the day `daemon-detections.json` captured, and today
+carries that capture's signatures scaled to the day's volume, so the recap's CO2 tile prints a range. The GIFs
 walk the four screens with a tab, plus the run and the report opened from them,
 and end on the handoff. The ack page is left out of the tour: it is reached by a
 link from outside the launcher, and the incidents table's own Ack link has no

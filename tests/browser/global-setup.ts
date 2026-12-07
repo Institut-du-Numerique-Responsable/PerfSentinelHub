@@ -400,49 +400,78 @@ async function seedCorrelations(importKey: string): Promise<void> {
         {episodes: [episode(5, quiet, 0xa3, now - 9 * hour, now - 510 * minute, now - 510 * minute, 0.7)]});
 }
 
-// One ledger page of sealed days. Only Checkout counts work, a share of it avoidable.
-function ledgerDays(source: string, first: number, last: number, share: number): object[] {
+// One ledger page. Only Checkout counts work, a share of it avoidable, priced at the rate and with
+// the bounds the captured day of daemon-detections.json carries, so the grams are the engine's per
+// operation and a 0.51 ledger's range rather than a figure written here. Today is the open day, and
+// the only one with counts: the captured signatures in their captured proportions, scaled to the
+// day's volume, which is what the recap prices. The days before keep none, so the findings still
+// read as first seen today.
+function ledgerPage(source: string, first: number, last: number, share: number, today: number):
+    { days: object[], counts: object[] } {
+    const path = join(__dirname, "demo", "fixtures", "daemon-detections.json");
+    const ledger = JSON.parse(readFileSync(path, "utf8")) as
+        { days: Record<string, any>[], counts: { signature: string, detections: number, extra_io_ops: number }[] };
+    const captured = ledger.days
+        .find((day) => day.avoidable_io_ops > 0 && day.avoidable_gco2 > 0 && day.avoidable_gco2_high > 0);
+    if (!captured) throw new Error(`${path} holds no priced day. Run demo/capture-fixtures.sh against a 0.51.0 or newer engine.`);
+    const perOp = captured.avoidable_gco2 / captured.avoidable_io_ops;
+    const capturedExtra = ledger.counts.reduce((sum, row) => sum + row.extra_io_ops, 0);
     const days = [];
+    let counts: object[] = [];
     for (let day = first; day <= last; day++) {
-        const total = source === "checkout-prod" && share > 0 ? 40_000_000 + (day % 7) * 1_000_000 : 0;
-        const counted = total > 0;
+        const total = source === "checkout-prod" && share > 0 ? 80_000_000 + (day % 7) * 2_000_000 : 0;
+        let avoidable = total > 0 ? Math.floor(total / share) : 0;
+        if (day === today && avoidable > 0) {
+            const scale = Math.floor(avoidable / capturedExtra);
+            counts = ledger.counts.map((row) => ({
+                signature: row.signature, day, detections: row.detections * scale, extra_io_ops: row.extra_io_ops * scale
+            }));
+            avoidable = capturedExtra * scale;
+        }
+        const gco2 = avoidable * perOp;
         days.push({
-            day, sealed: true, gap: false, overflow_detections: 0, overflow_extra_io_ops: 0, shed_traces: 0,
-            ingest_rejected: 0, sampling_rate: 1, avoidable_io_ops: counted ? Math.floor(total / share) : 0,
-            total_io_ops: total, avoidable_gco2: counted ? 0.6 : 0, avoidable_gco2_low: counted ? 0.4 : 0
+            day, sealed: day < today, gap: false, overflow_detections: 0, overflow_extra_io_ops: 0, shed_traces: 0,
+            ingest_rejected: 0, sampling_rate: 1, avoidable_io_ops: avoidable, total_io_ops: total,
+            avoidable_gco2: gco2,
+            avoidable_gco2_low: gco2 * captured.avoidable_gco2_low / captured.avoidable_gco2,
+            avoidable_gco2_high: gco2 * captured.avoidable_gco2_high / captured.avoidable_gco2,
+            energy_models: captured.energy_models, thresholds: captured.thresholds
         });
     }
-    return days;
+    return {days, counts};
 }
 
 // The Hub's history of the daemons that keep a ledger, as a source restarted today holds it: the
-// earlier ledgers, one page a month from the month before last up to yesterday, every day sealed
-// and none restarted. The daemons serve only today (fake-daemon.js), and a daemon retains 31 days
-// at most, so the recap's weeks and the card's months come from here. The card previews a curve
-// of the last closed month against the one before, so Checkout counts a fifth of its work avoidable
-// in the earlier month and a twelfth in the later one; every other day counts nothing, which is
-// what a daemon up with no traffic records, and why the findings still read as first seen today.
+// earlier ledgers, one page a month from the month before last up to today, every closed day sealed
+// and none restarted. The daemons serve only the hours since their restart (fake-daemon.js), and a
+// daemon retains 31 days at most, so the recap's weeks and the card's months come from here; the
+// last page reaches today, which its daemon counted before the restart, so a week that starts today
+// still has its volume. The card previews a curve of the last closed month against the one before,
+// so Checkout counts a fifth of its work avoidable in the earlier month and a twelfth since; every
+// other source counts nothing, which is what a daemon up with no traffic records.
 async function seedLedgerHistory(importKey: string): Promise<void> {
     const dayMs = 86_400_000;
     const today = Math.floor(Date.now() / dayMs);
     const now = new Date();
     const monthStart = (back: number) => Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1) / dayMs;
     const months: [number, number, number][] = [
-        [monthStart(2), monthStart(1) - 1, 5], [monthStart(1), monthStart(0) - 1, 12], [monthStart(0), today - 1, 0]
+        [monthStart(2), monthStart(1) - 1, 5], [monthStart(1), monthStart(0) - 1, 12], [monthStart(0), today, 12]
     ];
     for (const [index, source] of ["checkout-prod", "orders-prod", "ci-main"].entries()) {
         // One page per month, each its own ledger, pushed one after the other: a source holds a
         // single import slot, so a second push while the first runs is a 503.
         for (const [first, last, share] of months) {
             if (last < first) continue;
-            const days = ledgerDays(source, first, last, share);
+            const {days, counts} = ledgerPage(source, first, last, share, today);
+            // The page that reaches today seals up to yesterday, or nothing on the first of the month.
+            const sealedThrough = last < today ? last : (today > first ? today - 1 : null);
             const response = await fetch(`${BASE}/api/import/detections?source_id=${source}`, { // NOSONAR: one push at a time per source
                 method: "POST",
                 headers: {"content-type": "application/json", "x-api-key": importKey},
                 body: JSON.stringify({
                     ledger_id: `00000000-0000-4000-8000-${String(index).padStart(2, "0")}${String(first).padStart(10, "0")}`,
-                    started_ms: first * dayMs + 1_000, current_day: last + 1, oldest_day: first, sealed_through: last,
-                    counts: [], days, next_after: null
+                    started_ms: first * dayMs + 1_000, current_day: Math.min(last + 1, today), oldest_day: first, sealed_through: sealedThrough,
+                    counts, days, next_after: null
                 })
             });
             if (!response.ok) throw new Error(`the ${source} ledger history push answered ${response.status}`);
