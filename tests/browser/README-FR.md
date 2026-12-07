@@ -19,8 +19,10 @@ l'ouvre, et le huitième `launcher-recap.png`, le récapitulatif de la semaine e
 est la section carte du récapitulatif, avec une carte courbe en aperçu. Elle demande un moteur qui a la
 sous-commande `card`, désigné par `HUB_ENGINE_BINARY` : avec un moteur sans elle, le récapitulatif
 n'affiche pas de section carte et la capture est ignorée. `global-setup.ts` active les cartes
-(`Hub__Cards__Organisation` et `Hub__Cards__Domain`) et pousse un registre pour les deux derniers mois
-clos, chaque jour scellé avec ses opérations évitables et totales, ce que la courbe compare. Les GIF parcourent les quatre
+(`Hub__Cards__Organisation` et `Hub__Cards__Domain`) et pousse un registre de l'avant-dernier mois
+jusqu'à aujourd'hui, chaque jour clos scellé avec ses opérations évitables et totales, ce que la courbe compare.
+Son carbone suit le taux et les bornes du jour capturé dans `daemon-detections.json`, et aujourd'hui porte les
+signatures de cette capture mises à l'échelle du volume du jour, si bien que la tuile CO2 du récap affiche une fourchette. Les GIF parcourent les quatre
 écrans à onglet, plus l'analyse et le
 rapport ouverts depuis eux, et se terminent sur le passage à New analysis. La
 page d'acquittement reste hors de la visite : elle s'atteint par un lien depuis
