@@ -91,19 +91,6 @@ public static class RecapCo2
         return models.Count >= 2 ? MixedBasis : null;
     }
 
-    /// <summary>
-    ///     A share card's partial minimum: the extra I/O of each day priced at its low-tier coefficient,
-    ///     unrounded, since the card floors it to micrograms. Null when no day is priced.
-    /// </summary>
-    public static double? LowGrams(IReadOnlyList<CarbonDay> rows)
-    {
-        var priced = rows.Where(row => row is { ExtraIoOps: > 0, AvoidableGco2Low: not null, AvoidableIoOps: > 0 })
-            .ToList();
-        return priced.Count == 0
-            ? null
-            : priced.Sum(row => row.ExtraIoOps * row.AvoidableGco2Low!.Value / row.AvoidableIoOps!.Value);
-    }
-
     /// <summary>One significant figure; zero stays zero.</summary>
     public static double Magnitude(double grams)
     {

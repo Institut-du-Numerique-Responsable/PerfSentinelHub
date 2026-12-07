@@ -10,6 +10,7 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ### Changed
 
+- A share card carries the CO2 as a low to high range (`co2_high_ug`), or no CO2 when a day of its volume lacks either bound.
 - The recap describes the avoidable volume as counted from traces, not modelled, and the management view says the problems with the most unnecessary operations come first.
 - The recap's CO2 tile shows the low to high range, says when the figure comes from the I/O proxy (uncertainty ×/÷10) or mixes energy models, and compares with the previous period before rounding. The guide's CO2 step reads the same range, so it explains "at least" only when the tile shows it. A partial figure that starts under a gram, where "at least" would contradict "< 1 g", reads "partial estimate" instead.
 - A disclosure on schema v1.9 shows the carbon bounds its report publishes, with the model that derived them and its factor table under method and limits. A report without bounds, from before v1.9 or a v1.9 report that omitted them, shows none and says which of the two it is: the Hub no longer draws a ~2× band of its own.

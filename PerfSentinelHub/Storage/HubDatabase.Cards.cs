@@ -115,7 +115,7 @@ public sealed partial class HubDatabase
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-                              SELECT source_id, day, avoidable_io_ops, total_io_ops, avoidable_gco2_low
+                              SELECT source_id, day, avoidable_io_ops, total_io_ops, avoidable_gco2_low, avoidable_gco2_high
                               FROM detection_days
                               WHERE source_id IN (SELECT value FROM json_each($source_ids))
                                 AND day BETWEEN $from_day AND $to_day;
@@ -130,7 +130,8 @@ public sealed partial class HubDatabase
             totals.Add(new DayTotals(
                 reader.GetString(0), reader.GetInt32(1),
                 NullableInt64(reader, 2), NullableInt64(reader, 3),
-                reader.IsDBNull(4) ? null : reader.GetDouble(4)));
+                reader.IsDBNull(4) ? null : reader.GetDouble(4),
+                reader.IsDBNull(5) ? null : reader.GetDouble(5)));
         return totals;
     }
 

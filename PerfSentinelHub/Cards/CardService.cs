@@ -249,7 +249,8 @@ public sealed class CardService(HubDatabase database, IOptions<HubOptions> optio
             .Select(row => row.Day)
             .ToList();
         var ops = rows.Sum(row => row.ExtraIoOps);
-        var before = ops > 0 ? new CardBefore(previous, ops, CardFigures.Micrograms(RecapCo2.LowGrams(rows))) : null;
+        var (low, high) = CardFigures.Co2Range(RecapCo2.Bounds(rows));
+        var before = ops > 0 ? new CardBefore(previous, ops, low, high) : null;
         // No threshold without the trace date the card names its period by (a skewed one reads undated).
         var threshold = story?.ObservedAt is null
             ? null
@@ -334,11 +335,12 @@ public sealed class CardService(HubDatabase database, IOptions<HubOptions> optio
         if (refusal is not null)
             return new CardOutcome.Refused(refusal);
 
-        var lows = rows.Where(row => row.AvoidableGco2Low is not null).ToList();
+        var (low, high) = CardFigures.CurveCo2(rows);
         var figures = new CardFiguresBlock(
             WastePermille: [.. older.Select(item => item.WastePermille).Reverse(), point.WastePermille],
             AvoidableOps: point.AvoidableOps,
-            Co2LowUg: lows.Count == 0 ? null : CardFigures.Micrograms(lows.Sum(row => row.AvoidableGco2Low!.Value)));
+            Co2LowUg: low,
+            Co2HighUg: high);
         var info = RecapCoverage.Judge(frame.Period, frame.Today, whole, null);
         return Ready(frame, ask, ScopeOf(ask.Scope, frame.Period, info, whole), figures, null, null);
     }
@@ -385,14 +387,19 @@ public sealed class CardService(HubDatabase database, IOptions<HubOptions> optio
 
         var previous = frame.Period.Previous();
         var befores = told.Select(item => item.Before).OfType<CardBefore>().ToList();
-        var lows = befores.Where(before => before.Co2LowUg is not null).ToList();
+        // Both sums, only when every fix's volume carries both bounds: a sum over part of them is no range.
+        var ranged = befores.Count > 0 && befores.All(before => before is { Co2LowUg: not null, Co2HighUg: not null });
+        var (low, high) = ranged
+            ? CardFigures.Co2Pair(befores.Sum(before => before.Co2LowUg), befores.Sum(before => before.Co2HighUg))
+            : (null, null);
         var figures = new CardFiguresBlock(
             ConfirmedFixesCount: told.Count,
             PreviousFixesCount: countable ? (await FixesAsync(frame, previous, cancellationToken)).Count : null,
             ServicesCount: told.Select(item => item.Fix.Frozen.Service).Distinct(StringComparer.Ordinal).Count(),
             FixesByFamilyCount: CardFigures.Families(told.Select(item => item.Fix.Frozen.FindingType)),
             BeforeFixOps: befores.Count == 0 ? null : befores.Sum(before => before.Ops),
-            Co2LowUg: lows.Count == 0 ? null : lows.Sum(before => before.Co2LowUg));
+            Co2LowUg: low,
+            Co2HighUg: high);
         return Ready(frame, ask, frame.Scope, figures, null, befores.Count == 0 ? null : CardFigures.Range(previous));
     }
 

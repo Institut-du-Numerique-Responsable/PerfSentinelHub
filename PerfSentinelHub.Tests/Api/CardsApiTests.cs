@@ -699,6 +699,36 @@ public sealed class CardsApiTests : IDisposable
         return free;
     }
 
+    [Fact]
+    public async Task An_engine_before_0_51_gets_no_high_bound()
+    {
+        var hub = Hub(engineVersion: "perf-sentinel 0.50.3");
+        using var client = hub.CreateClient();
+        await OneFixWithBoundsAsync(hub);
+
+        using var response = await client.SendAsync(Send("POST", RenderPath, Collective), Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var figures = (await RenderedInputAsync()).GetProperty("figures");
+        Assert.Equal(300_000, figures.GetProperty("co2_low_ug").GetInt64());
+        Assert.False(figures.TryGetProperty("co2_high_ug", out _));
+    }
+
+    [Fact]
+    public async Task An_engine_from_0_51_gets_the_high_bound_with_the_low_one()
+    {
+        var hub = Hub(engineVersion: "perf-sentinel 0.51.0");
+        using var client = hub.CreateClient();
+        await OneFixWithBoundsAsync(hub);
+
+        using var response = await client.SendAsync(Send("POST", RenderPath, Collective), Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var figures = (await RenderedInputAsync()).GetProperty("figures");
+        Assert.Equal((300_000, 3_000_000),
+            (figures.GetProperty("co2_low_ug").GetInt64(), figures.GetProperty("co2_high_ug").GetInt64()));
+    }
+
     private string[] EngineRuns()
     {
         return [.. EngineRunFiles.Where(name => File.Exists(Path.Combine(_workspace, "reports", name)))];
@@ -715,6 +745,27 @@ public sealed class CardsApiTests : IDisposable
         var seed = new CardSeed(Database(hub));
         await seed.LedgerAsync("a", Sealed(October));
         await seed.FixAsync("a", N1, Done);
+    }
+
+    // One n+1 fix with 100 extra I/O in September, a day priced 3 to 30 g per 1,000 avoidable I/O: 0.3 to 3 g.
+    private static async Task OneFixWithBoundsAsync(WebApplicationFactory<Program> hub)
+    {
+        var seed = new CardSeed(Database(hub));
+        await seed.LedgerAsync("a",
+            [
+                .. Sealed(September,
+                    day => day with { AvoidableGco2Low = 3.0, AvoidableGco2High = 30.0, AvoidableIoOps = 1000 }),
+                .. Sealed(October)
+            ],
+            new DetectionCountRow(20700, N1, 2, 100));
+        await seed.FixAsync("a", N1, Done);
+    }
+
+    private async Task<JsonElement> RenderedInputAsync()
+    {
+        using var input = JsonDocument.Parse(
+            await File.ReadAllBytesAsync(Path.Combine(_workspace, "reports", "card-input.json"), Token));
+        return input.RootElement.Clone();
     }
 
     private WebApplicationFactory<Program> Hub(

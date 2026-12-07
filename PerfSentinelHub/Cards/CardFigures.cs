@@ -46,7 +46,8 @@ public static class CardFigures
         var figures = slow ? new CardFiguresBlock(CitedMs: Cited(frozen)) : new CardFiguresBlock(Cited(frozen));
 
         if (before is { Ops: > 0 and var ops })
-            return (figures with { BeforeFixOps = ops, Co2LowUg = before.Co2LowUg }, Range(before.Period));
+            return (figures with { BeforeFixOps = ops, Co2LowUg = before.Co2LowUg, Co2HighUg = before.Co2HighUg },
+                Range(before.Period));
 
         if (threshold is not { } value || frozen.ObservedAtMs is not { } observedMs)
             return (figures, null);
@@ -108,6 +109,35 @@ public static class CardFigures
             return null;
         var micrograms = (long)decimal.Floor((decimal)value * 1_000_000m);
         return micrograms <= MaxEngineInteger ? micrograms : null;
+    }
+
+    /// <summary>
+    ///     The curve's CO2 range: a day's whole avoidable I/O is the extra I/O <see cref="RecapCo2.Bounds" />
+    ///     prices at that day's own coefficients, so a day with avoidable I/O and a bound missing leaves none.
+    /// </summary>
+    public static (long? Low, long? High) CurveCo2(IEnumerable<DayTotals> rows)
+    {
+        return Co2Range(RecapCo2.Bounds([
+            .. rows.Select(row => new CarbonDay(row.SourceId, string.Empty, row.Day, row.AvoidableIoOps ?? 0, null,
+                row.AvoidableIoOps, row.AvoidableGco2Low, row.AvoidableGco2High))
+        ]));
+    }
+
+    /// <summary>A range of grams floored to micrograms, signed as <see cref="Co2Pair" /> allows.</summary>
+    public static (long? Low, long? High) Co2Range((double Low, double High)? bounds)
+    {
+        return Co2Pair(Micrograms(bounds?.Low), Micrograms(bounds?.High));
+    }
+
+    /// <summary>
+    ///     The two CO2 bounds a card signs, together or not at all: the engine (card format 2) refuses a
+    ///     lone bound, a high one under the low one, and a figure past its integers.
+    /// </summary>
+    public static (long? Low, long? High) Co2Pair(long? low, long? high)
+    {
+        return low is { } min && high is { } max && min <= max && max <= MaxEngineInteger
+            ? (min, max)
+            : (null, null);
     }
 
     // The engine bounds story.service and story.endpoint at 200 characters.

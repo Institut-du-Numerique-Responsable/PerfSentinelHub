@@ -511,7 +511,8 @@ public sealed record DayTotals(
     int Day,
     long? AvoidableIoOps,
     long? TotalIoOps,
-    double? AvoidableGco2Low);
+    double? AvoidableGco2Low,
+    double? AvoidableGco2High);
 
 /// <summary>
 ///     A sealed day a fixed signature was not detected at one source while the daemon still saw it pass below its

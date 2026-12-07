@@ -416,7 +416,11 @@ action was marked done, the newest copy winning. Its fanout counts calls, not sy
 figure is the p99 of the calls above the threshold, and its pool figure is a peak of simultaneous
 calls. The before-fix period a card prints is the period its volume was summed over, or, for a
 threshold story, the period of the trace it cites. The volume before covers N+1 and redundant
-findings only, and its CO2 is the low tier of the estimate, a partial minimum.
+findings only. A card prints its CO2 as a range from the low to the high bound of the estimate, and
+only when every day of that volume carries both bounds: with a day short of one, the card prints no
+CO2, since a partial minimum beside a high bound would read as a range. The curve and the collective
+card follow the same rule. An engine older than 0.51.0 does not know the high bound: the Hub sends
+it the low bound alone, and its card prints that bound, not a range.
 
 "No longer triggers the alert, set at X" needs a daemon that pushes and a readable trace date. The
 daemon learns which signatures to watch from the answer to its push: it loses that list on a

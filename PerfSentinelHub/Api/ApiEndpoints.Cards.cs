@@ -176,14 +176,20 @@ public static partial class ApiEndpoints
             return (Problem(StatusCodes.Status422UnprocessableEntity, reason,
                 CardRules.Explain(reason, RecapPeriod.Of(ask.Kind, ask.At))), null, null);
         var input = ((CardOutcome.Ready)outcome).Input;
-        if (call.Engine.SupportsCardCountry)
-            return (null, ask, input);
-        // An engine before 0.40.0 knows France alone, its default: the key stays out, as it did.
-        return input.EquivalenceCountry == "fr"
-            ? (null, ask, input with { EquivalenceCountry = null })
-            : (Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.CardCountryUnsupported,
-                "This Hub's engine cannot print equivalences for this country: it needs perf-sentinel 0.40.0 or " +
-                "later."), null, null);
+        if (!call.Engine.SupportsCardCountry)
+        {
+            // An engine before 0.40.0 knows France alone, its default: the key stays out, as it did.
+            if (input.EquivalenceCountry != "fr")
+                return (Problem(StatusCodes.Status422UnprocessableEntity, ProblemCodes.CardCountryUnsupported,
+                    "This Hub's engine cannot print equivalences for this country: it needs perf-sentinel 0.40.0 " +
+                    "or later."), null, null);
+            input = input with { EquivalenceCountry = null };
+        }
+
+        // An engine before 0.51.0 refuses the unknown co2_high_ug and prints format 1, the low bound alone.
+        return (null, ask, call.Engine.SupportsCardRange
+            ? input
+            : input with { Figures = input.Figures with { Co2HighUg = null } });
     }
 
     // The engine runs, under the slot the caller holds: the key on first use, then the render.

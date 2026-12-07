@@ -48,6 +48,22 @@ public sealed class EngineProbeTests : IDisposable
     }
 
     [Theory]
+    // The card format 2 key co2_high_ug is refused as unknown by an engine before 0.51.0.
+    [InlineData("perf-sentinel 0.50.3", false)]
+    [InlineData("perf-sentinel 0.51.0-rc.1", true)]
+    [InlineData("perf-sentinel 0.51.0", true)]
+    [InlineData("perf-sentinel 0.52.1", true)]
+    [InlineData("not a version line", false)]
+    public async Task A_card_range_needs_an_engine_from_0_51(string version, bool expected)
+    {
+        var probe = Probe(WriteEngine(new FakeEngine { Version = version }));
+
+        await probe.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, probe.SupportsCardRange);
+    }
+
+    [Theory]
     // The engine declares --daemon-url inside #[cfg(feature = "daemon")], so
     // two binaries of the same version disagree here. The binary is asked
     // rather than the version consulted.

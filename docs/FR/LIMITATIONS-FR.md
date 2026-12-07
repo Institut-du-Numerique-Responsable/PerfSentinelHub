@@ -450,7 +450,12 @@ fanout compte des appels, pas des systèmes, son chiffre de lenteur est le p99 d
 du seuil, et son chiffre de pool est un pic d'appels simultanés. La période avant correction
 qu'imprime une carte est celle sur laquelle son volume a été sommé, ou, pour une histoire de
 seuil, celle de la trace qu'elle cite. Le volume d'avant ne couvre que les findings N+1 et
-redondants, et son CO2 est le palier bas de l'estimation, un minimum partiel.
+redondants. Une carte imprime son CO2 sous la forme d'une plage, de la borne basse à la borne haute
+de l'estimation, et seulement quand chaque jour de ce volume porte les deux bornes : si une borne
+manque un jour, la carte n'imprime aucun CO2, car un minimum partiel à côté d'une borne haute se
+lirait comme une plage. La courbe et la carte collective suivent la même règle. Un moteur antérieur
+à 0.51.0 ne connaît pas la borne haute : le Hub ne lui envoie que la borne basse, et sa carte
+imprime cette borne, non une plage.
 
 « Ne déclenche plus l'alerte, réglée à X » demande un daemon qui pousse et une date de trace
 lisible. Le daemon apprend quelles signatures surveiller dans la réponse à sa poussée : il perd

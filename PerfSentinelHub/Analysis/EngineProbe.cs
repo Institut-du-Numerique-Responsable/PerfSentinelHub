@@ -36,6 +36,9 @@ public sealed partial class EngineProbe(
     // card.json's equivalence_country, which an older engine refuses as an unknown key.
     private static readonly Version CardCountrySince = new(0, 40, 0);
 
+    // Card format 2: figures.co2_high_ug, which an older engine refuses as an unknown key.
+    private static readonly Version CardRangeSince = new(0, 51, 0);
+
     private readonly AnalysisOptions _analysis = options.Value.Analysis;
     private readonly CgroupMemory _memory = memory ?? CgroupMemory.Container;
 
@@ -89,6 +92,9 @@ public sealed partial class EngineProbe(
 
     public bool SupportsCardCountry => DetectionOverrides.ParseEngineVersion(Version) is { } engine &&
                                        engine >= CardCountrySince;
+
+    public bool SupportsCardRange => DetectionOverrides.ParseEngineVersion(Version) is { } engine &&
+                                     engine >= CardRangeSince;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {

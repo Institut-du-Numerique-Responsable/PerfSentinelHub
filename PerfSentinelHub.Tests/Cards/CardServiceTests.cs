@@ -306,10 +306,11 @@ public sealed class CardServiceTests : IAsyncLifetime
     [Fact]
     public async Task The_volume_before_is_the_last_whole_period_before_done()
     {
-        // 19 days of 100 extra I/O, each priced at 3.0 g per 1,000 avoidable I/O: 5.7 g.
+        // 19 days of 100 extra I/O, each priced at 3.0 to 30.0 g per 1,000 avoidable I/O: 5.7 to 57 g.
         await _seed.LedgerAsync("a",
             [
-                .. Sealed(September, day => day with { AvoidableGco2Low = 3.0, AvoidableIoOps = 1000 }),
+                .. Sealed(September,
+                    day => day with { AvoidableGco2Low = 3.0, AvoidableGco2High = 30.0, AvoidableIoOps = 1000 }),
                 .. Sealed(October)
             ],
             [.. Enumerable.Range(20700, 19).Select(day => new DetectionCountRow(day, N1, 2, 100))]);
@@ -318,13 +319,35 @@ public sealed class CardServiceTests : IAsyncLifetime
         var input = await ReadyAsync(Ask("story"));
 
         Assert.Equal(1900, input.Figures.BeforeFixOps);
-        Assert.Equal(5_700_000, input.Figures.Co2LowUg);
+        Assert.Equal((5_700_000L, 57_000_000L), (input.Figures.Co2LowUg!.Value, input.Figures.Co2HighUg!.Value));
         Assert.Equal(41, input.Figures.CitedOps);
         Assert.Equal(new CardDayRange("2026-09-01", "2026-09-30"), input.BeforeFixPeriod);
         Assert.Equal(new CardStory("n_plus_one_sql", "order-svc", "GET /orders", "2026-10-12", "2026-10-15"),
             input.Story);
         var fix = Assert.Single((await _service.OptionsAsync(Scope(), Token)).Fixes);
         Assert.Equal((1900, "September 2026"), (fix.BeforeFixOps, fix.BeforePeriodName));
+    }
+
+    [Fact]
+    public async Task A_story_with_a_day_without_bounds_has_no_co2()
+    {
+        // A range over part of the days is no range: one day lacks its high bound, so neither bound is signed.
+        await _seed.LedgerAsync("a",
+            [
+                .. Sealed(September, day => day with
+                {
+                    AvoidableGco2Low = 3.0, AvoidableIoOps = 1000,
+                    AvoidableGco2High = day.Day == 20701 ? null : 30.0
+                }),
+                .. Sealed(October)
+            ],
+            new DetectionCountRow(20700, N1, 2, 100), new DetectionCountRow(20701, N1, 2, 100));
+        await _seed.FixAsync("a", N1, Done);
+
+        var input = await ReadyAsync(Ask("story"));
+
+        Assert.Equal(200, input.Figures.BeforeFixOps);
+        Assert.Equal((null, null), (input.Figures.Co2LowUg, input.Figures.Co2HighUg));
     }
 
     [Fact]
@@ -387,9 +410,23 @@ public sealed class CardServiceTests : IAsyncLifetime
 
         Assert.Equal([100L, 50L, 10L], input.Figures.WastePermille!);
         Assert.Equal(20, input.Figures.AvoidableOps);
-        Assert.Equal(6_000, input.Figures.Co2LowUg);
+        Assert.Equal((6_000L, 60_000L), (input.Figures.Co2LowUg!.Value, input.Figures.Co2HighUg!.Value));
         Assert.Null(input.Story);
         Assert.Equal(["prod-eu"], input.Scope.Sources);
+    }
+
+    [Fact]
+    public async Task A_curve_with_a_day_without_bounds_has_no_co2()
+    {
+        await CurveAsync();
+        // A second day with avoidable I/O and a low bound but no high one.
+        await _seed.LedgerAsync("a",
+            [new DetectionDayRow(October.FromDay + 1, true, false, 0, null, 0, 0, 1.0, null, 5, 0.001, 2000)]);
+
+        var input = await ReadyAsync(Ask("curve"));
+
+        Assert.Equal(25, input.Figures.AvoidableOps);
+        Assert.Equal((null, null), (input.Figures.Co2LowUg, input.Figures.Co2HighUg));
     }
 
     [Fact]
@@ -508,7 +545,8 @@ public sealed class CardServiceTests : IAsyncLifetime
     {
         await _seed.LedgerAsync("a",
             [
-                .. Sealed(September, day => day with { AvoidableGco2Low = 3.0, AvoidableIoOps = 1000 }),
+                .. Sealed(September,
+                    day => day with { AvoidableGco2Low = 3.0, AvoidableGco2High = 30.0, AvoidableIoOps = 1000 }),
                 .. Sealed(October)
             ],
             new DetectionCountRow(20700, N1, 2, 100), new DetectionCountRow(20701, N2, 2, 200));
@@ -518,9 +556,51 @@ public sealed class CardServiceTests : IAsyncLifetime
         var input = await ReadyAsync(Ask("collective"));
 
         Assert.Equal(300, input.Figures.BeforeFixOps);
-        Assert.Equal(900_000, input.Figures.Co2LowUg);
+        Assert.Equal((900_000L, 9_000_000L), (input.Figures.Co2LowUg!.Value, input.Figures.Co2HighUg!.Value));
         Assert.Equal(2, input.Figures.FixesByFamilyCount!.ExtraCalls);
         Assert.Equal(new CardDayRange("2026-09-01", "2026-09-30"), input.BeforeFixPeriod);
+    }
+
+    [Fact]
+    public async Task A_collective_with_one_fix_without_bounds_has_no_co2()
+    {
+        // The first fix's day carries both bounds, the second's lacks the high one: the sums would be a partial range.
+        await _seed.LedgerAsync("a",
+            [
+                .. Sealed(September, day => day with
+                {
+                    AvoidableGco2Low = 3.0, AvoidableIoOps = 1000,
+                    AvoidableGco2High = day.Day == 20701 ? null : 30.0
+                }),
+                .. Sealed(October)
+            ],
+            new DetectionCountRow(20700, N1, 2, 100), new DetectionCountRow(20701, N2, 2, 200));
+        await _seed.FixAsync("a", N1, Done);
+        await _seed.FixAsync("a", N2, Done + 1);
+
+        var input = await ReadyAsync(Ask("collective"));
+
+        Assert.Equal(300, input.Figures.BeforeFixOps);
+        Assert.Equal((null, null), (input.Figures.Co2LowUg, input.Figures.Co2HighUg));
+    }
+
+    [Fact]
+    public async Task A_collective_with_the_high_bound_under_the_low_one_has_no_co2()
+    {
+        // The engine refuses co2_high_ug under co2_low_ug: an inverted export signs neither bound.
+        await _seed.LedgerAsync("a",
+            [
+                .. Sealed(September,
+                    day => day with { AvoidableGco2Low = 30.0, AvoidableGco2High = 3.0, AvoidableIoOps = 1000 }),
+                .. Sealed(October)
+            ],
+            new DetectionCountRow(20700, N1, 2, 100));
+        await _seed.FixAsync("a", N1, Done);
+
+        var figures = (await ReadyAsync(Ask("collective"))).Figures;
+
+        Assert.Equal(100, figures.BeforeFixOps);
+        Assert.Equal((null, null), (figures.Co2LowUg, figures.Co2HighUg));
     }
 
     [Fact]
@@ -666,7 +746,8 @@ public sealed class CardServiceTests : IAsyncLifetime
         [
             new DetectionDayRow(August.FromDay, true, false, 0, null, 0, 0, 1.0, null, 100, null, 1000),
             new DetectionDayRow(September.FromDay, true, false, 0, null, 0, 0, 1.0, null, 50, null, 1000),
-            new DetectionDayRow(October.FromDay, true, false, 0, null, 0, 0, 1.0, null, 20, 0.006, 2000)
+            new DetectionDayRow(October.FromDay, true, false, 0, null, 0, 0, 1.0, null, 20, 0.006, 2000,
+                AvoidableGco2High: 0.06)
         ]);
     }
 

@@ -105,8 +105,26 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
         var totals = await Database.ReadDayTotalsAsync(["totals"], Today - 2, Today, Token);
 
         Assert.Equal(
-            [new DayTotals("totals", Today - 2, null, null, null), new DayTotals("totals", Today - 1, 100, 1000, 3.0)],
+            [
+                new DayTotals("totals", Today - 2, null, null, null, null),
+                new DayTotals("totals", Today - 1, 100, 1000, 3.0, null)
+            ],
             totals.OrderBy(row => row.Day));
+    }
+
+    [Fact]
+    public async Task Day_totals_read_the_high_coefficient()
+    {
+        await PageAsync("totals-high", LedgerA,
+            new DetectionDayRow(Today - 2, true, false, 0, null, 0, 0, 1.0, null, 100, 3.0, 1000));
+        await PageAsync("totals-high", LedgerA,
+            new DetectionDayRow(Today - 1, true, false, 0, null, 0, 0, 1.0, null, 100, 3.0, 1000,
+                AvoidableGco2High: 130));
+
+        var totals = (await Database.ReadDayTotalsAsync(["totals-high"], Today - 2, Today, Token))
+            .OrderBy(row => row.Day).ToList();
+
+        Assert.Equal((null, 130), (totals[0].AvoidableGco2High, totals[1].AvoidableGco2High));
     }
 
     [Fact]
@@ -156,7 +174,9 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
     public async Task Cards_and_carbon_sum_a_signature_over_its_groupings()
     {
         const string signature = "slow_sql:grouped:a";
-        await SplitAsync(new DetectionDayRow(Today - 1, true, false, 0, null, 0, 0, 1.0, 9.0, 1000, 3.0, 5000),
+        await SplitAsync(
+            new DetectionDayRow(Today - 1, true, false, 0, null, 0, 0, 1.0, 9.0, 1000, 3.0, 5000,
+                AvoidableGco2High: 30.0),
             ("a", 2, 100, null), ("b", 3, 50, null));
         await DoneAsync(signature, DoneMs);
         // Detected in two groupings that day while the empty one saw passes only: no confirmation.
@@ -166,7 +186,9 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal([(signature, "grouped")], await Database.ReadCountedSourcesAsync([signature], ["grouped"], Token));
         var carbon = await Database.ReadCarbonDaysAsync([signature], ["grouped"], Today - 1, Today - 1, Token);
         Assert.Equal(150, carbon.Sum(row => row.Day.ExtraIoOps));
-        Assert.Equal(0.45, RecapCo2.LowGrams([.. carbon.Select(row => row.Day)])!.Value, 9);
+        var (low, high) = RecapCo2.Bounds([.. carbon.Select(row => row.Day)])!.Value;
+        Assert.Equal(0.45, low, 9);
+        Assert.Equal(4.5, high, 9);
         Assert.Equal([(signature, "grouped", Today + 2)],
             (await Database.ReadActionEvidenceAsync([signature], ["grouped"], Today, Token)).Detected);
         Assert.Empty(await Database.ReadSignalDaysAsync([signature], ["grouped"], Today, Token));
