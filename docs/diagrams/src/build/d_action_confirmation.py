@@ -43,6 +43,8 @@ NOTE_FR = ("Propre : scellé sur une source que le poll joint, sans aucune déte
            "Périmètre du jugement : le récap dans ses filtres, une carte à partager dans ses sources, le "
            "commentaire Jira sur toutes les sources.",
            "Une confirmation est une absence de détection sur le trafic observé, pas une mesure.")
+# A label the drawing and the French table share.
+L_CONFIRMED = "Confirmed by observation"
 # English label -> French label; `code` spans are never translated.
 FR = {
     "The evidence": "Ce qui est observé",
@@ -63,7 +65,7 @@ FR = {
     "detected": "détecté",
     "not sealed": "non scellé",
     "not counted": "non compté",
-    "Confirmed by observation": "Confirmée par l'observation",
+    L_CONFIRMED: "Confirmée par l'observation",
     "Still detected": "Toujours détecté",
     "Came back": "Revenu",
     "Waiting for a sealed day": "En attente d'un jour scellé",
@@ -73,6 +75,24 @@ ROW_X, ROW_W = 32, 200
 DAY_X = (248, 376, 504, 632)
 DAY_W = 112
 VERDICT_X, VERDICT_W = 776, 232
+
+
+def cell(f, x, y, kind):
+    """One day of one case, its word always written: the colour only repeats it."""
+    word = {"done": "marked done", "clean": "clean", "detected": "detected", "open": "not sealed",
+            "grace": "not counted"}[kind]
+    if kind == "grace":
+        f.raw(f'<rect x="{x}" y="{y}" width="{DAY_W}" height="36" rx="6" fill="{f.c("zone")}" '
+              f'stroke="{f.c("node_stroke")}" stroke-width="1" stroke-dasharray="2,3"/>')
+        f.text(x + DAY_W / 2, y + 22, word, "body", anchor="middle")
+        return
+    node_kind = {"done": "step", "clean": "focal", "detected": "step", "open": "soft"}[kind]
+    style = "bodyink" if kind in ("clean", "detected") else "body"
+    f.node(x, y, DAY_W, [(style, word)], kind=node_kind, h=36, align="middle", pad=8)
+    if kind == "detected":
+        # A second, heavier outline: a detection is the one cell that decides against the fix.
+        f.raw(f'<rect x="{x + 2}" y="{y + 2}" width="{DAY_W - 4}" height="32" rx="4" fill="none" '
+              f'stroke="{f.c("ink")}" stroke-width="1.2"/>')
 
 
 def draw(theme, prefix, lang="en"):
@@ -86,30 +106,13 @@ def draw(theme, prefix, lang="en"):
     f.text_lines(DAY_X[0], 64, f.t("not counted: the fix\nmay ship late that day").split("\n"), "note")
     top = 104
 
-    def cell(x, y, kind):
-        """One day of one case, its word always written: the colour only repeats it."""
-        word = {"done": "marked done", "clean": "clean", "detected": "detected", "open": "not sealed",
-                "grace": "not counted"}[kind]
-        if kind == "grace":
-            f.raw(f'<rect x="{x}" y="{y}" width="{DAY_W}" height="36" rx="6" fill="{f.c("zone")}" '
-                  f'stroke="{f.c("node_stroke")}" stroke-width="1" stroke-dasharray="2,3"/>')
-            f.text(x + DAY_W / 2, y + 22, word, "body", anchor="middle")
-            return
-        node_kind = {"done": "step", "clean": "focal", "detected": "step", "open": "soft"}[kind]
-        style = "bodyink" if kind in ("clean", "detected") else "body"
-        f.node(x, y, DAY_W, [(style, word)], kind=node_kind, h=36, align="middle", pad=8)
-        if kind == "detected":
-            # A second, heavier outline: a detection is the one cell that decides against the fix.
-            f.raw(f'<rect x="{x + 2}" y="{y + 2}" width="{DAY_W - 4}" height="32" rx="4" fill="none" '
-                  f'stroke="{f.c("ink")}" stroke-width="1.2"/>')
-
     cases = [
-        ([("bodyink", "a clean sealed day")], ["done", "clean"], "confirmed", "Confirmed by observation"),
+        ([("bodyink", "a clean sealed day")], ["done", "clean"], "confirmed", L_CONFIRMED),
         ([("bodyink", "a detection first")], ["done", "detected"], "contradicted", "Still detected"),
         ([("bodyink", "a clean day, then\na detection")], ["done", "clean", "detected"], "came_back", "Came back"),
         ([("bodyink", "no day sealed yet")], ["done", "open"], "awaiting", "Waiting for a sealed day"),
         ([("bodyink", "linked to a Jira ticket"), ("body", L_LINKED)], ["done", "grace", "grace", "clean"],
-         "confirmed", "Confirmed by observation"),
+         "confirmed", L_CONFIRMED),
     ]
     y = top
     for i, (head, days, code, words) in enumerate(cases):
@@ -127,7 +130,7 @@ def draw(theme, prefix, lang="en"):
             hy += lh
         cy = y + (row_h - 36) / 2
         for x, kind in zip(DAY_X, days):
-            cell(x, cy, kind)
+            cell(f, x, cy, kind)
         f.node(VERDICT_X, y + 2, VERDICT_W, [("mono", f"`{code}`"), ("body", words)],
                kind="focal" if code == "confirmed" else "step", h=row_h - 4, pad=8)
         y += row_h + 12

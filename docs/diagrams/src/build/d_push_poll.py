@@ -229,7 +229,7 @@ def draw(theme, prefix, lang="en"):
         ("body", "a page with one value out of bounds is refused whole:"),
         ("body", "a maximum once stored never comes down"),
     ], kind="focal")
-    state = f.node(772, ly, 216, [
+    f.node(772, ly, 216, [
         ("name", "`source_state`"), ("mono", "`unreachable_since_ms`"), ("gap", 2),
         ("body", L_STATE),
     ], h=ledger[3], valign="top")

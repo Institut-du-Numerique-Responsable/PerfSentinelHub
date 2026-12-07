@@ -54,6 +54,8 @@ DESC_FR = ("Le récap lit ce que les daemons ont envoyé : les détections et le
            "deux. L'écran le calcule comme une tâche ; un abonnement ou une personne le fige en rapport ; un rapport "
            "où quelque chose a bougé part par webhook et par e-mail, en vue pilotage avec un lien vers la vue technique ; l'action d'une ligne peut "
            "ouvrir un ticket Jira.")
+# A label the drawing and the French table share.
+L_WEBHOOKS = "Webhooks, e-mail"
 # English label -> French label; `code` spans are never translated.
 FR = {
     "What the recap reads": "Ce que lit le récap",
@@ -100,7 +102,7 @@ FR = {
     "A frozen report": "Un rapport figé",
     L_REPORT: (f"un abonnement, toutes les\n{TICK_S} s, une fois le dernier\njour scellé ou `MaxDelay`\n"
                f"({MAX_DELAY_H} h) passé ; ou à la\ndemande ; gardé {RECAP_D} jours"),
-    "Webhooks, e-mail": "Webhooks, e-mail",
+    L_WEBHOOKS: L_WEBHOOKS,
     "`Hub:Recaps:Subscriptions`:": "`Hub:Recaps:Subscriptions` :",
     "the Management view, with\na link to Engineering;\nnothing moved, nothing sent":
         "la vue Pilotage, avec un\nlien vers la vue Technique ;\nrien n'a bougé, rien n'est\nenvoyé",
@@ -163,7 +165,7 @@ def draw(theme, prefix, lang="en"):
     outs = [
         ([("name", "The recap screen"), ("body", L_SCREEN), ("bodyink", "two views: Engineering and\nManagement")], "step"),
         ([("name", "A frozen report"), ("body", L_REPORT)], "step"),
-        ([("name", "Webhooks, e-mail"), ("body", "`Hub:Recaps:Subscriptions`:"),
+        ([("name", L_WEBHOOKS), ("body", "`Hub:Recaps:Subscriptions`:"),
           ("bodyink", "the Management view, with\na link to Engineering;\nnothing moved, nothing sent")], "soft"),
         ([("name", "Jira"), ("body", "`Hub:Jira`: a ticket for the\naction of a row, from\n`POST /api/actions/jira`")],
          "soft"),

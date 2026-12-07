@@ -90,6 +90,8 @@ NOTES_FR = {
              "le lanceur affiche alors `/reports/{id}.html`",
              "dans une iframe."),
 }
+# A label the drawing and the French table share.
+L_REPORT = "report JSON"
 # English label -> French label; `code` spans are never translated.
 FR = {
     "Launcher": "Lanceur",
@@ -104,7 +106,7 @@ FR = {
     "while idle": "au repos",
     "daemon source": "source daemon",
     "trace backend": "backend de traces",
-    "report JSON": "JSON du rapport",
+    L_REPORT: "JSON du rapport",
     "spawns the query": "lance la requête",
     "queries the backend": "interroge le backend",
     "spawns `report`": "lance `report`",
@@ -170,7 +172,7 @@ def draw(theme, prefix, lang="en"):
     msg(y, worker, source, "`api/export/report`", anchor="start")
     note(y - 12, N_EXPORT)
     y += 44
-    msg(y, source, worker, "report JSON", ret=True, anchor="start")
+    msg(y, source, worker, L_REPORT, ret=True, anchor="start")
     div_y = y + 24
     y = div_y + 48
     spawn_top = y
@@ -179,7 +181,7 @@ def draw(theme, prefix, lang="en"):
     y += 44
     msg(y, engine, source, "queries the backend")
     y += 44
-    msg(y, engine, worker, "report JSON", ret=True, anchor="start")
+    msg(y, engine, worker, L_REPORT, ret=True, anchor="start")
     spawn_end = y
     frame_bot = y + 20
     f.raw(f'<rect x="{fx0}" y="{frame_top}" width="{fx1 - fx0}" height="{frame_bot - frame_top}" rx="4" '

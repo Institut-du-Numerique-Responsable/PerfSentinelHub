@@ -147,13 +147,14 @@ FACES_CSS = font_faces()
 # C# forms the figures draw: a const of a numeric or string type, a static readonly
 # TimeSpan, and a property default (`{ get; set; } = ...`), each under its type's name.
 CS_TYPE = re.compile(r"\b(?:class|record|struct)\s+([A-Z]\w*)")
-CS_CONST = re.compile(r"\bconst\s+(?:int|long|double)\s+(\w+)\s*=\s*([^;]+);")
+# A value starts at its first non-space character, so no two quantifiers compete for the same spaces.
+CS_CONST = re.compile(r"\bconst\s+(?:int|long|double)\s+(\w+)\s*=\s*([^;\s][^;]*);")
 CS_STRING = re.compile(r"\bconst\s+string\s+(\w+)\s*=\s*\"([^\"]*)\"\s*;")
 CS_TIMESPAN = re.compile(r"\bstatic\s+readonly\s+TimeSpan\s+(\w+)\s*=\s*(TimeSpan\.From\w+\([^)]*\))\s*;")
 # A version a feature gate compares with: `static readonly Version X = new(0, 51, 0);`, read as "0.51.0".
 CS_VERSION = re.compile(r"\bstatic\s+readonly\s+Version\s+(\w+)\s*=\s*new(?:\s+Version)?\(\s*(\d+)\s*,\s*(\d+)\s*"
                         r"(?:,\s*(\d+)\s*)?\)\s*;")
-CS_PROPERTY = re.compile(r"\bpublic\s+(?:int|long|double|TimeSpan)\s+(\w+)\s*\{\s*get;\s*set;\s*\}\s*=\s*([^;]+);")
+CS_PROPERTY = re.compile(r"\bpublic\s+(?:int|long|double|TimeSpan)\s+(\w+)\s*\{\s*get;\s*set;\s*\}\s*=\s*([^;\s][^;]*);")
 TIMESPAN = re.compile(r"TimeSpan\.From(Milliseconds|Seconds|Minutes|Hours|Days)\(([^)]*)\)")
 SECONDS = {"Milliseconds": 0.001, "Seconds": 1, "Minutes": 60, "Hours": 3600, "Days": 86400}
 # Numeric literals with digit separators and type suffixes, and the operators between them.
@@ -265,7 +266,9 @@ def build_lang(mod, slug, lang, suffix, headings, skill, tmp) -> bool:
 
 def check_constants() -> bool:
     """The C# constant check of every figure, alone: no skill, no export."""
-    ok = all([check_cs_inputs(importlib.import_module(m)) for m in MODULES.values()])
+    ok = True
+    for m in MODULES.values():
+        ok &= check_cs_inputs(importlib.import_module(m))  # every figure reports its drift, not only the first
     print("constants: ok" if ok else "constants: drift found")
     return ok
 
@@ -275,9 +278,11 @@ def main() -> int:
     if sys.argv[1:] == ["--check-constants"]:
         return 0 if check_constants() else 1
     skill = skill_dir()
+    ok = True
     with tempfile.TemporaryDirectory() as tmp:
-        results = [build(s, skill, pathlib.Path(tmp)) for s in (sys.argv[1:] or MODULES)]
-    return 0 if all(results) else 1
+        for slug in sys.argv[1:] or MODULES:
+            ok &= build(slug, skill, pathlib.Path(tmp))  # every figure is built, not only up to the first failure
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

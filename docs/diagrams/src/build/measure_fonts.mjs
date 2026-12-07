@@ -3,10 +3,10 @@
 // with it. Run again only when fonts.css or the label character set changes:
 //   node docs/diagrams/src/build/measure_fonts.mjs <path to a @playwright/test install>
 // (for example tests/browser after `npm ci` there).
-import { createRequire } from 'module';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
@@ -27,13 +27,13 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 await page.setContent(`<style>${css}</style>`);
 const table = await page.evaluate(async ({ faces, chars }) => {
-  for (const [fam, w] of faces) await document.fonts.load(`${w} 100px '${fam}'`);
+  await Promise.all(faces.map(([fam, w]) => document.fonts.load(`${w} 100px '${fam}'`)));
   const ctx = document.createElement('canvas').getContext('2d');
   const out = {};
   for (const [fam, w] of faces) {
     ctx.font = `${w} 1000px '${fam}'`;
     const row = {};
-    for (const ch of [...chars].sort()) row[ch] = Math.round(ctx.measureText(ch).width) / 1000;
+    for (const ch of [...chars].sort((a, b) => Number(a > b) - Number(a < b))) row[ch] = Math.round(ctx.measureText(ch).width) / 1000;
     out[`${fam}|${w}`] = row;
   }
   // Ink extent of the code chips' face over printable ASCII (code spans are

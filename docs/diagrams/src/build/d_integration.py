@@ -50,6 +50,8 @@ DESC_FR = ("Les utilisateurs ouvrent les écrans du lanceur dans un navigateur ;
            "partager et les PDF de divulgation, et garde les rapports rendus 24 heures. Il appelle api.github.com une "
            "fois par jour par défaut, et Jira, un relais SMTP, des webhooks et un service DNS seulement une fois "
            "configurés ou sollicités.")
+# A label the drawing and the French table share.
+L_GITHUB = "api.github.com"
 # English label -> French label; `code` spans are never translated.
 FR = {
     "Readers and clients": "Lecteurs et clients",
@@ -62,7 +64,7 @@ FR = {
     "a developer's terminal": "le terminal d'un développeur",
     L_LOGIN: "`/auth/device`, approuvé\ndans un navigateur sur\n`/device`, puis un jeton\n`pshub_` sur `/api/findings`",
     "PerfSentinelHub": "PerfSentinelHub",
-    "api.github.com": "api.github.com",
+    L_GITHUB: L_GITHUB,
     "IDE plugin, CI job": "Plugin d'IDE, job de CI",
     "never a screen; with": "jamais un écran ; avec",
     "`Hub:Access`, a bearer": "`Hub:Access`, un jeton",
@@ -111,9 +113,6 @@ FR = {
     "`Hub:Jira`: the tickets": "`Hub:Jira` : les tickets",
     "of the recap's actions": "des actions du récap",
     "SMTP relay, webhooks": "Relais SMTP, webhooks",
-    "`Hub:Recaps:Smtp`,": "`Hub:Recaps:Smtp`,",
-    "`Hub:Recaps:Webhooks`,": "`Hub:Recaps:Webhooks`,",
-    "`Hub:Disclosures:Webhooks`": "`Hub:Disclosures:Webhooks`",
     "Card attachment check": "Vérification du\nrattachement d'une carte",
     L_DOH: f"`{DOH}` et le\ndomaine de la carte, à la\ndemande d'un admin",
     "push": "push",
@@ -203,7 +202,7 @@ def draw(theme, prefix, lang="en"):
     z3 = z2b + 48
     oy = z3 + 64
     outs = [
-        ([("name", "api.github.com"), ("body", "once a day, the newest\nreleases; on by default,\n`Hub:UpdateCheck`")], "step"),
+        ([("name", L_GITHUB), ("body", "once a day, the newest\nreleases; on by default,\n`Hub:UpdateCheck`")], "step"),
         ([("name", "Jira"), ("body", "`Hub:Jira`: the tickets"), ("body", "of the recap's actions")], "soft"),
         ([("name", "SMTP relay, webhooks"), ("body", "`Hub:Recaps:Smtp`,"), ("body", "`Hub:Recaps:Webhooks`,"),
           ("body", "`Hub:Disclosures:Webhooks`")], "soft"),

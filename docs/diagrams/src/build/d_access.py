@@ -108,7 +108,6 @@ FR = {
     "Inside the scope": "Dans la portée",
     "answered, a list filtered\nto the records in scope": "réponse donnée, une liste\nfiltrée sur la portée",
     "answered": "réponse",
-    "`pshub_`": "`pshub_`",
     "other": "autre",
 }
 

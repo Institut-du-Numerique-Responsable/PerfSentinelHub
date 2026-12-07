@@ -22,20 +22,20 @@ MONO = "'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', mon
 # 4.5:1 text contrast. The same values as the engine's figures, so the two
 # repositories' diagrams read as one family.
 THEMES = {
-    "light": dict(
-        paper="#ffffff", zone="#f4f7f5", zone_stroke="#dfe6e1", node="#ffffff",
-        node_stroke="#7b8a81", ink="#20261f", muted="#4f6357", soft="#5f6b64",
-        accent="#107a56", tint="#e3f3ec", link="#1f5e9e", conn="#4f6357",
-        grid="#e3e8e5", band="#eef2ef", band_stroke="#9aa79f",
-        chip="#eef1ef", chip_stroke="#d3dad5",
-    ),
-    "dark": dict(
-        paper="#141a17", zone="#1a211d", zone_stroke="#2b352e", node="#212a25",
-        node_stroke="#7f9187", ink="#e8ede9", muted="#a9b9b0", soft="#97a59d",
-        accent="#3ecf9d", tint="#173a2d", link="#8fc0f5", conn="#a9b9b0",
-        grid="#27302b", band="#1f2723", band_stroke="#5f6f66",
-        chip="#2d3730", chip_stroke="#3b473f",
-    ),
+    "light": {
+        "paper": "#ffffff", "zone": "#f4f7f5", "zone_stroke": "#dfe6e1", "node": "#ffffff",
+        "node_stroke": "#7b8a81", "ink": "#20261f", "muted": "#4f6357", "soft": "#5f6b64",
+        "accent": "#107a56", "tint": "#e3f3ec", "link": "#1f5e9e", "conn": "#4f6357",
+        "grid": "#e3e8e5", "band": "#eef2ef", "band_stroke": "#9aa79f",
+        "chip": "#eef1ef", "chip_stroke": "#d3dad5",
+    },
+    "dark": {
+        "paper": "#141a17", "zone": "#1a211d", "zone_stroke": "#2b352e", "node": "#212a25",
+        "node_stroke": "#7f9187", "ink": "#e8ede9", "muted": "#a9b9b0", "soft": "#97a59d",
+        "accent": "#3ecf9d", "tint": "#173a2d", "link": "#8fc0f5", "conn": "#a9b9b0",
+        "grid": "#27302b", "band": "#1f2723", "band_stroke": "#5f6f66",
+        "chip": "#2d3730", "chip_stroke": "#3b473f",
+    },
 }
 
 # Code spans: `...` in a label renders as a code chip, the dashboard's inline
@@ -52,6 +52,13 @@ CHIP_INK = METRICS["JetBrains Mono|400|ink"]
 CHIP_PAD_V = 0.14
 # Clear space kept between two chips on consecutive lines, in px.
 CHIP_GAP = 3
+
+
+def face_of(st: dict, text: str) -> str:
+    """The face of plain text in style `st`: between chips, bare punctuation in a
+    mono line takes the sans face, as a mono comma and space would leave wide
+    gaps between the chips."""
+    return SANS if st["font"] == MONO and PUNCT.fullmatch(text) else st["font"]
 
 
 def chip_height(size: float) -> float:
@@ -75,17 +82,17 @@ def chip_shift(text: str, csize: float) -> float:
 # Type ramp for figures read inside GitHub docs, where an <img> is scaled to
 # about 0.85 of its viewBox width.
 STYLES = {
-    "eyebrow": dict(font=MONO, size=11, weight=500, ls=0.14, fill="muted", upper=True, lh=16),
-    "tag": dict(font=MONO, size=10, weight=500, ls=0.08, fill="muted", upper=True, lh=16),
-    "name": dict(font=SANS, size=13, weight=600, fill="ink", lh=19),
-    "body": dict(font=SANS, size=11.5, weight=400, fill="muted", lh=16),
-    "bodyink": dict(font=SANS, size=11.5, weight=400, fill="ink", lh=16),
-    "mono": dict(font=MONO, size=11, weight=400, fill="ink", lh=16),
-    "monom": dict(font=MONO, size=11, weight=400, fill="muted", lh=16),
-    "alabel": dict(font=MONO, size=10, weight=500, ls=0.06, fill="soft", upper=True, lh=14),
-    "note": dict(font=SANS, size=11.5, weight=400, fill="muted", italic=True, lh=16),
-    "big": dict(font=MONO, size=15, weight=500, fill="ink", lh=22),
-    "value": dict(font=MONO, size=13, weight=500, fill="ink", lh=19),
+    "eyebrow": {"font": MONO, "size": 11, "weight": 500, "ls": 0.14, "fill": "muted", "upper": True, "lh": 16},
+    "tag": {"font": MONO, "size": 10, "weight": 500, "ls": 0.08, "fill": "muted", "upper": True, "lh": 16},
+    "name": {"font": SANS, "size": 13, "weight": 600, "fill": "ink", "lh": 19},
+    "body": {"font": SANS, "size": 11.5, "weight": 400, "fill": "muted", "lh": 16},
+    "bodyink": {"font": SANS, "size": 11.5, "weight": 400, "fill": "ink", "lh": 16},
+    "mono": {"font": MONO, "size": 11, "weight": 400, "fill": "ink", "lh": 16},
+    "monom": {"font": MONO, "size": 11, "weight": 400, "fill": "muted", "lh": 16},
+    "alabel": {"font": MONO, "size": 10, "weight": 500, "ls": 0.06, "fill": "soft", "upper": True, "lh": 14},
+    "note": {"font": SANS, "size": 11.5, "weight": 400, "fill": "muted", "italic": True, "lh": 16},
+    "big": {"font": MONO, "size": 15, "weight": 500, "fill": "ink", "lh": 22},
+    "value": {"font": MONO, "size": 13, "weight": 500, "fill": "ink", "lh": 19},
 }
 
 
@@ -119,13 +126,28 @@ def fr_int(n: int) -> str:
     return f"{n:,}".replace(",", " ")
 
 
-# A decimal point between digits, not in a version tag such as "v1.0".
-DECIMAL = re.compile(r"(?<![\w.])(\d+)\.(\d+)")
+DIGITS = re.compile(r"(\d+)")
+
+
+def decimal_commas(s: str) -> str:
+    """A decimal point between digits becomes a comma, not in a version tag such
+    as "v1.0": the digits before it follow no word character and no point.
+    Plain string tests on the digit runs, so no pattern backtracks over them."""
+    parts = DIGITS.split(s)  # text, digits, text, digits, ..., text
+    out = parts[:]
+    for i in range(1, len(parts) - 2, 2):
+        before = parts[i - 1][-1:]
+        if parts[i + 1] == "." and not (before == "." or before == "_" or before.isalnum()):
+            out[i + 1] = ","
+    return "".join(out)
+
+
+assert decimal_commas("0.5 to 1.25, v1.0, 1.2.3, x_2.5, .7.5") == "0,5 to 1,25, v1.0, 1,2.3, x_2.5, .7.5"
 
 
 class Fig:
     def __init__(self, theme: str, prefix: str, lang: str = "en", fr: dict | None = None):
-        self.T = THEMES[theme]
+        self.palette = THEMES[theme]
         self.theme = theme
         self.p = prefix
         self.lang = lang
@@ -139,7 +161,7 @@ class Fig:
         self.boxes: list[tuple[float, float, float, float, str]] = []
 
     def c(self, key: str) -> str:
-        return self.T.get(key, key)
+        return self.palette.get(key, key)
 
     # -- language ---------------------------------------------------------
     def t(self, s: str) -> str:
@@ -156,7 +178,7 @@ class Fig:
         else:
             raise KeyError(f"no French for {s!r}")
         parts = CODE.split(v)
-        return "`".join(p if i % 2 else DECIMAL.sub(r"\1,\2", p) for i, p in enumerate(parts))
+        return "`".join(p if i % 2 else decimal_commas(p) for i, p in enumerate(parts))
 
     def lines(self, lines):
         """Node lines in the figure's language, a translation holding a line
@@ -183,16 +205,7 @@ class Fig:
             return
         st = STYLES[style]
         s2 = s.upper() if st.get("upper") else s
-        attrs = [
-            f'x="{fmt(x)}"', f'y="{fmt(y)}"',
-            f'fill="{self.c(fill or st["fill"])}"',
-            f'font-family="{st["font"]}"', f'font-size="{fmt(st["size"])}"',
-            f'font-weight="{weight or st["weight"]}"',
-        ]
-        if st.get("ls"):
-            attrs.append(f'letter-spacing="{st["ls"]}em"')
-        if st.get("italic"):
-            attrs.append('font-style="italic"')
+        attrs = self.text_attrs(x, y, st, fill, st["font"], weight or st["weight"])
         if anchor != "start":
             attrs.append(f'text-anchor="{anchor}"')
         self.layers[layer].append(f"<text {' '.join(attrs)}>{esc(s2)}</text>")
@@ -205,6 +218,16 @@ class Fig:
             self.text(x, y, s, style, layer=layer, translated=True)
             self.rights.append((x + self.line_width(s, style), s))
         return y
+
+    def text_attrs(self, x, y, st, fill, face, weight):
+        """The attributes of a <text> in style `st`, before any anchor."""
+        attrs = [f'x="{fmt(x)}"', f'y="{fmt(y)}"', f'fill="{self.c(fill or st["fill"])}"',
+                 f'font-family="{face}"', f'font-size="{fmt(st["size"])}"', f'font-weight="{weight}"']
+        if st.get("ls"):
+            attrs.append(f'letter-spacing="{st["ls"]}em"')
+        if st.get("italic"):
+            attrs.append('font-style="italic"')
+        return attrs
 
     @staticmethod
     def part_widths(parts, style, weight=None):
@@ -219,7 +242,7 @@ class Fig:
             if code:
                 out.append(measure(p, MONO, 400, csize) + 2 * CHIP_PAD)
                 continue
-            face = SANS if st["font"] == MONO and PUNCT.fullmatch(p) else st["font"]
+            face = face_of(st, p)
             out.append(measure(p.upper() if st.get("upper") else p, face, weight if face == st["font"] else 400,
                                st["size"], st.get("ls", 0.0)))
         return out
@@ -238,15 +261,6 @@ class Fig:
         csize = min(st["size"], 11)
         parts = [(i % 2 == 1, p) for i, p in enumerate(CODE.split(s)) if p]
         assert parts and "`" not in "".join(p for _, p in parts), f"unbalanced backticks in {s!r}"
-
-        def plain(t):
-            return t.upper() if st.get("upper") else t
-
-        def font_of(t):
-            # Between chips, bare punctuation in a mono line takes the sans face:
-            # a mono comma and space would leave wide gaps between the chips.
-            return SANS if st["font"] == MONO and PUNCT.fullmatch(t) else st["font"]
-
         widths = self.part_widths(parts, style, weight)
         total = sum(widths)
         # A chip at the edge keeps its text aligned with the lines around it.
@@ -270,17 +284,17 @@ class Fig:
                     f'<text x="{fmt(cx + CHIP_PAD)}" y="{fmt(y + shift)}" fill="{self.c("ink")}" '
                     f'font-family="{MONO}" font-size="{fmt(csize)}" font-weight="400">{esc(p)}</text>')
             else:
-                face = font_of(p)
-                attrs = [f'x="{fmt(cx)}"', f'y="{fmt(y)}"', f'fill="{self.c(fill or st["fill"])}"',
-                         f'font-family="{face}"', f'font-size="{fmt(st["size"])}"',
-                         f'font-weight="{weight if face == st["font"] else 400}"']
-                if st.get("ls"):
-                    attrs.append(f'letter-spacing="{st["ls"]}em"')
-                if st.get("italic"):
-                    attrs.append('font-style="italic"')
-                # Edge spaces carry width only: keep them in the text so copy reads right.
-                self.layers[layer].append(f'<text {" ".join(attrs)} xml:space="preserve">{esc(plain(p))}</text>')
+                self.plain_part(cx, y, p, st, fill, weight, layer)
             cx += w
+
+    def plain_part(self, x, y, p, st, fill, weight, layer):
+        """The text between the chips of a line, in its style's face, or the sans
+        face for bare punctuation in a mono line."""
+        face = face_of(st, p)
+        attrs = self.text_attrs(x, y, st, fill, face, weight if face == st["font"] else 400)
+        shown = p.upper() if st.get("upper") else p
+        # Edge spaces carry width only: keep them in the text so copy reads right.
+        self.layers[layer].append(f'<text {" ".join(attrs)} xml:space="preserve">{esc(shown)}</text>')
 
     # -- containers -------------------------------------------------------
     def zone(self, x, y, w, h, title, sub=None, sub_style="body"):
@@ -345,37 +359,40 @@ class Fig:
         nodes.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" '
                  f'stroke="{stroke}" stroke-width="{sw}"{dash}/>')
         cy = y + (h - content) / 2 if valign == "middle" else y + pad - 2
-        room = w - 2 * (pad + 4)
         for ln, (extra, _) in zip(lines, self.pitches(lines)):
             if ln[0] == "gap":
                 cy += ln[1]
                 continue
             cy += extra
-            if ln[0] == "row":
-                _, ls, lt, rs, rt = ln
-                if self.line_width(lt, ls) + 12 + self.line_width(rt, rs) > room:
-                    raise ValueError(f"node at ({x}, {y}): row {lt!r} | {rt!r} is wider than {room}px")
-                lh = STYLES[ls]["lh"]
-                base = cy + lh - 4
-                self.text(x + pad + 4, base, lt, ls, translated=True)
-                self.text(x + w - pad - 4, base, rt, rs, anchor="end", translated=True)
-            else:
-                style, s = ln[0], ln[1]
-                self.fits(s, style, room, f"node at ({x}, {y})")
-                fill_override = ln[2] if len(ln) > 2 else None
-                lh = STYLES[style]["lh"]
-                base = cy + lh - 4
-                if align == "middle":
-                    self.text(x + w / 2, base, s, style, anchor="middle", fill=fill_override, translated=True)
-                else:
-                    self.text(x + pad + 4, base, s, style, fill=fill_override, translated=True)
-            cy += lh
+            cy += self.node_line((x, y, w, pad), cy, ln, align)
         return x, y, w, h
+
+    def node_line(self, frame, cy, ln, align):
+        """One line of the node (x, y, w, pad), its top at cy; returns its line height."""
+        x, y, w, pad = frame
+        room = w - 2 * (pad + 4)
+        if ln[0] == "row":
+            _, ls, lt, rs, rt = ln
+            if self.line_width(lt, ls) + 12 + self.line_width(rt, rs) > room:
+                raise ValueError(f"node at ({x}, {y}): row {lt!r} | {rt!r} is wider than {room}px")
+            lh = STYLES[ls]["lh"]
+            base = cy + lh - 4
+            self.text(x + pad + 4, base, lt, ls, translated=True)
+            self.text(x + w - pad - 4, base, rt, rs, anchor="end", translated=True)
+            return lh
+        style, s = ln[0], ln[1]
+        self.fits(s, style, room, f"node at ({x}, {y})")
+        fill_override = ln[2] if len(ln) > 2 else None
+        lh = STYLES[style]["lh"]
+        tx, anchor = (x + w / 2, "middle") if align == "middle" else (x + pad + 4, "start")
+        self.text(tx, cy + lh - 4, s, style, anchor=anchor, fill=fill_override, translated=True)
+        return lh
 
     # -- connectors -------------------------------------------------------
     def wire(self, pts, color="conn", dashed=False, arrow=True, r=8, stroke_width=1.2, layer="wires"):
         d = rounded(pts, r)
-        marker = f' marker-end="url(#{self.p}-arrow{"-accent" if color == "accent" else ""})"' if arrow else ""
+        suffix = "-accent" if color == "accent" else ""
+        marker = f' marker-end="url(#{self.p}-arrow{suffix})"' if arrow else ""
         dash = ' stroke-dasharray="5,4"' if dashed else ""
         self.layers[layer].append(
             f'<path d="{d}" fill="none" stroke="{self.c(color)}" stroke-width="{stroke_width}"{dash}{marker}/>')

@@ -46,6 +46,8 @@ DESC_FR = ("Un Hub dans chaque cluster y joint ses daemons et ses backends de tr
            "flux ; son poll échoue et marque la source injoignable, d'où la perte de likely_resolved, de la "
            "correction confirmée par l'observation, du dépliage d'une rangée daemon, des runs sur une source "
            "daemon, du relais d'acquittement et des findings devenus silencieux.")
+# A label the drawing and the French table share.
+L_WORKS = "everything works;"
 # English label -> French label; `code` spans are never translated.
 FR = {
     "One Hub per cluster": "Un Hub par cluster",
@@ -62,7 +64,7 @@ FR = {
     "poll": "poll",
     "run": "run",
     "closed": "fermé",
-    "everything works;": "tout fonctionne ;",
+    L_WORKS: "tout fonctionne ;",
     "one address per environment for\nmachine clients, and no screen\nshows the whole fleet":
         "une adresse par environnement\npour les clients machine, et aucun\nécran ne montre toute la flotte",
     "one address, one fleet screen;": "une adresse, un écran de flotte ;",
@@ -79,72 +81,75 @@ FR = {
 PANEL_W = 312
 PANELS = (32, 364, 696)
 TEXT_ROOM = PANEL_W - 40
+HUB_Y, HUB_H = 104, 44
+LOW_Y = HUB_Y + HUB_H + 112  # 112 between the Hub and the daemons, where the flows are drawn
+LOW_H = 52
+SHAPES = [
+    ("One Hub per cluster", "opens nothing", "inside",
+     [L_WORKS, "one address per environment for\nmachine clients, and no screen\nshows the whole fleet"]),
+    ("Central Hub, both ways", "two flows per cluster", "both",
+     [L_WORKS, "one address, one fleet screen;",
+      "a third flow, dashed, to analyse\na trace backend from the Hub"]),
+    ("Central Hub, push only", "one flow per cluster", "push",
+     ["what is pushed arrives; the poll\nfails and marks the source\nunreachable; lost:",
+      "`likely_resolved` and a fix\nconfirmed by observation; a daemon\nrow unfolded; a run on a daemon\n"
+      "source; the ack relay; a finding\nthat went quiet"]),
+]
+
+
+def panel(f, px, mode):
+    """One shape's cluster: the Hub, a daemon, a trace backend and the flows between them."""
+    ix = px + 20
+    f.node(ix, HUB_Y, PANEL_W - 40, [("name", "PerfSentinelHub")], kind="focal", h=HUB_H, align="middle")
+    f.node(ix, LOW_Y, 124, [("bodyink", "daemon")], h=LOW_H, align="middle", pad=8)
+    back = f.node(ix + 148, LOW_Y, 124, [("bodyink", "trace backend")], h=LOW_H, align="middle",
+                  pad=8)
+    # The cluster's edge: around everything for a Hub inside it, below the Hub otherwise.
+    top = HUB_Y - 16 if mode == "inside" else LOW_Y - 32
+    edge_b = LOW_Y + LOW_H + 16
+    f.raw(f'<rect x="{px + 8}" y="{top}" width="{PANEL_W - 16}" height="{edge_b - top}" rx="6" '
+          f'fill="none" stroke="{f.c("node_stroke")}" stroke-width="1" stroke-dasharray="6,4"/>', layer="under")
+    f.label(px + PANEL_W - 52, edge_b, "cluster", bg="zone")
+    hb = HUB_Y + HUB_H
+    push_x, poll_x, run_x = ix + 36, ix + 92, ix + 210
+    lab_y = hb + 36
+    f.wire([(push_x, LOW_Y), (push_x, hb)], color="accent")
+    f.label(push_x, lab_y, "push", bg="zone")
+    if mode == "push":
+        # Nothing leaves the Hub toward the cluster: the poll and the runs stop at its edge.
+        for x, word in ((poll_x, "poll"), (run_x, "run")):
+            f.wire([(x, hb), (x, top - 8)], dashed=True, arrow=False)
+            f.raw(f'<line x1="{x - 7}" y1="{top - 8}" x2="{x + 7}" y2="{top - 8}" stroke="{f.c("conn")}" '
+                  f'stroke-width="1.6"/>')
+            f.label(x, lab_y, word, bg="zone")
+        f.label((poll_x + run_x) / 2, top - 20, "closed", bg="zone")
+    else:
+        f.wire([(poll_x, hb), (poll_x, LOW_Y)])
+        f.label(poll_x, lab_y, "poll", bg="zone")
+        f.wire([(run_x, hb), (run_x, back[1])], dashed=mode == "both")
+        f.label(run_x, lab_y, "run", bg="zone")
+
+
+def verdict(f, px, lines, y):
+    """A panel's verdict under its cluster, from y; returns the y after it."""
+    for i, block in enumerate(lines):
+        style = "body" if i else "bodyink"
+        parts = f.t(block).split("\n")
+        for part in parts:
+            f.fits(part, style, TEXT_ROOM, f"panel at {px}")
+        y = f.text_lines(px + 20, y, parts, style) + 16 + 4
+    return y
 
 
 def draw(theme, prefix, lang="en"):
     f = Fig(theme, prefix, lang, FR)
-    hub_y, hub_h = 104, 44
-    gap = 112  # between the Hub and the daemons, where the flows are drawn
-    low_y = hub_y + hub_h + gap
-    low_h = 52
-
-    shapes = [
-        ("One Hub per cluster", "opens nothing", "inside",
-         ["everything works;", "one address per environment for\nmachine clients, and no screen\nshows the whole fleet"]),
-        ("Central Hub, both ways", "two flows per cluster", "both",
-         ["everything works;", "one address, one fleet screen;",
-          "a third flow, dashed, to analyse\na trace backend from the Hub"]),
-        ("Central Hub, push only", "one flow per cluster", "push",
-         ["what is pushed arrives; the poll\nfails and marks the source\nunreachable; lost:",
-          "`likely_resolved` and a fix\nconfirmed by observation; a daemon\nrow unfolded; a run on a daemon\n"
-          "source; the ack relay; a finding\nthat went quiet"]),
-    ]
-    text_y = low_y + low_h + 56
-    texts = []
-    for px, (title, sub, mode, lines) in zip(PANELS, shapes):
-        ix = px + 20
-        hub = f.node(ix, hub_y, PANEL_W - 40, [("name", "PerfSentinelHub")], kind="focal", h=hub_h, align="middle")
-        daemon = f.node(ix, low_y, 124, [("bodyink", "daemon")], h=low_h, align="middle", pad=8)
-        back = f.node(ix + 148, low_y, 124, [("bodyink", "trace backend")], h=low_h, align="middle",
-                      pad=8)
-        # The cluster's edge: around everything for a Hub inside it, below the Hub otherwise.
-        top = hub_y - 16 if mode == "inside" else low_y - 32
-        edge_b = low_y + low_h + 16
-        f.raw(f'<rect x="{px + 8}" y="{top}" width="{PANEL_W - 16}" height="{edge_b - top}" rx="6" '
-              f'fill="none" stroke="{f.c("node_stroke")}" stroke-width="1" stroke-dasharray="6,4"/>', layer="under")
-        f.label(px + PANEL_W - 52, edge_b, "cluster", bg="zone")
-        hb = hub_y + hub_h
-        push_x, poll_x, run_x = ix + 36, ix + 92, ix + 210
-        lab_y = hb + 36
-        f.wire([(push_x, low_y), (push_x, hb)], color="accent")
-        f.label(push_x, lab_y, "push", bg="zone")
-        if mode == "push":
-            # Nothing leaves the Hub toward the cluster: the poll and the runs stop at its edge.
-            for x, word in ((poll_x, "poll"), (run_x, "run")):
-                f.wire([(x, hb), (x, top - 8)], dashed=True, arrow=False)
-                f.raw(f'<line x1="{x - 7}" y1="{top - 8}" x2="{x + 7}" y2="{top - 8}" stroke="{f.c("conn")}" '
-                      f'stroke-width="1.6"/>')
-                f.label(x, lab_y, word, bg="zone")
-            f.label((poll_x + run_x) / 2, top - 20, "closed", bg="zone")
-        else:
-            f.wire([(poll_x, hb), (poll_x, low_y)])
-            f.label(poll_x, lab_y, "poll", bg="zone")
-            f.wire([(run_x, hb), (run_x, back[1])], dashed=mode == "both")
-            f.label(run_x, lab_y, "run", bg="zone")
-        texts.append((px, title, sub, lines))
+    for px, (_, _, mode, _) in zip(PANELS, SHAPES):
+        panel(f, px, mode)
 
     # Each panel's verdict under its cluster, the panels sharing one height.
-    bottoms = []
-    for px, title, sub, lines in texts:
-        y = text_y
-        for i, block in enumerate(lines):
-            parts = f.t(block).split("\n")
-            for part in parts:
-                f.fits(part, "body" if i else "bodyink", TEXT_ROOM, f"panel at {px}")
-            y = f.text_lines(px + 20, y, parts, "body" if i else "bodyink") + 16 + 4
-        bottoms.append(y)
-    zb = max(bottoms) + 4
-    for px, title, sub, _ in texts:
+    text_y = LOW_Y + LOW_H + 56
+    zb = max(verdict(f, px, lines, text_y) for px, (_, _, _, lines) in zip(PANELS, SHAPES)) + 4
+    for px, (title, sub, _, _) in zip(PANELS, SHAPES):
         f.zone(px, 24, PANEL_W, zb - 24, title, sub)
 
     ny = zb + 36
