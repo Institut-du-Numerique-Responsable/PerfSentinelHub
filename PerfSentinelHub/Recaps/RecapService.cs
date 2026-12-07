@@ -58,6 +58,10 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         var coverage = await JudgeCoverageAsync(span, scope, cancellationToken);
         progress?.Enter(RecapStage.Carbon);
         var current = await CarbonAsync(reads.Ranked, span.Period, scope, cancellationToken);
+        // The trend sets the closed days against the same days before: the open day stays out of both sides.
+        var closed = span.InProgress
+            ? await CarbonAsync(reads.Ranked, span.ClosedWindow, scope, cancellationToken)
+            : current;
         var previous = await CarbonAsync(reads.Previous, span.PreviousWindow, scope, cancellationToken);
         progress?.Enter(RecapStage.Actions);
         var actions = await ReadActionsAsync(reads, scope, cancellationToken);
@@ -79,7 +83,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             coverage.Previous,
             request.Filters with { ServiceLabel = labels.OfService(request.Filters.Service) },
             coverage.Current.Incomplete.Count == 0 && coverage.Previous.Incomplete.Count == 0,
-            TilesOf(reads, current, previous, actions),
+            TilesOf(reads, current, closed, previous, actions, options.Value.Recaps.MovementThreshold),
             priorities,
             reads.Ranked.Count - priorities.Count,
             movements,
@@ -589,10 +593,18 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
     private static RecapTiles TilesOf(
         Reads reads,
         Carbon? current,
+        Carbon? closed,
         Carbon? previous,
-        IReadOnlyDictionary<string, RecapAction> actions)
+        IReadOnlyDictionary<string, RecapAction> actions,
+        double movementThreshold)
     {
         var estimate = current?.Total;
+        var before = previous?.Total;
+        // On the unrounded grams, and only whole against whole: 151 g and 149 g print as ~200 g and ~100 g.
+        var (trend, change) = closed?.Total is { RawGrams: { } now, SourcesWithoutCoefficient: 0 } &&
+                              before is { RawGrams: { } then, SourcesWithoutCoefficient: 0 }
+            ? RecapMoves.Compare(now, then, movementThreshold)
+            : ((string?)null, (double?)null);
         return new RecapTiles(
             SumIo(reads.Ranked),
             reads.Previous is null ? null : SumIo(reads.Previous),
@@ -607,7 +619,14 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             // own row (same events list), so an action counts once however many rows show it.
             CountsOf(reads.All.Select(finding => actions.GetValueOrDefault(finding.Signature)).OfType<RecapAction>()
                 .Select(action => action with { Member = null, MemberOf = null }).Distinct()),
-            estimate?.DaysWithoutCoefficient ?? 0);
+            estimate?.DaysWithoutCoefficient ?? 0,
+            estimate?.LowGrams,
+            estimate?.HighGrams,
+            before?.LowGrams,
+            before?.HighGrams,
+            estimate?.Basis,
+            trend,
+            change);
     }
 
     // Null when no finding has a known I/O: an unknown volume is not a zero.

@@ -405,6 +405,11 @@ report and delivers it, see [CONFIGURATION.md](CONFIGURATION.md#recap-reports) f
 [API.md](API.md#recap-reports) for the routes. A Hub with no subscription generates nothing and
 sends nothing.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_dark.svg">
+  <img alt="What the recap reads, what it computes, and where it goes: the screen, a frozen report, webhooks and e-mail, Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow.svg">
+</picture>
+
 **When a report is generated.** A pass runs every 15 seconds. For each subscription and each of
 its cadences it looks at the last closed period only: yesterday, last week or last month, in UTC.
 The report is due once every source that read a ledger during the period holds a sealed row for
@@ -543,7 +548,14 @@ findings they name.
 
 A share card is signed with a key the engine makes the first time someone creates a card
 (`perf-sentinel card keygen`); see [CONFIGURATION.md](CONFIGURATION.md#share-cards) for the keys
-that turn cards on and [API.md](API.md#share-cards) for the routes.
+that turn cards on and [API.md](API.md#share-cards) for the routes. Daemons before perf-sentinel
+0.51.0 send no high bound: until they are upgraded, share cards over their days carry no CO2 and
+the recap shows no range.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_dark.svg">
+  <img alt="A share card prepared by the Hub, signed by the engine, its key published and the card checked" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card.svg">
+</picture>
 
 **Where the key lives.** The private key is a file, `card-keys/<fingerprint>.pk8`, in the
 directory that holds `Hub:DatabasePath` (`/data/card-keys/` with the chart). The directory is
@@ -792,3 +804,15 @@ needs the backup taken before the upgrade: stop the Hub, restore that backup as 
 Restart the daemons afterwards: one that had its split pages accepted keeps retrying the
 per-grouping route until it restarts, then falls back to the older route and sends its
 retained days again.
+
+## Schema version 28 and rolling back to 0.25.1
+
+Schema version 28 adds five nullable columns to `detection_days`, the day's high bound, energy
+models, traces analysed and N+1 threshold and window, and creates the empty
+`detection_day_services` table. Neither step reads the existing rows, so the upgrade takes the same
+time on any database. Rolling back to 0.25.1 on the upgraded database is safe: that image names
+the columns it writes and leaves the new ones alone. It does not know `detection_day_services`, so
+the rows there outlive the retention until the next upgrade purges them. The days it stores carry
+no high bound, and it keeps raising a stored day's low bound without touching the high one. The
+recap and the share cards show no range over a day without a high bound or with its low bound
+above its high one.

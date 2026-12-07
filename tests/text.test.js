@@ -207,6 +207,141 @@ test("every problem code has its sentence", () => {
     assert.deepEqual(missing, []);
 });
 
+/** A pattern matched as whole words, accented letters included. */
+function words(pattern) {
+    return new RegExp("(?<![\\p{L}\\d])(?:" + pattern + ")(?![\\p{L}\\d])", "giu");
+}
+
+// Phrasings that say more than the Hub computes, in the engine's vocabulary (METHODOLOGY.md, "Avoidable
+// energy is an attributional share" and "Carbon bounds"): the avoidable carbon is a share attributed in
+// proportion to the operations, its bounds come term by term from ghg_lognormal_bounds_v1.
+const OVERCLAIMS = [
+    {
+        what: "the avoidable share as a saving or a cause",
+        en: words("sav(?:e|es|ed|ing|ings)|caused by|due to|upper bound|costs? in carbon|carbon [^.]{0,40}costs?"),
+        fr: words("économi\\p{L}*|gagn(?:é|ée|és|ées|er|e|ent)|d[ûu]e?s? à|borne supérieure"
+            + "|coût(?:e|ent|é|ée|és|ées) en carbone|carbone [^.]{0,40}coût(?:e|ent|é|ée|és|ées)")
+    },
+    {
+        what: "the old band of half to twice the figure",
+        en: words("[×x] ?2(?![.,]\\d)|2 ?×|(?<!/)÷ ?2(?![.,]\\d)|half (?:and|to) (?:twice|double)|factor of (?:two|2)"
+            + "|bracket\\p{L}*|double[ds]?(?!-click)"),
+        fr: words("[×x] ?2(?![.,]\\d)|2 ?×|(?<!/)÷ ?2(?![.,]\\d)|moitié (?:et|à) (?:le )?double|le double"
+            + "|facteur (?:deux|2)|fourchette\\p{L}*")
+    },
+    {
+        what: "a measurement or an accuracy for a counted or modelled figure",
+        en: words("measured,? not (?:estimated|modell?ed)|measured (?:results?|figures?|carbon|co2|energy|volumes?"
+            + "|avoidable)|figures? (?:\\p{L}+ ){0,3}measured|accura(?:te|tely|cy)"
+            + "|(?:real|actual|true) (?:energy|consumption|carbon|co2|emissions?|power)"),
+        fr: words("mesurée?s?,? pas (?:estimée?s?|modélisée?s?)|(?:résultat|chiffre|carbone|co2|énergie|volume)s? "
+            + "mesurée?s?|chiffres? (?:[\\p{L}']+ ){0,4}mesurée?s?|(?:chiffre|estimation|valeur|calcul)s? précise?s?"
+            + "|(?:énergie|consommation|carbone|co2|émissions?|puissance) (?:réelle?s?|vraie?s?)")
+    },
+    {
+        // A fix counts as confirmed when a sealed day after it holds no detection (ActionConfirmation.Judge):
+        // an absence on the traffic observed, not a measurement.
+        what: "a fix confirmed by a measurement",
+        en: words("confirm(?:s|ed)? by (?:the )?measure(?:ment)?s?|measure(?:ment)?s? (?:\\p{L}+ )?"
+            + "(?:confirm(?:s|ed)?|back(?:s|ed)?|says?)|full days? of measurements?"),
+        fr: words("confirmée?s? par (?:la|les) mesures?|mesures? (?:\\p{L}+ )?(?:confirm\\p{L}*|soutienn\\p{L}*|disent)"
+            + "|journées? complètes? de mesures?")
+    },
+    {
+        what: "a statistical or calibration claim no code backs",
+        en: words("unbiased|significant(?:ly)?(?! figures?)|statistically|runtime-calibrated|tamper-?proof"),
+        fr: words("non[- ]biaisée?s?|non manipulable|(?<!chiffres? )significati(?:f|fs|ve|ves|vement)"
+            + "|statistiquement|calibrée?s? à l'exécution|infalsifiable")
+    }
+];
+
+// Each kept occurrence: the table, the key and the phrase around the match, never a whole word.
+const OVERCLAIM_EXCEPTIONS = [
+    {table: "screen", lang: "en", key: "recap.name.save", phrase: "Save",
+        why: "the button that stores a recap's display name, not a carbon saving"}
+];
+
+/**
+ * The frozen texts of a HubText.cs source, one table per language, with the count of `["key"] =` lines of
+ * each so a value the reader cannot parse (verbatim, interpolated, concatenated) fails instead of vanishing.
+ */
+function frozenTables(source) {
+    const [english, french] = source.split("FrozenDictionary<string, string> French");
+    const unescape = value => value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+        .replace(/\\(.)/g, "$1");
+    const table = part => Object.fromEntries([...part.matchAll(/\["([^"]+)"\]\s*=\s*"((?:[^"\\]|\\.)*)"(?=\s*[,}])/g)]
+        .map(match => [match[1], unescape(match[2])]));
+    const entries = part => (part.match(/^\s*\["[^"]+"\]\s*=/gm) || []).length;
+    return {en: table(english), fr: table(french), lines: {en: entries(english), fr: entries(french)}};
+}
+
+/** Every overclaim in `tables`, as "table lang key: match", and the exceptions none of them used. */
+function overclaims(tables, exceptions) {
+    const found = [];
+    const used = new Set();
+    for (const [name, byLang] of Object.entries(tables)) {
+        for (const lang of ["en", "fr"]) {
+            for (const [key, value] of Object.entries(byLang[lang])) {
+                for (const claim of OVERCLAIMS) {
+                    for (const match of value.matchAll(claim[lang])) {
+                        const kept = exceptions.find(entry => entry.table === name && entry.lang === lang
+                            && entry.key === key && covers(value, entry.phrase, match));
+                        if (kept) used.add(kept);
+                        else found.push(name + " " + lang + " " + key + ": " + match[0]);
+                    }
+                }
+            }
+        }
+    }
+    return {found, unused: exceptions.filter(entry => !used.has(entry))};
+}
+
+/** Whether one occurrence of `phrase` in `value` holds the whole of `match`. */
+function covers(value, phrase, match) {
+    for (let at = value.indexOf(phrase); at >= 0; at = value.indexOf(phrase, at + 1)) {
+        if (at <= match.index && match.index + match[0].length <= at + phrase.length) return true;
+    }
+    return false;
+}
+
+test("no screen or frozen text claims more than the Hub computes", () => {
+    // The check itself catches each kind, and an exception covers only its own phrase.
+    const sample = {
+        en: {a: "What a fix saved", b: "half to twice the figure", c: "measured, not estimated", d: "a significant drop",
+            e: "Save", f: "Save the saving", g: "Confirmed by the measurements",
+            h: "Waiting for a full day of measurements"},
+        fr: {a: "ce que la correction a économisé", b: "une fourchette", c: "un résultat mesuré", d: "non biaisé",
+            e: "un chiffre significatif", f: "ce que ce travail coûte en carbone", g: "là, les mesures le soutiennent",
+            h: "En attente d'une journée complète de mesures"}
+    };
+    const exceptions = [{table: "t", lang: "en", key: "e", phrase: "Save", why: "x"},
+        {table: "t", lang: "en", key: "f", phrase: "Save", why: "x"}];
+    assert.deepEqual(overclaims({t: sample}, exceptions).found, ["t en a: saved", "t en b: half to twice",
+        "t en c: measured, not estimated", "t en d: significant", "t en f: saving",
+        "t en g: Confirmed by the measurements", "t en h: full day of measurements", "t fr a: économisé",
+        "t fr b: fourchette", "t fr c: résultat mesuré", "t fr d: non biaisé", "t fr f: coûte en carbone",
+        "t fr g: mesures le soutiennent", "t fr h: journée complète de mesures"]);
+    // A frozen value keeps its escapes decoded: a no-break space glued to a word does not hide it.
+    const cs = '["k"] = "a",\nFrozenDictionary<string, string> French\n["k"] =\n    "«\\u00A0économie\\u00A0» ici"\n}';
+    const {lines: sampleLines, ...frozenSample} = frozenTables(cs);
+    assert.equal(frozenSample.fr.k, "«\u00A0économie\u00A0» ici");
+    assert.deepEqual(sampleLines, {en: 1, fr: 1});
+    // A concatenated value reads as a missing key, so the count of entry lines tells it apart.
+    const joined = frozenTables('["k"] = "a" + "b",\n["j"] = "c",\nFrozenDictionary<string, string> French\n');
+    assert.deepEqual([Object.keys(joined.en), joined.lines.en], [["j"], 2]);
+    assert.deepEqual(overclaims({f: frozenSample}, []).found, ["f fr k: économie"]);
+    const {lines, ...frozen} = frozenTables(require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "..", "PerfSentinelHub", "Localization", "HubText.cs"), "utf8"));
+    assert.ok(Object.keys(frozen.en).length > 200, "read " + Object.keys(frozen.en).length + " frozen keys");
+    assert.deepEqual([Object.keys(frozen.en).length, Object.keys(frozen.fr).length], [lines.en, lines.fr]);
+    assert.deepEqual(Object.keys(frozen.fr).sort(), Object.keys(frozen.en).sort());
+    for (const entry of OVERCLAIM_EXCEPTIONS) assert.ok(entry.why.length > 10, "no reason for " + entry.key);
+    const result = overclaims({screen: TEXT, frozen}, OVERCLAIM_EXCEPTIONS);
+    assert.deepEqual(result.found, []);
+    // An exception no text needs any more is dropped, not kept as a blank cheque.
+    assert.deepEqual(result.unused, []);
+});
+
 test("an unknown code falls back to the detail", () => {
     assert.equal(PSL.problemText({code: "nope", detail: "X"}), "X");
     assert.equal(PSL.problemText({detail: "X"}), "X");
@@ -790,8 +925,25 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io"), "— aucune I/O évitable");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient", "pilotage"), "— non disponible");
     assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"),
-        "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2");
+        "< 1 g CO2e, estimation partielle, une partie de l'activité n'a pas d'estimation CO2");
     assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "au moins", figure: "~2 kg", unit: "CO2e"});
+    assert.equal(PSL.co2Text(500, 0, null, "tech", undefined, 100, 5000, "proxy"),
+        "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10");
+    const pilotage = PSL.co2Text(500, 0, null, "pilotage", undefined, 100, 5000, "proxy");
+    assert.equal(pilotage, "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, "
+        + "d'où une plage aussi large");
+    assert.doesNotMatch(pilotage, /proxy|E\/S/);
+    assert.equal(PSL.co2Text(5, 1, null, "tech", undefined, 0.5, 50),
+        "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient");
+    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g à 50 g CO2e, estimation "
+        + "partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO2");
+    assert.equal(PSL.co2Text(2000000, 0, null, "tech", undefined, 1234567, 12345678),
+        "1\u202f230 kg à 12\u202f300 kg CO2e, estimation");
+    assert.equal(PSL.co2Text(2000, 1, null, "tech", undefined, 400, 20000, "proxy"),
+        "au moins 400 g à 20 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient");
+    assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
+        "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, "
+        + "d'où une plage aussi large, une partie de l'activité n'a pas d'estimation CO2");
     assert.equal(PSL.trendText("up", 0.35), "+35 %");
     assert.equal(PSL.trendText("down", -0.2), "-20 %");
     assert.equal(PSL.trendText("down", -0.004), "0 %");
@@ -801,7 +953,7 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.trendText("gone", null), "disparu");
     assert.equal(PSL.trendText("unknown", null), "");
     assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée par le moteur");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète de mesures");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète d'observation");
     assert.equal(PSL.periodText({kind: "week", from: "2026-10-26", to: "2026-11-01", in_progress: true}),
         "du 26 oct. 2026 au 1er nov. 2026, en cours");
     assert.equal(PSL.periodText({kind: "day", from: "2026-10-29", to: "2026-10-29", in_progress: false}),
@@ -964,7 +1116,7 @@ const CARD_RULES_EN = {
     previous_uncovered_days: "No curve for October 2026. The curve compares with September 2026, and some of its days were not recorded. A story or a collective card still works for October 2026.",
     previous_open_day: "No curve for October 2026. The curve compares with September 2026, and some of its days are still being counted. A story or a collective card still works for October 2026.",
     previous_overflow: "No curve for October 2026. The curve compares with September 2026, and on some of its days there were too many different problems to count each one. A story or a collective card still works for October 2026.",
-    no_confirmed_fix: "No fix of this period is confirmed by the measure yet.",
+    no_confirmed_fix: "No fix of this period is confirmed by observation yet.",
     unknown_fix: "This fix is not among the confirmed fixes of the period. Pick one from the list.",
     unprintable_fix: "This fix's service or endpoint name is too long or holds a hidden character, so it cannot be printed on a card.",
     no_total_io: "The curve needs the total activity of each day, which this period or the one before does not hold yet.",

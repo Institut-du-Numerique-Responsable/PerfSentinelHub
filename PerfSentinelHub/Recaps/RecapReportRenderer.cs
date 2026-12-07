@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Jira;
@@ -15,7 +17,7 @@ namespace PerfSentinelHub.Recaps;
 ///     a reader with no script (a mail preview) still gets the light theme and the times in UTC. The
 ///     snapshot rides along in a JSON data island; every value shown goes through the HTML encoder.
 /// </summary>
-public static class RecapReportRenderer
+public static partial class RecapReportRenderer
 {
     internal const string ThemeScript =
         "if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';";
@@ -217,23 +219,48 @@ public static class RecapReportRenderer
         var lang = page.Lang;
         var tiles = snapshot.Tiles;
         var without = tiles.Co2SourcesWithoutCoefficient;
+        var (low, high, basis) = (tiles.Co2LowGrams, tiles.Co2HighGrams, tiles.Co2Basis);
         var (lead, figure, unit) =
-            RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang);
+            RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang, low, high);
         var known = tiles.Co2Grams is not null;
-        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") + E(figure) + Unit(unit);
-        var previous = tiles.PreviousCo2Grams is { } grams
-            ? RecapText.Co2Parts(grams, 0, null, RecapViewNames.Tech, lang).Figure
-            : null;
+        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") +
+                    Co2Figure(figure, page.T("recap.co2.range", ("low", ""), ("high", "")).Trim()) + Unit(unit);
+        // Without its "at least", a partial figure under a gram would read as whole: the line says it instead.
+        var magnitude = without > 0 && lead.Length == 0 ? "recap.tile.magnitude.partial" : "recap.tile.magnitude";
         Tile(html, page, page.T("recap.tile.co2"), snapshot.Period.InProgress, value,
         [
             known
-                ? page.T("recap.tile.magnitude",
-                    ("tail", RecapText.Co2Tail(without, snapshot.View, lang, tiles.Co2DaysWithoutCoefficient)))
+                ? page.T(magnitude,
+                    ("tail", RecapText.Co2Tail(without, snapshot.View, lang, tiles.Co2DaysWithoutCoefficient, low,
+                        high, basis)))
                 : "",
-            previous is null ? "" : PreviousText(page, previous)
+            PreviousText(page, KeepUnits(RecapText.Co2Previous(tiles.PreviousCo2Grams, tiles.PreviousCo2LowGrams,
+                tiles.PreviousCo2HighGrams, tiles.Co2Trend, tiles.Co2Change, lang)))
         ], true, RecapText.Co2(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang,
-            tiles.Co2DaysWithoutCoefficient));
+            tiles.Co2DaysWithoutCoefficient, new Co2Range(low, high, basis)));
     }
+
+    // A range's two bounds, the connector set small between them as the lead is, so they read as a pair. The
+    // spaces keep the text whole for a screen reader or a copy; the flex box lays the pieces out the same.
+    private static string Co2Figure(string figure, string connector)
+    {
+        var bounds = figure.Split(" " + connector + " ", 2, StringSplitOptions.None);
+        return bounds.Length == 2
+            ? E(KeepUnits(bounds[0])) + " " + SmallStart + E(connector) + "</small> " + E(KeepUnits(bounds[1]))
+            : E(KeepUnits(figure));
+    }
+
+    // A narrow tile wraps a range at "to", never between an amount, its "<" and its unit.
+    [return: NotNullIfNotNull(nameof(text))]
+    private static string? KeepUnits(string? text)
+    {
+        return text is null
+            ? null
+            : AmountUnit().Replace(text, "\u00a0$1").Replace("< ", "<\u00a0", StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(" (k?g)(?![a-z])")]
+    private static partial Regex AmountUnit();
 
     // A tile's label, value and lines, each written where the tile shows it.
 #pragma warning disable S107

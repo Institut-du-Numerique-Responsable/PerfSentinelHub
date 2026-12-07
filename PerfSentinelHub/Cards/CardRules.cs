@@ -83,7 +83,7 @@ public static class CardRules
             "open_day" => "Some days of this period are still being counted. Try again tomorrow.",
             "overflow" =>
                 "On some days of this period there were too many different problems to count each one, so its figures are not whole.",
-            "no_confirmed_fix" => "No fix of this period is confirmed by the measure yet.",
+            "no_confirmed_fix" => "No fix of this period is confirmed by observation yet.",
             "unknown_fix" => "This fix is not among the confirmed fixes of the period. Pick one from the list.",
             "unprintable_fix" =>
                 "This fix's service or endpoint name is too long or holds a hidden character, so it cannot be printed on a card.",

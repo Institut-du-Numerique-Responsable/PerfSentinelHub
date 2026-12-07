@@ -104,6 +104,99 @@ public sealed class DetectionStorageTests : IAsyncLifetime
         Assert.Equal("3.0 1.5 120 900", await ScalarAsync(CarbonRow));
     }
 
+    private const string ScoringRow = """
+                                      SELECT IFNULL(avoidable_gco2_high, '-') || ' ' || IFNULL(energy_models, '-') || ' '
+                                        || IFNULL(traces_analyzed, '-') || ' ' || IFNULL(n_plus_one_threshold, '-') || ' '
+                                        || IFNULL(n_plus_one_window_ms, '-')
+                                      FROM detection_days;
+                                      """;
+
+    private static DetectionLedgerPage ScoringPage(
+        double? high = null,
+        string[]? models = null,
+        long? traces = null,
+        Dictionary<string, long>? byService = null,
+        long? nPlusOneThreshold = null,
+        long? nPlusOneWindowMs = null)
+    {
+        var thresholds = nPlusOneThreshold is null && nPlusOneWindowMs is null
+            ? null
+            : new DetectionThresholds(null, null, null, null, null, null, nPlusOneThreshold, nPlusOneWindowMs);
+        return new DetectionLedgerPage(
+            Ledger, 1_799_000_000_000, Day, Day, null, [],
+            [
+                new DetectionDayRow(Day, false, false, 0, 0, 0, 0, 1.0, Thresholds: thresholds,
+                    AvoidableGco2High: high, EnergyModels: models, TracesAnalyzed: traces, TracesByService: byService)
+            ],
+            null);
+    }
+
+    [Fact]
+    public async Task Scoring_fields_absent_then_present_keep_the_present_values()
+    {
+        await PollAsync(ScoringPage());
+        Assert.Equal("- - - - -", await ScalarAsync(ScoringRow));
+
+        await PollAsync(ScoringPage(130.0, ["alumet_rapl", "io_proxy_v3"], 9000, nPlusOneThreshold: 5,
+            nPlusOneWindowMs: 500));
+        Assert.Equal("130.0 alumet_rapl,io_proxy_v3 9000 5 500", await ScalarAsync(ScoringRow));
+
+        await PushAsync(ScoringPage());
+        Assert.Equal("130.0 alumet_rapl,io_proxy_v3 9000 5 500", await ScalarAsync(ScoringRow));
+    }
+
+    [Fact]
+    public async Task Energy_models_keep_the_longer_set_whatever_the_order()
+    {
+        await PushAsync(ScoringPage(models: ["alumet_rapl", "io_proxy_v3"]));
+        await PushAsync(ScoringPage(models: ["io_proxy_v3"]));
+        Assert.Equal("alumet_rapl,io_proxy_v3", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+
+        await ScalarAsync("DELETE FROM detection_days;");
+        await PushAsync(ScoringPage(models: ["io_proxy_v3"]));
+        await PushAsync(ScoringPage(models: ["alumet_rapl", "io_proxy_v3"]));
+        Assert.Equal("alumet_rapl,io_proxy_v3", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+    }
+
+    [Fact]
+    public async Task Energy_models_of_equal_length_converge_whatever_the_order()
+    {
+        await PushAsync(ScoringPage(models: ["alumet_rapl"]));
+        await PushAsync(ScoringPage(models: ["kepler_rapl"]));
+        Assert.Equal("kepler_rapl", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+
+        await ScalarAsync("DELETE FROM detection_days;");
+        await PushAsync(ScoringPage(models: ["kepler_rapl"]));
+        await PushAsync(ScoringPage(models: ["alumet_rapl"]));
+        Assert.Equal("kepler_rapl", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+    }
+
+    [Fact]
+    public async Task Traces_by_service_merge_by_maximum_and_survive_an_absent_page()
+    {
+        await PushAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 6000, ["_other"] = 12 }));
+        await PollAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 7000 }));
+        await PollAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 6500 }));
+        await PushAsync(ScoringPage());
+
+        Assert.Equal("_other=12,orders=7000", await ScalarAsync("""
+                                                                SELECT group_concat(service || '=' || traces, ',')
+                                                                FROM (SELECT service, traces FROM detection_day_services
+                                                                      ORDER BY service);
+                                                                """));
+    }
+
+    [Fact]
+    public async Task The_n_plus_one_thresholds_merge_by_maximum()
+    {
+        await PushAsync(ScoringPage(nPlusOneThreshold: 3, nPlusOneWindowMs: 400));
+        await PushAsync(ScoringPage(nPlusOneThreshold: 5, nPlusOneWindowMs: 500));
+        await PushAsync(ScoringPage(nPlusOneThreshold: 3));
+
+        Assert.Equal("5 500", await ScalarAsync(
+            "SELECT IFNULL(n_plus_one_threshold, '-') || ' ' || IFNULL(n_plus_one_window_ms, '-') FROM detection_days;"));
+    }
+
     private static DetectionLedgerPage SignalPage(long? belowThresholdPasses, DetectionThresholds? thresholds = null)
     {
         return new DetectionLedgerPage(

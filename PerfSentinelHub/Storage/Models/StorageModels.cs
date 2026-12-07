@@ -471,7 +471,9 @@ public sealed record DetectionCountRow(
 /// <summary>
 ///     What one UTC epoch day of a ledger covers: sealed or open, and every reason its counts fall short.
 ///     The four after the sampling rate are the day's carbon inputs, null on an engine that does not
-///     send them, and Thresholds the detection thresholds the daemon applied (C1).
+///     send them, and Thresholds the detection thresholds the daemon applied (C1). The last four are
+///     the carbon upper bound, the sorted distinct energy-model labels, the traces scored and the traces
+///     each service appears in (engine 0.51.0), null on an older engine or when the day has none.
 /// </summary>
 public sealed record DetectionDayRow(
     int Day,
@@ -486,7 +488,11 @@ public sealed record DetectionDayRow(
     long? AvoidableIoOps = null,
     double? AvoidableGco2Low = null,
     long? TotalIoOps = null,
-    DetectionThresholds? Thresholds = null);
+    DetectionThresholds? Thresholds = null,
+    double? AvoidableGco2High = null,
+    IReadOnlyList<string>? EnergyModels = null,
+    long? TracesAnalyzed = null,
+    IReadOnlyDictionary<string, long>? TracesByService = null);
 
 /// <summary>The thresholds the daemon applied that day (C1), each null when the engine did not send it.</summary>
 public sealed record DetectionThresholds(
@@ -495,7 +501,9 @@ public sealed record DetectionThresholds(
     long? MaxFanout,
     long? ChattyThreshold,
     long? PoolSaturationThreshold,
-    long? SerializedMinCalls);
+    long? SerializedMinCalls,
+    long? NPlusOneThreshold = null,
+    long? NPlusOneWindowMs = null);
 
 /// <summary>One source's day of the scope's activity, as a share card's curve sums it.</summary>
 public sealed record DayTotals(
@@ -503,7 +511,8 @@ public sealed record DayTotals(
     int Day,
     long? AvoidableIoOps,
     long? TotalIoOps,
-    double? AvoidableGco2Low);
+    double? AvoidableGco2Low,
+    double? AvoidableGco2High);
 
 /// <summary>
 ///     A sealed day a fixed signature was not detected at one source while the daemon still saw it pass below its

@@ -86,12 +86,13 @@ public sealed record CardFiguresBlock(
     long? ConfirmedFixesCount = null,
     long? PreviousFixesCount = null,
     long? ServicesCount = null,
-    CardFamilies? FixesByFamilyCount = null);
+    CardFamilies? FixesByFamilyCount = null,
+    long? Co2HighUg = null);
 
 public sealed record CardFamilies(int ExtraCalls, int SlowCalls, int CallArchitecture);
 
 /// <summary>The volume a story's fix removed over the period before its done day; Hub-internal.</summary>
-public sealed record CardBefore(RecapPeriod Period, long? Ops, long? Co2LowUg);
+public sealed record CardBefore(RecapPeriod Period, long? Ops, long? Co2LowUg, long? Co2HighUg);
 
 /// <summary>One period of the curve; only its ratio is signed, the dates and totals stay in the Hub.</summary>
 public sealed record CardPoint(string From, string To, long WastePermille, long AvoidableOps, long TotalOps);

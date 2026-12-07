@@ -359,11 +359,12 @@ offers Try again, and what is ticked is kept.
 
 The page reads like an agenda. Under the period line, the notes (sampled traces, traces shed under
 memory pressure) and, when a daemon restarted or a day is not sealed yet, a banner saying the
-comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estimate (an order of
-magnitude, "at least" when a source sends no coefficient, never a ranking key), the active findings
-with the acknowledged ones counted apart, and the actions with what the engine confirmed. While the
-period is in progress the first two say so, and trends compare only its closed days with the same
-days of the previous period. Seven "?" explain the period, the tiles, the ranking and what moved.
+comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estimate (the share
+attributed to the avoidable I/O in proportion to its count, an order of magnitude, "at least" when a
+source sends no coefficient, never a ranking key), the active findings with the acknowledged ones
+counted apart, and the actions with what the engine confirmed. While the period is in progress the
+first two say so, and trends compare only its closed days with the same days of the previous period.
+Seven "?" explain the period, the tiles, the ranking and what moved.
 
 What to fix first lists the unacknowledged findings, those with avoidable I/O first by volume, the
 others by severity below a separator, ten at first and every one behind Show all. A card carries the
@@ -435,7 +436,7 @@ address in that address's own language, see [the configuration](CONFIGURATION.md
 ## Share cards
 
 Under the reports, when the Hub signs cards (`Hub:Cards:Organisation` is set and you may create cards),
-Share a result turns a measured result into an image or a carousel to post. As in the recap, no
+Share a result turns the result of a closed period into an image or a carousel to post. As in the recap, no
 language model writes a card: the Hub computes every figure and the engine prints fixed wording. It
 reads and writes
 `/api/cards/*` ([the API](API.md#share-cards)). The section stays closed behind Create a card. When
@@ -448,7 +449,7 @@ the Hub's engine has no `card` subcommand, a banner says so in place of the sect
 
 The form reads in the order one decides. What to tell is a story (one confirmed fix, in everyday
 words), a curve (how much of the work was avoidable, period after period) or a collective (how many
-fixes the measure confirmed, and where). The period is a week, month, quarter, half-year or year,
+fixes were confirmed by observation, and where). The period is a week, month, quarter, half-year or year,
 picked with arrows that stop at the last closed one, so a period still running cannot be chosen. It
 starts on the recap filter's period when that one is closed. Under it the screen says what the period
 holds before anything is signed: the days recorded and the sources, the days with a restart, the share
@@ -457,7 +458,7 @@ service of that environment: the service and namespace filters do not apply. A p
 cover shows the Hub's reason and disables Preview and Download; a curve whose previous period is not
 whole offers a story or a collective card instead.
 
-A story lists the fixes the measure confirmed in the period, the one with the largest volume before
+A story lists the fixes confirmed by observation in the period, the one with the largest volume before
 the fix picked first, beyond five behind Show all. Its everyday name is pre-filled from the name
 remembered for the endpoint, and a box remembers a new one for everybody, when your access holds
 `labels.write`; otherwise the box is disabled and a sentence says why, and the card still prints the
@@ -486,6 +487,11 @@ browser. Country of the equivalences picks the table the card's everyday equival
 France, United Kingdom or United States, starting from `Hub:Cards:Country`, France when it is unset.
 Another country sends France and says so under the choice, since Perf Sentinel has no table for other
 countries yet. The country is not remembered: a reload starts again from the Hub's.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_dark.svg">
+  <img alt="A share card prepared by the Hub, signed by the engine, its key published and the card checked" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card.svg">
+</picture>
 
 Administrators also get Signing key and organisation, folded and reachable while the section is
 closed: the record name and each key's DNS line, the `.well-known` file indented for reading and

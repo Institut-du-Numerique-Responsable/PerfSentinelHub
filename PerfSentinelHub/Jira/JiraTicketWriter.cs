@@ -13,8 +13,8 @@ namespace PerfSentinelHub.Jira;
 public sealed record JiraResumeFacts(string? PreviousKey, int DoneDay, int DetectionsSince);
 
 /// <summary>
-///     Everything a ticket says, as the engine and the Hub's labels gave it. <c>Co2Grams</c> is the finding's
-///     estimate (null when there is none) and <c>Language</c> is en or fr.
+///     Everything a ticket says, as the engine and the Hub's labels gave it. <c>Co2</c> is the finding's
+///     estimate, with its range and basis (null when there is none) and <c>Language</c> is en or fr.
 /// </summary>
 public sealed record JiraTicketFacts(
     string FindingType,
@@ -24,7 +24,7 @@ public sealed record JiraTicketFacts(
     string? EndpointLabel,
     string? Template,
     long ExtraIoOps,
-    double? Co2Grams,
+    Co2Estimate? Co2,
     string? Suggestion,
     string? SuggestedFix,
     string? CodeLocation,
@@ -77,8 +77,8 @@ public static class JiraTicketWriter
         blocks.Add(Line(
             HubText.Get(lang, "jira.ticket.volume", ("label", RecapText.Labels(RecapViewNames.Tech, lang).Io)),
             new JiraSpan(RecapText.Number(facts.ExtraIoOps, lang))));
-        if (facts.Co2Grams is { } grams && double.IsFinite(grams) && grams > 0)
-            blocks.Add(Line(Label(lang, "co2"), new JiraSpan(Carbon(grams, lang))));
+        if (facts.Co2 is { Grams: { } grams } co2 && double.IsFinite(grams) && grams > 0)
+            blocks.Add(Line(Label(lang, "co2"), new JiraSpan(Carbon(co2, lang))));
         AddText(blocks, Label(lang, "suggestion"), facts.Suggestion);
         AddText(blocks, Label(lang, "fix"), facts.SuggestedFix);
         AddText(blocks, Label(lang, "location"), facts.CodeLocation, true);
@@ -144,10 +144,11 @@ public static class JiraTicketWriter
         return string.IsNullOrWhiteSpace(label) ? value : value + " (" + label + ")";
     }
 
-    // The recap's rounding: one significant figure, "< 1 g" under a gram.
-    private static string Carbon(double grams, string lang)
+    // The recap's own sentence, already rounded by the estimate: "at least" and the missing sources, the range and its basis.
+    private static string Carbon(Co2Estimate co2, string lang)
     {
-        return RecapText.Co2(RecapCo2.Magnitude(grams), 0, null, RecapViewNames.Tech, lang);
+        return RecapText.Co2(co2.Grams, co2.SourcesWithoutCoefficient, co2.MissingReason, RecapViewNames.Tech, lang,
+            co2.DaysWithoutCoefficient, new Co2Range(co2.LowGrams, co2.HighGrams, co2.Basis));
     }
 
     private static string Resumed(JiraResumeFacts resume, string lang)

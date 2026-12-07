@@ -28,6 +28,13 @@ public sealed class DisclosureRendererTests : IDisposable
                                     "integrity":{"content_hash":"sha256:aaaa"}}
                                    """;
 
+    // The same report on schema v1.9, with the carbon bounds it publishes.
+    internal static readonly string ReportV19 = Report
+        .Replace("/v1.7", "/v1.9", StringComparison.Ordinal)
+        .Replace("\"total_carbon_kgco2eq\":1.91,",
+            "\"total_carbon_kgco2eq\":1.91,\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":11.9,",
+            StringComparison.Ordinal);
+
     private readonly string _workspace =
         Path.Combine(Path.GetTempPath(), $"perf-sentinel-hub-render-{Guid.NewGuid():N}");
 
@@ -146,6 +153,31 @@ public sealed class DisclosureRendererTests : IDisposable
         Assert.Equal(
             """{"energy_kwh":18.42,"carbon_kgco2eq":1.91,"avoidable_ratio":0.18,"coverage":0.91,"applications_declared":4,"applications_measured":3,"applications":[{"name":"Checkout","energy_kwh":9.4},{"name":"billing","energy_kwh":2.1}]}""",
             envelope.FiguresJson);
+    }
+
+    [Fact]
+    public void A_v19_envelope_carries_its_carbon_bounds()
+    {
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(ReportV19), out var envelope));
+
+        Assert.Contains("\"carbon_kgco2eq\":1.91,\"carbon_low_kgco2eq\":0.18,\"carbon_high_kgco2eq\":11.9,",
+            envelope.FiguresJson, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"total_carbon_kgco2eq_low\":0.18,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":2.5,\"total_carbon_kgco2eq_high\":11.9,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":1.5,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":-1,\"total_carbon_kgco2eq_high\":11.9,")]
+    public void An_envelope_drops_bounds_that_are_partial_or_do_not_frame_the_figure(string bounds)
+    {
+        var report = Report.Replace("\"total_carbon_kgco2eq\":1.91,", "\"total_carbon_kgco2eq\":1.91," + bounds,
+            StringComparison.Ordinal);
+
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(report), out var envelope));
+
+        Assert.DoesNotContain("carbon_low_kgco2eq", envelope.FiguresJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("carbon_high_kgco2eq", envelope.FiguresJson, StringComparison.Ordinal);
     }
 
     [Fact]

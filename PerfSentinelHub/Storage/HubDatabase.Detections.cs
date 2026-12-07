@@ -26,11 +26,11 @@ public sealed partial class HubDatabase
                                                  """;
 
     // A day keeps the lowest sampling rate it was ever read at, and a sealed day stays sealed.
-    // The four carbon columns merge by a null-tolerant maximum: NULL there means "not yet
-    // accumulated", unlike overflow_extra_io_ops where NULL means green off and stays sticky.
-    // The six thresholds take the same maximum, written COALESCE(MAX(a, b), a, b): a day spanning
-    // two daemon configurations keeps the looser threshold, which every pass below either one is
-    // also below.
+    // The four carbon columns, the high bound and the analyzed traces merge by a null-tolerant
+    // maximum: NULL there means "not yet accumulated", unlike overflow_extra_io_ops where NULL
+    // means green off and stays sticky. The eight thresholds take the same maximum, written
+    // COALESCE(MAX(a, b), a, b): a day spanning two daemon configurations keeps the largest value
+    // seen for each, so the merge does not depend on the order the pages arrive in.
     private const string DetectionDayUpsert = """
                                               INSERT INTO detection_days(
                                                 source_id, ledger_id, day, sealed, gap, overflow_detections,
@@ -38,14 +38,16 @@ public sealed partial class HubDatabase
                                                 last_read_ms, avoidable_gco2, avoidable_io_ops, avoidable_gco2_low,
                                                 total_io_ops, slow_query_threshold_ms, slow_http_threshold_ms,
                                                 max_fanout, chatty_threshold, pool_saturation_threshold,
-                                                serialized_min_calls)
+                                                serialized_min_calls, avoidable_gco2_high, energy_models,
+                                                traces_analyzed, n_plus_one_threshold, n_plus_one_window_ms)
                                               VALUES ($source_id, $ledger_id, $day, $sealed, $gap, $overflow_detections,
                                                       $overflow_extra_io_ops, $shed_traces, $ingest_rejected,
                                                       $sampling_rate, $observed_at, $avoidable_gco2,
                                                       $avoidable_io_ops, $avoidable_gco2_low, $total_io_ops,
                                                       $slow_query_threshold_ms, $slow_http_threshold_ms, $max_fanout,
                                                       $chatty_threshold, $pool_saturation_threshold,
-                                                      $serialized_min_calls)
+                                                      $serialized_min_calls, $avoidable_gco2_high, $energy_models,
+                                                      $traces_analyzed, $n_plus_one_threshold, $n_plus_one_window_ms)
                                               ON CONFLICT(source_id, ledger_id, day) DO UPDATE SET
                                                 sealed = MAX(detection_days.sealed, excluded.sealed),
                                                 gap = MAX(detection_days.gap, excluded.gap),
@@ -86,7 +88,35 @@ public sealed partial class HubDatabase
                                                   detection_days.pool_saturation_threshold, excluded.pool_saturation_threshold),
                                                 serialized_min_calls = COALESCE(
                                                   MAX(detection_days.serialized_min_calls, excluded.serialized_min_calls),
-                                                  detection_days.serialized_min_calls, excluded.serialized_min_calls);
+                                                  detection_days.serialized_min_calls, excluded.serialized_min_calls),
+                                                avoidable_gco2_high = CASE WHEN detection_days.avoidable_gco2_high IS NULL THEN excluded.avoidable_gco2_high
+                                                                      WHEN excluded.avoidable_gco2_high IS NULL THEN detection_days.avoidable_gco2_high
+                                                                      ELSE MAX(detection_days.avoidable_gco2_high, excluded.avoidable_gco2_high) END,
+                                                -- The engine never drops a model from a day under way, so the longer list is the union;
+                                                -- between two of the same length the greater string wins, whatever the order.
+                                                energy_models = CASE WHEN detection_days.energy_models IS NULL
+                                                                       OR length(excluded.energy_models) > length(detection_days.energy_models)
+                                                                       OR (length(excluded.energy_models) = length(detection_days.energy_models)
+                                                                           AND excluded.energy_models > detection_days.energy_models)
+                                                                     THEN COALESCE(excluded.energy_models, detection_days.energy_models)
+                                                                     ELSE detection_days.energy_models END,
+                                                traces_analyzed = CASE WHEN detection_days.traces_analyzed IS NULL THEN excluded.traces_analyzed
+                                                                  WHEN excluded.traces_analyzed IS NULL THEN detection_days.traces_analyzed
+                                                                  ELSE MAX(detection_days.traces_analyzed, excluded.traces_analyzed) END,
+                                                n_plus_one_threshold = COALESCE(
+                                                  MAX(detection_days.n_plus_one_threshold, excluded.n_plus_one_threshold),
+                                                  detection_days.n_plus_one_threshold, excluded.n_plus_one_threshold),
+                                                n_plus_one_window_ms = COALESCE(
+                                                  MAX(detection_days.n_plus_one_window_ms, excluded.n_plus_one_window_ms),
+                                                  detection_days.n_plus_one_window_ms, excluded.n_plus_one_window_ms);
+                                              """;
+
+    // A day's traces per service, by the same maximum: a page without the key leaves them as they are.
+    private const string DetectionDayServiceUpsert = """
+                                                     INSERT INTO detection_day_services(source_id, ledger_id, day, service, traces)
+                                                     VALUES ($source_id, $ledger_id, $day, $service, $traces)
+                                                     ON CONFLICT(source_id, ledger_id, day, service) DO UPDATE SET
+                                                       traces = MAX(detection_day_services.traces, excluded.traces);
                                               """;
 
     // below_threshold_passes takes the null-tolerant maximum: a copy from an engine before C1
@@ -243,6 +273,9 @@ public sealed partial class HubDatabase
         DetectionLedgerPage page, bool sealable, long observedAtMs, CancellationToken cancellationToken)
     {
         var parameters = command.Parameters;
+        await using var services = command.Connection!.CreateCommand();
+        services.Transaction = command.Transaction;
+        services.CommandText = DetectionDayServiceUpsert;
         command.CommandText = DetectionDayUpsert;
         foreach (var day in page.Days)
         {
@@ -259,7 +292,28 @@ public sealed partial class HubDatabase
             parameters.AddWithValue("$avoidable_io_ops", (object?)day.AvoidableIoOps ?? DBNull.Value);
             parameters.AddWithValue("$avoidable_gco2_low", (object?)day.AvoidableGco2Low ?? DBNull.Value);
             parameters.AddWithValue("$total_io_ops", (object?)day.TotalIoOps ?? DBNull.Value);
+            parameters.AddWithValue("$avoidable_gco2_high", (object?)day.AvoidableGco2High ?? DBNull.Value);
+            parameters.AddWithValue("$energy_models",
+                day.EnergyModels is { } models ? string.Join(',', models) : DBNull.Value);
+            parameters.AddWithValue("$traces_analyzed", (object?)day.TracesAnalyzed ?? DBNull.Value);
             BindThresholds(parameters, day.Thresholds);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            await UpsertDetectionDayServicesAsync(services, sourceId, page.LedgerId, day, observedAtMs,
+                cancellationToken);
+        }
+    }
+
+    private static async Task UpsertDetectionDayServicesAsync(SqliteCommand command, string sourceId,
+        string ledgerId, DetectionDayRow day, long observedAtMs, CancellationToken cancellationToken)
+    {
+        if (day.TracesByService is not { } byService)
+            return;
+        foreach (var (service, traces) in byService)
+        {
+            BindLedger(command.Parameters, sourceId, ledgerId, observedAtMs);
+            command.Parameters.AddWithValue("$day", day.Day);
+            command.Parameters.AddWithValue("$service", service);
+            command.Parameters.AddWithValue("$traces", traces);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
@@ -301,6 +355,8 @@ public sealed partial class HubDatabase
         parameters.AddWithValue(
             "$pool_saturation_threshold", (object?)thresholds?.PoolSaturationThreshold ?? DBNull.Value);
         parameters.AddWithValue("$serialized_min_calls", (object?)thresholds?.SerializedMinCalls ?? DBNull.Value);
+        parameters.AddWithValue("$n_plus_one_threshold", (object?)thresholds?.NPlusOneThreshold ?? DBNull.Value);
+        parameters.AddWithValue("$n_plus_one_window_ms", (object?)thresholds?.NPlusOneWindowMs ?? DBNull.Value);
     }
 
     /// <summary>

@@ -89,7 +89,7 @@ public sealed class CardFiguresTests
     public void Co2_is_written_only_with_the_volume_before()
     {
         var (figures, period) = CardFigures.StoryFigures(
-            NPlusOne(), RecapPeriodKind.Month, new CardBefore(September, null, 5_700_000), null);
+            NPlusOne(), RecapPeriodKind.Month, new CardBefore(September, null, 5_700_000, 57_000_000), null);
 
         Assert.Equal(new CardFiguresBlock(41), figures);
         Assert.Null(period);
@@ -99,8 +99,8 @@ public sealed class CardFiguresTests
     public void The_before_fix_period_is_the_one_summed()
     {
         var (volume, volumePeriod) = CardFigures.StoryFigures(
-            NPlusOne(), RecapPeriodKind.Month, new CardBefore(September, 1900, 5_700_000), null);
-        Assert.Equal(new CardFiguresBlock(41, BeforeFixOps: 1900, Co2LowUg: 5_700_000), volume);
+            NPlusOne(), RecapPeriodKind.Month, new CardBefore(September, 1900, 5_700_000, 57_000_000), null);
+        Assert.Equal(new CardFiguresBlock(41, BeforeFixOps: 1900, Co2LowUg: 5_700_000, Co2HighUg: 57_000_000), volume);
         Assert.Equal(new CardDayRange("2026-09-01", "2026-09-30"), volumePeriod);
 
         var (threshold, thresholdPeriod) = CardFigures.StoryFigures(Slow(), RecapPeriodKind.Month, null, 500);
@@ -157,16 +157,40 @@ public sealed class CardFiguresTests
         Assert.Equal(
             new CardPoint("2026-10-01", "2026-10-31", 333, 1, 3),
             CardFigures.Point(October,
-                [new DayTotals("a", first, 1, 3, null), new DayTotals("b", first, 4, null, null)]));
-        Assert.Null(CardFigures.Point(October, [new DayTotals("a", first, 1, null, null)]));
+                [new DayTotals("a", first, 1, 3, null, null), new DayTotals("b", first, 4, null, null, null)]));
+        Assert.Null(CardFigures.Point(October, [new DayTotals("a", first, 1, null, null, null)]));
         Assert.Null(CardFigures.Point(October, []));
     }
 
     [Fact]
     public void A_point_with_more_avoidable_than_total_is_null()
     {
-        Assert.Null(CardFigures.Point(October, [new DayTotals("a", October.FromDay, 4, 3, null)]));
-        Assert.Null(CardFigures.Point(October, [new DayTotals("a", October.FromDay, 0, 0, null)]));
+        Assert.Null(CardFigures.Point(October, [new DayTotals("a", October.FromDay, 4, 3, null, null)]));
+        Assert.Null(CardFigures.Point(October, [new DayTotals("a", October.FromDay, 0, 0, null, null)]));
+    }
+
+    [Fact]
+    public void The_co2_range_is_a_pair_with_the_high_bound_at_least_the_low_one()
+    {
+        Assert.Equal<(long?, long?)>((5_700_000, 57_000_000), CardFigures.Co2Range((5.7, 57.0)));
+        Assert.Equal<(long?, long?)>((5_700_000, 5_700_000), CardFigures.Co2Range((5.7, 5.7)));
+        // Both floor to zero: still a pair, the engine takes an equal high bound.
+        Assert.Equal<(long?, long?)>((0, 0), CardFigures.Co2Range((0.0000001, 0.0000004)));
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Range(null));
+        // The engine refuses a high bound under the low one.
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Range((57.0, 5.7)));
+        // One bound past the engine's integers would leave the other alone.
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Range((1.0, 10_000_000_000)));
+    }
+
+    [Fact]
+    public void Summed_bounds_come_together_or_not_at_all()
+    {
+        Assert.Equal<(long?, long?)>((900_000, 9_000_000), CardFigures.Co2Pair(900_000, 9_000_000));
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Pair(900_000, null));
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Pair(null, 9_000_000));
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Pair(9_000_000, 900_000));
+        Assert.Equal<(long?, long?)>((null, null), CardFigures.Co2Pair(1, long.MaxValue));
     }
 
     [Fact]
@@ -200,7 +224,7 @@ public sealed class CardFiguresTests
         var input = new CardInput(
             "story", "en", "fr", new CardPeriod("month", "2026-10-01", "2026-10-31"),
             new CardScope(null, ["src"], 31, 0, 1000),
-            new CardFiguresBlock(41, BeforeFixOps: 1900, Co2LowUg: 5_700_000),
+            new CardFiguresBlock(41, BeforeFixOps: 1900, Co2LowUg: 5_700_000, Co2HighUg: 57_000_000),
             new CardStory("n_plus_one_sql", "orders", "GET /orders", null, "2026-10-20"),
             new CardDayRange("2026-09-01", "2026-09-30"),
             new CardFree(null, null, null),
@@ -208,7 +232,7 @@ public sealed class CardFiguresTests
             1_791_793_800_000);
 
         Assert.Equal(
-            """{"angle":"story","lang":"en","equivalence_country":"fr","period":{"kind":"month","from":"2026-10-01","to":"2026-10-31"},"scope":{"sources":["src"],"covered_days":31,"restart_days":0,"sampled_permille":1000},"figures":{"cited_ops":41,"before_fix_ops":1900,"co2_low_ug":5700000},"story":{"finding_type":"n_plus_one_sql","service":"orders","endpoint":"GET /orders","done_at":"2026-10-20"},"before_fix_period":{"from":"2026-09-01","to":"2026-09-30"},"free":{},"org":{"name":"Acme"},"generated_at_ms":1791793800000}""",
+            """{"angle":"story","lang":"en","equivalence_country":"fr","period":{"kind":"month","from":"2026-10-01","to":"2026-10-31"},"scope":{"sources":["src"],"covered_days":31,"restart_days":0,"sampled_permille":1000},"figures":{"cited_ops":41,"before_fix_ops":1900,"co2_low_ug":5700000,"co2_high_ug":57000000},"story":{"finding_type":"n_plus_one_sql","service":"orders","endpoint":"GET /orders","done_at":"2026-10-20"},"before_fix_period":{"from":"2026-09-01","to":"2026-09-30"},"free":{},"org":{"name":"Acme"},"generated_at_ms":1791793800000}""",
             JsonSerializer.Serialize(input, CardJsonContext.Default.CardInput));
     }
 }

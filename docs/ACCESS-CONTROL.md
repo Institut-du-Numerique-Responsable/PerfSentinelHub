@@ -41,6 +41,11 @@ Check these as well, which no validator can:
 
 ## The model
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/access-decision_dark.svg">
+  <img alt="How a request gets what it asks for: the credential, who is asking, what it may do, the answer" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/access-decision.svg">
+</picture>
+
 ### Subject and identity
 
 Every caller has two strings. The **subject** is the authorization key: `Admins` and the

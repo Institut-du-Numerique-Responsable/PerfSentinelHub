@@ -58,7 +58,17 @@ which no read counts as a detection. A day object may carry `thresholds`, an obj
 integer keys `slow_query_threshold_ms`, `slow_http_threshold_ms`, `max_fanout`, `chatty_threshold`,
 `pool_saturation_threshold` and `serialized_min_calls`, the thresholds the daemon applied that
 day; a key the Hub does not know is ignored. Both are optional and merge by maximum, an absent
-value never lowering a stored one. Refusals count on
+value never lowering a stored one. From perf-sentinel 0.51.0, a day object may also carry
+`avoidable_gco2_high` (the high bound in grams of CO2eq, from 0 to 2^53), `energy_models` (at most
+16 labels matching `[a-z0-9_.+-]{1,64}`), `traces_analyzed` (an integer) and `traces_by_service`
+(an object of at most 1,025 services, each name of at most 256 characters with no control
+character, mapped to the integer count of traces it appears in), and `thresholds` the integer keys
+`n_plus_one_threshold` and `n_plus_one_window_ms`. The high bound, the analyzed traces, each
+service's traces and the two thresholds merge by maximum, an absent value never lowering a stored
+one; the longer list of energy models wins, since the engine never drops a model from a day under
+way. The length is that of the comma-joined text, and of two lists of the same length the one that
+sorts last byte by byte wins, so the merge does not depend on the order pages arrive in. They are
+absent on engines before 0.51.0. Refusals count on
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 A stored page answers `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` the number of count
@@ -624,11 +634,11 @@ logged.
 ## Recap
 
 `GET /api/recap` answers a review recap of one period: the findings worth a look first, what
-moved since the period before, what the teams did about them, and what the avoidable I/O
-may cost in carbon. It is computed from the same reads as `/api/findings`, so the scope,
-the filters, access control and the detection volume are the ones of that list. It is never
-open: under `Hub:Auth` it needs a session or a token, and a caller with `findings.read`
-nowhere gets the `403` the findings list gives.
+moved since the period before, what the teams did about them, and the carbon attributed to
+the avoidable I/O in proportion to its count. It is computed from the same reads as
+`/api/findings`, so the scope, the filters, access control and the detection volume are the
+ones of that list. It is never open: under `Hub:Auth` it needs a session or a token, and a
+caller with `findings.read` nowhere gets the `403` the findings list gives.
 
 | Parameter                   | Default           | Does                                                             |
 |-----------------------------|-------------------|------------------------------------------------------------------|
@@ -679,7 +689,7 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   difference. The metric is the avoidable I/O when either side has it, the detections
   otherwise. `Hub:Recaps:MovementThreshold` (default `0.2`, above `0` and at most `10`)
   is the change past which a finding reads `up` or `down`. A finding the data cannot
-  compare, or seen today only, reads `unknown`, never `down`.
+  compare, or seen today only, reads `unknown`, never `up` or `down`.
 - **Movements.** `new`, `up` and `down` follow the trends, in ranking order. `gone` lists the
   unacknowledged findings of the previous period that the current period does not hold at
   all, an acknowledged finding not being gone, in their previous ranking, with the trend
@@ -720,6 +730,16 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   leaves them out. A period in progress covers the days up to today. With none, `co2_grams` is `null` and `co2_missing_reason` is
   `no_coefficient`, or `no_avoidable_io` when there is nothing to price. A priority carries
   its own `co2_grams` and `co2_partial`.
+  `co2_low_grams` and `co2_high_grams` give the range, each bound rounded to one significant
+  figure, over the same priced days as `co2_grams`: a partial figure keeps a partial range. They
+  are present only when every priced day carries both bounds (perf-sentinel 0.51.0 and later).
+  `co2_basis` is `proxy` when every priced day comes from the uncalibrated I/O proxy, whose
+  uncertainty is ×/÷10, `mixed` when the days combine energy models, and `null` otherwise or
+  when unknown. `co2_trend` and `co2_change` compare the unrounded totals of the two periods
+  with the movement threshold, as a priority's `trend` and `change` do, and only between two
+  whole totals: `null` when either period has a source without a coefficient. `previous_co2_low_grams`
+  and `previous_co2_high_grams` give the previous period's range. All seven are absent from a
+  report frozen before them.
 - **Actions and confirmation.** A priority carries its `action` (status, owner, `owner_display`,
   times and, in `tech`, the `events`). A `done` action is judged on the days after the one it was
   marked done: `confirmed` once a day sealed at a reachable source of the finding holds no

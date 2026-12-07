@@ -38,7 +38,8 @@ internal static class DetectionLedgerJson
         return count;
     }
 
-    // As the daemon writes a day: the four carbon fields are omitted, not null, while it scores no carbon.
+    // As the daemon writes a day: the carbon fields, the energy models and the per-service trace counts
+    // are omitted, not null, while it has none to report.
     public static JsonObject Day(
         int day,
         bool sealedDay = false,
@@ -47,7 +48,11 @@ internal static class DetectionLedgerJson
         long? avoidableIoOps = null,
         double? avoidableGco2Low = null,
         long? totalIoOps = null,
-        JsonObject? thresholds = null)
+        JsonObject? thresholds = null,
+        double? avoidableGco2High = null,
+        string[]? energyModels = null,
+        long? tracesAnalyzed = null,
+        JsonObject? tracesByService = null)
     {
         var json = new JsonObject
         {
@@ -70,6 +75,14 @@ internal static class DetectionLedgerJson
             json["total_io_ops"] = total;
         if (thresholds is not null)
             json["thresholds"] = thresholds.DeepClone();
+        if (avoidableGco2High is { } high)
+            json["avoidable_gco2_high"] = high;
+        if (energyModels is not null)
+            json["energy_models"] = new JsonArray([.. energyModels.Select(model => JsonValue.Create(model))]);
+        if (tracesAnalyzed is { } analyzed)
+            json["traces_analyzed"] = analyzed;
+        if (tracesByService is not null)
+            json["traces_by_service"] = tracesByService.DeepClone();
         return json;
     }
 

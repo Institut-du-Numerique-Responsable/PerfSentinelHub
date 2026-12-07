@@ -386,14 +386,14 @@ décoché, et une liste montre tous les noms que le Hub renvoie mais n'en laisse
 elle. Quand le Hub ne renvoie pas les noms, la liste le dit et propose Réessayer, et ce qui est coché est
 conservé.
 
-La page se lit comme un ordre du jour. Sous la ligne de période, les notes (traces échantillonnées,
-traces délestées sous pression mémoire) et, quand un daemon a redémarré ou qu'un jour n'est pas encore
-scellé, un bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les I/O évitables,
-l'estimation carbone (un ordre de grandeur, "at least" quand une source n'envoie pas de coefficient, jamais
-une clé de tri), les findings actifs avec les acquittés comptés à part, et les actions avec ce que le moteur
-a confirmé. Tant que la période est en cours, les deux premières le disent, et les tendances ne comparent
-que ses jours clos aux mêmes jours de la période précédente. Sept "?" expliquent la période, les tuiles, le
-classement et ce qui a bougé.
+La page se lit comme un ordre du jour. Sous la ligne de période, les notes (traces échantillonnées, traces
+délestées sous pression mémoire) et, quand un daemon a redémarré ou qu'un jour n'est pas encore scellé, un
+bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les I/O évitables,
+l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de grandeur,
+"at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings actifs avec
+les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la période est en
+cours, les deux premières le disent, et les tendances ne comparent que ses jours clos aux mêmes jours de
+la période précédente. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
 
 What to fix first liste les findings non acquittés, ceux qui ont des I/O évitables d'abord par volume, les
 autres par sévérité sous un séparateur, dix au départ et tous derrière Show all. Une carte porte le type, le
@@ -470,7 +470,7 @@ envoyé par mail arrive à chaque adresse dans la langue de cette adresse, voir
 ## Cartes à partager
 
 Sous les rapports, quand le Hub signe des cartes (`Hub:Cards:Organisation` est réglé et vous pouvez en
-créer), Share a result fait d'un résultat mesuré une image ou un carrousel à publier. Comme pour le
+créer), Share a result fait du résultat d'une période close une image ou un carrousel à publier. Comme pour le
 récapitulatif, aucun modèle de langage ne rédige une carte : le Hub calcule chaque chiffre et le moteur
 imprime des phrases fixées à l'avance. La section lit et écrit `/api/cards/*` ([l'API](API-FR.md#cartes-à-partager)). Elle reste fermée derrière Create a card.
 Quand le moteur du Hub n'a pas la sous-commande `card`, un bandeau le dit à la place de la section.
@@ -482,7 +482,7 @@ Quand le moteur du Hub n'a pas la sous-commande `card`, un bandeau le dit à la 
 
 Le formulaire suit l'ordre dans lequel on décide. Quoi raconter : une histoire (une correction
 confirmée, en mots de tous les jours), une courbe (la part du travail évitable, période après période)
-ou un collectif (combien de corrections la mesure a confirmées, et où). La période est une semaine, un
+ou un collectif (combien de corrections l'observation a confirmées, et où). La période est une semaine, un
 mois, un trimestre, un semestre ou une année, choisie avec des flèches qui s'arrêtent à la dernière
 période close : une période en cours ne peut pas être choisie. Elle part de la période du filtre du
 récapitulatif quand celle-ci est close. Dessous, l'écran dit ce que contient la période avant toute
@@ -492,7 +492,7 @@ services de cet environnement : les filtres de service et de namespace ne s'appl
 que la carte ne peut pas couvrir affiche la raison du Hub et désactive Preview et Download ; une courbe
 dont la période précédente n'est pas entière propose à la place une carte histoire ou collectif.
 
-Une histoire liste les corrections que la mesure a confirmées dans la période, celle au plus fort
+Une histoire liste les corrections que l'observation a confirmées dans la période, celle au plus fort
 volume avant la correction cochée d'abord, au-delà de cinq derrière Show all. Son nom de tous les
 jours est pré-rempli avec le nom retenu pour l'endpoint, et une case retient un nouveau nom pour tout
 le monde, quand votre accès porte `labels.write` ; sinon la case est grisée, une phrase dit pourquoi,
@@ -524,6 +524,11 @@ l'équivalent du quotidien de la carte : France, Royaume-Uni ou États-Unis, à 
 `Hub:Cards:Country`, la France quand il n'est pas défini. Autre pays envoie la France et le dit
 sous le choix, puisque Perf Sentinel n'a pas encore de table pour les autres pays. Le pays n'est pas
 retenu : un rechargement repart de celui du Hub.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr_dark.svg">
+  <img alt="Une carte à partager préparée par le Hub, signée par le moteur, sa clé publiée et la carte vérifiée" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr.svg">
+</picture>
 
 Les administrateurs ont aussi Signing key and organisation, replié et accessible même section fermée :
 le nom de l'enregistrement et la ligne DNS de chaque clé, le fichier `.well-known` indenté pour la

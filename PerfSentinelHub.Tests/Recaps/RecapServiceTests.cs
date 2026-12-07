@@ -675,6 +675,85 @@ public sealed class RecapServiceTests : IAsyncLifetime
         Assert.Equal("no_coefficient", snapshot.Tiles.Co2MissingReason);
     }
 
+    [Fact]
+    public async Task Co2_tiles_carry_the_range_and_the_basis()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync("a",
+            [Sealed(Mon, gco2: 3.0, avoidable: 120, gco2Low: 0.6, gco2High: 30.0, models: ["io_proxy_v3"]), Open(Thu)],
+            [Count(Mon, S, 40)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal(1, tiles.Co2Grams);
+        Assert.Equal(0.2, tiles.Co2LowGrams);
+        Assert.Equal(10, tiles.Co2HighGrams);
+        Assert.Equal("proxy", tiles.Co2Basis);
+    }
+
+    [Fact]
+    public async Task The_co2_trend_compares_unrounded_totals()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 1.51, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu),
+                Sealed(LastMon, gco2: 1.49, avoidable: 1, gco2Low: 0.5, gco2High: 5.0), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal(200, tiles.Co2Grams);
+        Assert.Equal(100, tiles.PreviousCo2Grams);
+        Assert.Equal(50, tiles.PreviousCo2LowGrams);
+        Assert.Equal(500, tiles.PreviousCo2HighGrams);
+        Assert.Equal("flat", tiles.Co2Trend);
+        Assert.NotNull(tiles.Co2Change);
+        Assert.Equal(0.0134, tiles.Co2Change!.Value, 4);
+    }
+
+    [Fact]
+    public async Task The_open_day_stays_out_of_the_co2_trend()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 1.0, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2),
+                new DetectionDayRow(Thu, false, false, 0, null, 0, 0, 1.0, 1.0, 1),
+                Sealed(LastMon, gco2: 1.0, avoidable: 1), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(Thu, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal(200, tiles.Co2Grams);
+        Assert.Equal(100, tiles.PreviousCo2Grams);
+        Assert.Equal("flat", tiles.Co2Trend);
+        Assert.Equal(0, tiles.Co2Change);
+    }
+
+    [Fact]
+    public async Task No_co2_trend_when_a_period_is_partial()
+    {
+        await SeedAsync("a", S, Thu);
+        await SeedAsync("b", S, Thu);
+        await LedgerAsync(
+            "a",
+            [Sealed(Mon, gco2: 3.0, avoidable: 1), Open(Thu), Sealed(LastMon, gco2: 1.0, avoidable: 1), .. Days(LastMon + 1, 6)],
+            [Count(Mon, S, 100), Count(LastMon, S, 100)]);
+        await LedgerAsync("b", [Sealed(Mon), Open(Thu), .. Days(LastMon, 7)], [Count(Mon, S, 50)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.NotNull(tiles.Co2Grams);
+        Assert.NotNull(tiles.PreviousCo2Grams);
+        Assert.Null(tiles.Co2Trend);
+        Assert.Null(tiles.Co2Change);
+    }
+
     // ------------------------------------------------------------ actions
 
     [Fact]
@@ -1093,9 +1172,13 @@ public sealed class RecapServiceTests : IAsyncLifetime
         double samplingRate = 1.0,
         bool gap = false,
         double? gco2 = null,
-        long? avoidable = null)
+        long? avoidable = null,
+        double? gco2Low = null,
+        double? gco2High = null,
+        string[]? models = null)
     {
-        return new DetectionDayRow(day, true, gap, 0, null, 0, 0, samplingRate, gco2, avoidable);
+        return new DetectionDayRow(day, true, gap, 0, null, 0, 0, samplingRate, gco2, avoidable, gco2Low,
+            AvoidableGco2High: gco2High, EnergyModels: models);
     }
 
     private static IEnumerable<DetectionDayRow> Days(int from, int count)

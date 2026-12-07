@@ -68,7 +68,7 @@ public sealed class CardRulesTests
             ["previous_open_day"] = previous + "some of its days are still being counted." + still,
             ["previous_overflow"] =
                 previous + "on some of its days there were too many different problems to count each one." + still,
-            ["no_confirmed_fix"] = "No fix of this period is confirmed by the measure yet.",
+            ["no_confirmed_fix"] = "No fix of this period is confirmed by observation yet.",
             ["unknown_fix"] = "This fix is not among the confirmed fixes of the period. Pick one from the list.",
             ["unprintable_fix"] =
                 "This fix's service or endpoint name is too long or holds a hidden character, so it cannot be printed on a card.",

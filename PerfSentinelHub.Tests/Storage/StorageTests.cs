@@ -38,8 +38,8 @@ public sealed class StorageTests
             names.Add(reader.GetString(0));
         Assert.Equal(
             [
-                "ack_reads", "action_members", "analysis_runs", "card_keys", "correlation_episodes", "detection_counts", "detection_days",
-                "detection_ledgers", "detection_split_days", "disclosure_deliveries", "disclosure_share_links",
+                "ack_reads", "action_members", "analysis_runs", "card_keys", "correlation_episodes", "detection_counts", "detection_day_services",
+                "detection_days", "detection_ledgers", "detection_split_days", "disclosure_deliveries", "disclosure_share_links",
                 "disclosures", "endpoint_heartbeats", "endpoint_labels", "finding_action_events",
                 "finding_actions", "finding_attributes", "finding_envelopes", "finding_groupings", "finding_lineage",
                 "finding_observations", "finding_source_envelopes", "finding_sources", "findings",
@@ -63,7 +63,7 @@ public sealed class StorageTests
         await using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT group_concat(version, ',') FROM (SELECT version FROM schema_migrations ORDER BY version);";
-        Assert.Equal("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27",
+        Assert.Equal("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
             (string)(await command.ExecuteScalarAsync(cancellationToken))!);
     }
 
@@ -454,6 +454,60 @@ public sealed class StorageTests
         await using var read = reopened.CreateCommand();
         read.CommandText = Groupings;
         Assert.IsType<DBNull>(await read.ExecuteScalarAsync(cancellationToken));
+    }
+
+    [Fact]
+    public async Task A_v27_database_gains_the_scoring_columns_and_table()
+    {
+        using var fixture = TestDatabase.Create();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await fixture.Database.InitializeAsync(cancellationToken);
+
+        await using (var connection = await fixture.Database.OpenConnectionAsync(cancellationToken))
+        await using (var seed = connection.CreateCommand())
+        {
+            seed.CommandText = """
+                               ALTER TABLE detection_days DROP COLUMN avoidable_gco2_high;
+                               ALTER TABLE detection_days DROP COLUMN energy_models;
+                               ALTER TABLE detection_days DROP COLUMN traces_analyzed;
+                               ALTER TABLE detection_days DROP COLUMN n_plus_one_threshold;
+                               ALTER TABLE detection_days DROP COLUMN n_plus_one_window_ms;
+                               DROP TABLE detection_day_services;
+                               DELETE FROM schema_migrations WHERE version = 28;
+                               INSERT INTO detection_days(
+                                 source_id, ledger_id, day, sealed, gap, overflow_detections, shed_traces,
+                                 ingest_rejected, sampling_rate, last_read_ms)
+                               VALUES ('prod', 'ledger', 20400, 1, 0, 0, 0, 0, 1.0, 500);
+                               """;
+            await seed.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        using var restarted = TestDatabase.Create(fixture.DatabasePath);
+        await restarted.Database.InitializeAsync(cancellationToken);
+        // A third boot must not replay the ALTER.
+        using var restartedAgain = TestDatabase.Create(fixture.DatabasePath);
+        await restartedAgain.Database.InitializeAsync(cancellationToken);
+
+        await using var reopened = await restartedAgain.Database.OpenConnectionAsync(cancellationToken);
+        await using var read = reopened.CreateCommand();
+        read.CommandText = """
+                           SELECT (SELECT group_concat(name || ' ' || type, ',') FROM
+                                    (SELECT name, type FROM pragma_table_info('detection_days')
+                                     WHERE name IN ('avoidable_gco2_high', 'energy_models', 'traces_analyzed',
+                                                    'n_plus_one_threshold', 'n_plus_one_window_ms') ORDER BY cid))
+                             || ' | ' || (SELECT IFNULL(avoidable_gco2_high, '-') || IFNULL(energy_models, '-')
+                                          || IFNULL(traces_analyzed, '-') || IFNULL(n_plus_one_threshold, '-')
+                                          || IFNULL(n_plus_one_window_ms, '-')
+                                          FROM detection_days)
+                             || ' | ' || (SELECT count(*) FROM detection_day_services)
+                             || ' | ' || (SELECT max(version) FROM schema_migrations)
+                             || ' | ' || (SELECT count(*) FROM sqlite_master
+                                          WHERE type = 'index' AND name = 'ix_detection_day_services_day');
+                           """;
+        Assert.Equal(
+            "avoidable_gco2_high REAL,energy_models TEXT,traces_analyzed INTEGER,n_plus_one_threshold INTEGER,"
+            + "n_plus_one_window_ms INTEGER | ----- | 0 | 28 | 1",
+            (string)(await read.ExecuteScalarAsync(cancellationToken))!);
     }
 
     [Fact]

@@ -434,6 +434,11 @@ stocké et le livre, voir [CONFIGURATION-FR.md](CONFIGURATION-FR.md#rapports-de-
 clés et [API-FR.md](API-FR.md#rapports-de-récap) pour les routes. Un Hub sans abonnement ne
 génère rien et n'envoie rien.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_fr_dark.svg">
+  <img alt="Ce que lit le récap, ce qu'il calcule, et ce qu'il devient : l'écran, un rapport figé, les webhooks et l'e-mail, Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_fr.svg">
+</picture>
+
 **Quand un rapport est généré.** Un passage tourne toutes les 15 secondes. Pour chaque abonnement
 et chacune de ses cadences, il ne regarde que la dernière période close : hier, la semaine
 dernière ou le mois dernier, en UTC. Le rapport est dû une fois que chaque source qui a lu un
@@ -584,7 +589,14 @@ actions, ils ne sont pas purgés avec les findings qu'ils nomment.
 Une carte à partager est signée avec une clé que le moteur fabrique la première fois que
 quelqu'un crée une carte (`perf-sentinel card keygen`) ; voir
 [CONFIGURATION-FR.md](CONFIGURATION-FR.md#cartes-à-partager) pour les clés qui activent les cartes
-et [API-FR.md](API-FR.md#cartes-à-partager) pour les routes.
+et [API-FR.md](API-FR.md#cartes-à-partager) pour les routes. Les daemons antérieurs à
+perf-sentinel 0.51.0 n'envoient pas de borne haute : tant qu'ils ne sont pas mis à jour, les cartes
+à partager qui couvrent leurs jours ne portent aucun CO2 et le récap n'affiche aucune plage.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr_dark.svg">
+  <img alt="Une carte à partager préparée par le Hub, signée par le moteur, sa clé publiée et la carte vérifiée" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr.svg">
+</picture>
 
 **Où vit la clé.** La clé privée est un fichier, `card-keys/<empreinte>.pk8`, dans le répertoire
 qui contient `Hub:DatabasePath` (`/data/card-keys/` avec le chart). Le répertoire n'est lisible
@@ -849,3 +861,16 @@ sauvegarde prise avant la mise à jour : arrêtez le Hub, restaurez cette sauveg
 depuis la mise à jour est perdu. Redémarrez ensuite les daemons : un daemon dont les pages
 découpées ont été acceptées retente la route par regroupement jusqu'à son redémarrage, puis se
 replie sur l'ancienne route et renvoie ses jours retenus.
+
+## Version 28 du schéma et retour à 0.25.1
+
+La version 28 du schéma ajoute cinq colonnes facultatives à `detection_days`, la borne haute du
+jour, ses modèles d'énergie, les traces analysées, le seuil et la fenêtre N+1, et crée la table
+vide `detection_day_services`. Aucune de ces deux étapes ne lit les lignes existantes : la mise à
+jour prend le même temps quelle que soit la base. Revenir à 0.25.1 sur la base mise à jour est
+sûr : cette image nomme les colonnes qu'elle écrit et ne touche pas aux nouvelles. Elle ne connaît
+pas `detection_day_services`, dont les lignes survivent à la rétention jusqu'à ce que la mise à
+jour suivante les purge. Les jours qu'elle enregistre n'ont pas de borne haute, et elle continue
+de relever la borne basse d'un jour déjà stocké sans toucher à sa borne haute. Le récap et les
+cartes à partager n'affichent aucune plage sur un jour sans borne haute ou dont la borne basse
+dépasse la borne haute.

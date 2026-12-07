@@ -55,24 +55,34 @@ Do not report vulnerabilities in a public issue or pull request. Follow `SECURIT
 
 ## Documentation assets
 
-Two chains, both run by hand. Neither is part of CI, and neither is required to
-merge.
+Two chains, both run by hand. Neither is required to merge, and CI only checks
+the values the diagrams draw against the code.
 
-**Diagrams.** The `.mmd` sources under `docs/diagrams/mmd/` are authoritative.
-They carry no `%%{init}%%` theme block on purpose, because the theme is an
-export argument, which is what lets one source produce both the light and the
-dark SVG. Export from [mermaid.live](https://mermaid.live) into
-`docs/diagrams/svg/` as a pair, `<name>.svg` and `<name>_dark.svg`. Ship both:
-a diagram with only the light variant is a white slab for every reader in dark
-mode.
-
-`mermaid-cli` is not a drop-in substitute. Measured on these sources, `mmdc`
-writes different background values than the existing family, so it is useful
-for checking that a source parses and not for producing the files.
+**Diagrams.** The ten figures under `docs/diagrams/svg/` are drawn by the Python
+build in `docs/diagrams/src/build/`, one module per figure, never edited by hand. A
+change to a figure, or to the C# value it draws, means changing its module and
+running `python3 docs/diagrams/src/build/build.py` with `DIAGRAM_DESIGN_SKILL` set
+(see that folder's README), then committing the HTML sources and the four SVGs it
+rewrites: light and dark, English and French. A second build must rewrite the same
+bytes. `python3 docs/diagrams/src/build/build.py --check-constants` needs no skill,
+and the `Diagram constants` workflow runs it on pull requests.
 
 **Screenshots.** `tests/browser` captures the launcher screens into
 `docs/img/hub/`. See its README: it needs a perf-sentinel binary, and `ffmpeg`
 for the GIFs.
+
+## French text
+
+Where the French text lives. Each French file follows its English source in the same
+commit:
+
+- `README-FR.md`, `docs/FR/*-FR.md` and `tests/browser/README-FR.md`, mirrors of their English pages;
+- `examples/FR/`, the French dashboards;
+- the French strings of `PerfSentinelHub/Localization/HubText.cs`, `PerfSentinelHub/Recaps/RecapText.cs`
+  and `PerfSentinelHub/wwwroot/text-fr.js`, and the tests that assert them;
+- the `FR` label tables and French notes of `docs/diagrams/src/build/d_*.py`, and what the build
+  makes of them: `docs/diagrams/src/<name>_fr.html`, `docs/diagrams/svg/<name>_fr.svg` and
+  `<name>_fr_dark.svg`.
 
 ## Documentation and licensing
 

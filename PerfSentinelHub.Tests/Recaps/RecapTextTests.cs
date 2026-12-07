@@ -7,32 +7,50 @@ namespace PerfSentinelHub.Tests.Recaps;
 // against PSL when pinned), so the frozen report and the #/recap page cannot read differently.
 public sealed class RecapTextTests
 {
-    public static TheoryData<double?, int, string?, string> Co2Cases()
+    public static TheoryData<double?, int, string?, double?, double?, string?, string> Co2Cases()
     {
-        return new TheoryData<double?, int, string?, string>
+        return new TheoryData<double?, int, string?, double?, double?, string?, string>
         {
-            { 300, 0, null, "~300 g CO2e, estimate" },
-            { 2000, 1, null, "at least ~2 kg CO2e, estimate, 1 source without a coefficient" },
-            { 2500, 2, null, "at least ~2.5 kg CO2e, estimate, 2 sources without a coefficient" },
-            { null, 0, "no_coefficient", "— no coefficient from the engine" },
-            { null, 0, "no_avoidable_io", "— no avoidable I/O" },
-            { 0.5, 0, null, "< 1 g CO2e, estimate" },
-            { 0.0002, 0, null, "< 1 g CO2e, estimate" },
-            { 0.4, 1, null, "< 1 g CO2e, estimate, 1 source without a coefficient" },
-            { 0, 0, null, "~0 g CO2e, estimate" },
-            { 999.5, 0, null, "~1,000 g CO2e, estimate" },
-            { 1234567, 0, null, "~1,230 kg CO2e, estimate" },
-            { 1234.5, 0, null, "~1.23 kg CO2e, estimate" },
-            { 1005, 0, null, "~1 kg CO2e, estimate" },
-            { 1e6, 0, null, "~1,000 kg CO2e, estimate" }
+            { 300, 0, null, null, null, null, "~300 g CO2e, estimate" },
+            { 2000, 1, null, null, null, null, "at least ~2 kg CO2e, estimate, 1 source without a coefficient" },
+            { 2500, 2, null, null, null, null, "at least ~2.5 kg CO2e, estimate, 2 sources without a coefficient" },
+            { null, 0, "no_coefficient", null, null, null, "— no coefficient from the engine" },
+            { null, 0, "no_avoidable_io", null, null, null, "— no avoidable I/O" },
+            { 0.5, 0, null, null, null, null, "< 1 g CO2e, estimate" },
+            { 0.0002, 0, null, null, null, null, "< 1 g CO2e, estimate" },
+            { 0.4, 1, null, null, null, null, "< 1 g CO2e, partial estimate, 1 source without a coefficient" },
+            { 0, 0, null, null, null, null, "~0 g CO2e, estimate" },
+            { 999.5, 0, null, null, null, null, "~1,000 g CO2e, estimate" },
+            { 1234567, 0, null, null, null, null, "~1,230 kg CO2e, estimate" },
+            { 1234.5, 0, null, null, null, null, "~1.23 kg CO2e, estimate" },
+            { 1005, 0, null, null, null, null, "~1 kg CO2e, estimate" },
+            { 1e6, 0, null, null, null, null, "~1,000 kg CO2e, estimate" },
+            { 500, 0, null, 100, 5000, null, "100 g to 5 kg CO2e, estimate" },
+            { 500, 0, null, 0.4, 3, null, "< 1 g to 3 g CO2e, estimate" },
+            { 2000, 1, null, 400, 20000, null, "at least 400 g to 20 kg CO2e, estimate, 1 source without a coefficient" },
+            { 500, 0, null, 100, 5000, "proxy", "100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10" },
+            { 500, 0, null, 100, 5000, "mixed", "100 g to 5 kg CO2e, estimate, energy from mixed sources" },
+            { 0.5, 0, null, 0.2, 0.9, null, "< 1 g CO2e, estimate" },
+            // "at least" would contradict a range that starts under a gram; the tail still says partial.
+            { 5, 1, null, 0.5, 50, null, "< 1 g to 50 g CO2e, partial estimate, 1 source without a coefficient" },
+            { 0.5, 1, null, 0.2, 5, null, "< 1 g to 5 g CO2e, partial estimate, 1 source without a coefficient" },
+            // A range whose bounds print alike reads as the single figure, approximate.
+            { 300, 0, null, 299.6, 300.4, null, "~300 g CO2e, estimate" },
+            {
+                2000, 1, null, 400, 20000, "proxy",
+                "at least 400 g to 20 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient"
+            },
+            // A basis qualifies a range, so a figure without one never carries it.
+            { 300, 0, null, null, null, "proxy", "~300 g CO2e, estimate" }
         };
     }
 
     [Theory]
     [MemberData(nameof(Co2Cases))]
-    public void Co2_matches_the_launcher(double? grams, int without, string? reason, string expected)
+    public void Co2_matches_the_launcher(double? grams, int without, string? reason, double? low, double? high,
+        string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason));
+        Assert.Equal(expected, RecapText.Co2(grams, without, reason, range: new Co2Range(low, high, basis)));
     }
 
     [Theory]
@@ -98,6 +116,18 @@ public sealed class RecapTextTests
     }
 
     [Fact]
+    public void Co2_previous_matches_the_launcher()
+    {
+        Assert.Null(RecapText.Co2Previous(null, null, null, "flat", 0.01));
+        Assert.Equal("~1 kg", RecapText.Co2Previous(1000, null, null, null, null));
+        Assert.Equal("1 kg to 50 kg (stable)", RecapText.Co2Previous(1000, 1000, 50000, "flat", 0.01));
+        Assert.Equal("~100 g (+51%)", RecapText.Co2Previous(100, null, null, "up", 0.51));
+        Assert.Equal("~100 g (up)", RecapText.Co2Previous(100, null, null, "up", null));
+        Assert.Equal("1 kg à 50 kg (-30\u202f%)",
+            RecapText.Co2Previous(1000, 1000, 50000, "down", -0.3, HubLang.Fr));
+    }
+
+    [Fact]
     public void Management_text_matches_the_launcher_helpers()
     {
         Assert.Equal("Incomplete: a day not finished yet, another measurement gap",
@@ -106,8 +136,11 @@ public sealed class RecapTextTests
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage"));
         Assert.Equal("at least ~2 kg CO2e, estimate, part of the activity has no CO2 estimate",
             RecapText.Co2(2000, 1, null, "pilotage"));
-        Assert.Equal("< 1 g CO2e, estimate, part of the activity has no CO2 estimate",
+        Assert.Equal("< 1 g CO2e, partial estimate, part of the activity has no CO2 estimate",
             RecapText.Co2(0.4, 2, null, "pilotage"));
+        Assert.Equal("< 1 g to 50 g CO2e, partial estimate, combines figures obtained in different ways, part of the "
+                     + "activity has no CO2 estimate",
+            RecapText.Co2(5, 1, null, "pilotage", range: new Co2Range(0.5, 50, "mixed")));
         Assert.Equal("~300 g CO2e, estimate", RecapText.Co2(300, 0, null, "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_coefficient", "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_avoidable_io", "pilotage"));
@@ -122,10 +155,15 @@ public sealed class RecapTextTests
         Assert.Equal(", 2 sources sans coefficient sur 3 jours", RecapText.Co2Tail(2, "tech", HubLang.Fr, 3));
         Assert.Equal(", 1 source sans coefficient sur 1 jour", RecapText.Co2Tail(1, "tech", HubLang.Fr, 1));
         Assert.Equal("", RecapText.Co2Tail(0, "pilotage"));
-        Assert.Equal("Confirmed by the measurements", RecapText.Confirmation("confirmed", "pilotage"));
+        Assert.Equal(", energy from mixed sources", RecapText.Co2Tail(0, "tech", low: 100, high: 5000, basis: "mixed"));
+        // A basis qualifies a range, so the tail drops it when no range is shown.
+        Assert.Equal("", RecapText.Co2Tail(0, "tech", basis: "mixed"));
+        Assert.Equal(", from operation counts, hence the wide range, part of the activity has no CO2 estimate",
+            RecapText.Co2Tail(1, "pilotage", low: 100, high: 5000, basis: "proxy"));
+        Assert.Equal("Confirmed by observation", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
-        Assert.Equal("Waiting for a full day of measurements", RecapText.Confirmation("awaiting", "pilotage"));
+        Assert.Equal("Waiting for a full day of observation", RecapText.Confirmation("awaiting", "pilotage"));
         Assert.Equal("", RecapText.Confirmation("later", "pilotage"));
         Assert.Equal("The Hub read the first 50,000 problems and stopped there. Narrow the filters to see the others.",
             RecapText.Truncated("pilotage"));
@@ -211,31 +249,59 @@ public sealed class RecapTextTests
         Assert.DoesNotContain(RecapText.NamingHelp, tech[5].Text, StringComparison.Ordinal);
         Assert.Equal("Avoidable I/O", tech[1].Term);
         Assert.Equal("Unnecessary operations", pilotage[1].Term);
+        Assert.EndsWith("summed over findings that can overlap.", HubText.Get(HubLang.En, "recap.help.tech.io"),
+            StringComparison.Ordinal);
     }
 
     // The French twins of the facts above: each expected string is what launcher.js returns with the shown
     // language fr, pinned in tests/text.test.js too.
-    public static TheoryData<double?, int, string?, string, string> FrenchCo2Cases()
+    public static TheoryData<double?, int, string?, string, double?, double?, string?, string> FrenchCo2Cases()
     {
-        return new TheoryData<double?, int, string?, string, string>
+        return new TheoryData<double?, int, string?, string, double?, double?, string?, string>
         {
-            { 2000, 1, null, "tech", "au moins ~2 kg CO2e, estimation, 1 source sans coefficient" },
-            { 2500, 2, null, "tech", "au moins ~2,5 kg CO2e, estimation, 2 sources sans coefficient" },
-            { 1234567, 0, null, "tech", "~1\u202f230 kg CO2e, estimation" },
-            { 999.5, 0, null, "tech", "~1\u202f000 g CO2e, estimation" },
-            { null, 0, "no_coefficient", "tech", "— aucun coefficient du moteur" },
-            { null, 0, "no_avoidable_io", "tech", "— aucune I/O évitable" },
-            { null, 0, "no_coefficient", "pilotage", "— non disponible" },
-            { 0.4, 2, null, "pilotage", "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2" }
+            { 2000, 1, null, "tech", null, null, null, "au moins ~2 kg CO2e, estimation, 1 source sans coefficient" },
+            { 2500, 2, null, "tech", null, null, null, "au moins ~2,5 kg CO2e, estimation, 2 sources sans coefficient" },
+            { 1234567, 0, null, "tech", null, null, null, "~1\u202f230 kg CO2e, estimation" },
+            { 999.5, 0, null, "tech", null, null, null, "~1\u202f000 g CO2e, estimation" },
+            { null, 0, "no_coefficient", "tech", null, null, null, "— aucun coefficient du moteur" },
+            { null, 0, "no_avoidable_io", "tech", null, null, null, "— aucune I/O évitable" },
+            { null, 0, "no_coefficient", "pilotage", null, null, null, "— non disponible" },
+            { 0.4, 2, null, "pilotage", null, null, null, "< 1 g CO2e, estimation partielle, une partie de l'activité n'a pas d'estimation CO2" },
+            {
+                500, 0, null, "tech", 100, 5000, "proxy",
+                "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10"
+            },
+            {
+                500, 0, null, "pilotage", 100, 5000, "proxy",
+                "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où une plage aussi large"
+            },
+            { 5, 1, null, "tech", 0.5, 50, null, "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient" },
+            {
+                5, 1, null, "pilotage", 0.5, 50, "mixed",
+                "< 1 g à 50 g CO2e, estimation partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO2"
+            },
+            {
+                2000000, 0, null, "tech", 1234567, 12345678, null,
+                "1\u202f230 kg à 12\u202f300 kg CO2e, estimation"
+            },
+            {
+                2000, 1, null, "tech", 400, 20000, "proxy",
+                "au moins 400 g à 20 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient"
+            },
+            {
+                2000, 1, null, "pilotage", 400, 20000, "proxy",
+                "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, d'où une plage aussi large, une partie de l'activité n'a pas d'estimation CO2"
+            }
         };
     }
 
     [Theory]
     [MemberData(nameof(FrenchCo2Cases))]
     public void Co2_matches_the_launcher_in_french(double? grams, int without, string? reason, string view,
-        string expected)
+        double? low, double? high, string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason, view, HubLang.Fr));
+        Assert.Equal(expected,
+            RecapText.Co2(grams, without, reason, view, HubLang.Fr, range: new Co2Range(low, high, basis)));
     }
 
     [Theory]
@@ -268,7 +334,7 @@ public sealed class RecapTextTests
             "Note\u00a0: seule une partie du trafic a été examinée (taux 0,5), une partie de l'activité a été écartée sous la charge",
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage", fr));
         Assert.Equal("Confirmée par le moteur", RecapText.Confirmation("confirmed", "tech", fr));
-        Assert.Equal("En attente d'une journée complète de mesures",
+        Assert.Equal("En attente d'une journée complète d'observation",
             RecapText.Confirmation("awaiting", "pilotage", fr));
         Assert.Equal(
             "Le Hub a lu les 50\u202f000 premiers problèmes et s'est arrêté là. Resserrez les filtres pour voir les autres.",
@@ -295,5 +361,7 @@ public sealed class RecapTextTests
             "Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
             RecapText.NamingHelpIn(HubLang.Fr));
         Assert.Equal(RecapText.NamingHelp, RecapText.NamingHelpIn(HubLang.En));
+        Assert.StartsWith("Les problèmes qui font le plus d'opérations inutiles",
+            HubText.Get(HubLang.Fr, "recap.help.pilotage.prio"), StringComparison.Ordinal);
     }
 }

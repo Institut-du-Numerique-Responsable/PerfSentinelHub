@@ -64,7 +64,18 @@ objet jour peut porter `thresholds`, un objet aux clés entières `slow_query_th
 `slow_http_threshold_ms`, `max_fanout`, `chatty_threshold`, `pool_saturation_threshold` et
 `serialized_min_calls`, les seuils que le daemon a appliqués ce jour-là ; une clé que le Hub ne
 connaît pas est ignorée. Les deux sont facultatifs et fusionnent par maximum, une valeur absente
-n'abaissant jamais une valeur stockée. Les refus se comptent sur
+n'abaissant jamais une valeur stockée. Depuis perf-sentinel 0.51.0, un objet jour peut aussi
+porter `avoidable_gco2_high` (la borne haute en grammes de CO2eq, de 0 à 2^53), `energy_models`
+(16 libellés au plus, au format `[a-z0-9_.+-]{1,64}`), `traces_analyzed` (un entier) et
+`traces_by_service` (un objet de 1 025 services au plus, chaque nom de 256 caractères au plus sans
+caractère de contrôle, associé au nombre entier de traces où il apparaît), et `thresholds` les
+clés entières `n_plus_one_threshold` et `n_plus_one_window_ms`. La borne haute, les traces
+analysées, les traces de chaque service et les deux seuils fusionnent par maximum, une valeur
+absente n'abaissant jamais une valeur stockée ; la liste de modèles d'énergie la plus longue
+l'emporte, puisque le moteur ne retire jamais un modèle d'un jour en cours. La longueur est celle
+du texte joint par des virgules, et de deux listes de même longueur l'emporte celle qui se classe
+la dernière octet par octet : la fusion ne dépend pas de l'ordre d'arrivée des pages. Ils sont
+absents des moteurs antérieurs à 0.51.0. Les refus se comptent sur
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 Une page enregistrée répond `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` étant le nombre
@@ -676,12 +687,12 @@ l'identifiant ne sont jamais journalisés.
 ## Recap
 
 `GET /api/recap` répond par un recap de revue d'une période : les findings à regarder en
-premier, ce qui a bougé depuis la période précédente, ce que les équipes en ont fait, et ce
-que les I/O évitables peuvent coûter en carbone. Il est calculé avec les mêmes lectures que
-`/api/findings`, donc le périmètre, les filtres, le contrôle d'accès et le volume de
-détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hub:Auth` il demande une
-session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le `403` de la
-liste des findings.
+premier, ce qui a bougé depuis la période précédente, ce que les équipes en ont fait, et le
+carbone attribué aux I/O évitables au prorata de leur nombre. Il est calculé avec les mêmes
+lectures que `/api/findings`, donc le périmètre, les filtres, le contrôle d'accès et le
+volume de détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hub:Auth` il
+demande une session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le
+`403` de la liste des findings.
 
 | Paramètre                   | Défaut            | Effet                                                             |
 |-----------------------------|-------------------|-------------------------------------------------------------------|
@@ -733,7 +744,7 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   relatif. La mesure est l'I/O évitable quand l'un des deux côtés en a, les détections sinon.
   `Hub:Recaps:MovementThreshold` (`0.2` par défaut, au-dessus de `0` et au plus `10`) est
   l'écart à partir duquel un finding vaut `up` ou `down`. Un finding que les données ne
-  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `down`.
+  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `up` ni `down`.
 - **Mouvements.** `new`, `up` et `down` suivent les tendances, dans l'ordre du classement.
   `gone` liste les findings non acquittés de la période précédente que la courante ne
   contient plus du tout, un finding acquitté n'étant pas parti, dans leur classement précédent,
@@ -777,6 +788,16 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   cours couvre les jours jusqu'à aujourd'hui. Sans aucun coefficient, `co2_grams` vaut `null`
   et `co2_missing_reason` vaut `no_coefficient`, ou `no_avoidable_io` quand il n'y a rien à
   valoriser. Une priorité porte son propre `co2_grams` et `co2_partial`.
+  `co2_low_grams` et `co2_high_grams` donnent la plage, chaque borne arrondie à un chiffre
+  significatif, sur les mêmes jours chiffrés que `co2_grams` : un chiffre partiel garde une plage
+  partielle. Elles ne figurent que si chaque jour chiffré porte ses deux bornes (perf-sentinel
+  0.51.0 et au-delà). `co2_basis` vaut `proxy` quand tous les jours chiffrés viennent du proxy
+  d'E/S non calibré, d'incertitude ×/÷10, `mixed` quand les jours mêlent des modèles d'énergie,
+  et `null` sinon ou si on l'ignore. `co2_trend` et `co2_change` comparent les totaux non
+  arrondis des deux périodes au seuil de mouvement, comme le `trend` et le `change` d'une
+  priorité, et seulement entre deux totaux complets : `null` dès qu'une des périodes a une source
+  sans coefficient. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
+  période précédente. Les sept champs sont absents d'un rapport figé avant eux.
 - **Actions et confirmation.** Une priorité porte son `action` (statut, responsable, `owner_display`,
   dates et, en `tech`, les `events`). Une action `done` est jugée sur les jours après celui où elle a
   été marquée faite : `confirmed` dès qu'un jour scellé dans une source joignable du finding

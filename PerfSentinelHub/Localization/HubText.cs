@@ -52,7 +52,7 @@ public static class HubText
         ["recap.help.tech.period"] =
             "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. While the period is in progress, trends compare its closed days with the same days of the previous period; today counts in the tiles only. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.tech.io"] =
-            "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Measured, not estimated.",
+            "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Counted from traces, not modelled. A lower bound when traces are sampled or dropped, summed over findings that can overlap.",
         ["recap.help.tech.co2"] =
             "An order of magnitude, never a ranking key: each finding's avoidable calls times the day's grams per avoidable call the daemon reports. \"At least\" when some sources send no coefficient.",
         ["recap.help.tech.findings"] =
@@ -66,13 +66,13 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "A week runs Monday to Sunday, counted in UTC days. While it is not over, comparisons only use the days already finished. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.pilotage.io"] =
-            "Work the application did for nothing on this period, counted by Perf Sentinel. Measured, not estimated.",
+            "Work the application did for nothing on this period. Counted by Perf Sentinel, not modelled: some of it is missed when not all the traffic is observed, and one operation can count in two problems.",
         ["recap.help.pilotage.co2"] =
-            "A rough estimate of the carbon this unnecessary work cost. It gives a scale, not an exact figure.",
+            "A rough estimate of the share of carbon that falls to this unnecessary work, in proportion to its operations. It gives a scale, not an exact figure or what a fix would cut.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
-        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the measurements confirm it.",
+        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem went unseen for a full day after the action was marked done.",
         ["recap.help.pilotage.prio"] =
-            "The problems that cost the most come first. A team can name its services and steps in the Hub, so this report speaks its language.",
+            "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
         ["recap.overline"] = "// recap",
         ["recap.title"] = "What wastes the most, and what moved",
@@ -98,6 +98,7 @@ public static class HubText
         ["recap.previous.cut.other"] = " (first {count} days)",
         ["recap.tile.co2"] = "CO2 estimate",
         ["recap.tile.magnitude"] = "order of magnitude{tail}",
+        ["recap.tile.magnitude.partial"] = "partial estimate, order of magnitude{tail}",
         ["recap.tile.acked.tech.one"] = "{count} acknowledged, left out",
         ["recap.tile.acked.tech.other"] = "{count} acknowledged, left out",
         ["recap.tile.acked.pilotage.one"] = "{count} set aside, left out",
@@ -112,6 +113,7 @@ public static class HubText
         ["recap.co2.no_avoidable_io"] = "no avoidable I/O",
         ["recap.co2.no_coefficient"] = "no coefficient from the engine",
         ["recap.co2.text"] = "{value}, estimate{tail}",
+        ["recap.co2.text.partial"] = "{value}, partial estimate{tail}",
         ["recap.co2.tail.pilotage"] = ", part of the activity has no CO2 estimate",
         ["recap.co2.tail.tech.one"] = ", {count} source without a coefficient",
         ["recap.co2.tail.tech.other"] = ", {count} sources without a coefficient",
@@ -119,6 +121,11 @@ public static class HubText
         ["recap.co2.tail.tech.days.other"] = ", {count} sources without a coefficient on {days}",
         ["recap.co2.days.one"] = "{count} day",
         ["recap.co2.days.other"] = "{count} days",
+        ["recap.co2.range"] = "{low} to {high}",
+        ["recap.co2.basis.proxy.tech"] = ", from the I/O proxy, uncertainty ×/÷10",
+        ["recap.co2.basis.proxy.pilotage"] = ", from operation counts, hence the wide range",
+        ["recap.co2.basis.mixed.tech"] = ", energy from mixed sources",
+        ["recap.co2.basis.mixed.pilotage"] = ", combines figures obtained in different ways",
         ["recap.trend.new"] = "new",
         ["recap.trend.gone"] = "gone",
         ["recap.trend.flat"] = "stable",
@@ -126,11 +133,11 @@ public static class HubText
         ["recap.trend.down"] = "down",
         ["recap.trend.title"] = "against the previous period, on closed days",
         ["recap.confirm.confirmed"] = "Confirmed by the engine",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmed by the measurements",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation",
         ["recap.confirm.contradicted"] = "Still detected",
         ["recap.confirm.came_back"] = "Came back",
         ["recap.confirm.awaiting"] = "Waiting for a sealed day",
-        ["recap.confirm.awaiting.pilotage"] = "Waiting for a full day of measurements",
+        ["recap.confirm.awaiting.pilotage"] = "Waiting for a full day of observation",
         ["recap.prio.overline"] = "// priorities",
         ["recap.prio.title"] = "What to fix first",
         ["recap.prio.hint"] = "ranked by {io} over the period",
@@ -357,7 +364,7 @@ public static class HubText
         ["recap.help.tech.period"] =
             "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Tant que la période est en cours, les tendances comparent ses jours clos aux mêmes jours de la période précédente. Le jour en cours ne compte que dans les tuiles. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.tech.io"] =
-            "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Mesuré, pas estimé.",
+            "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Compté dans les traces, pas modélisé. Une borne basse quand des traces sont échantillonnées ou perdues, additionnée sur des findings qui peuvent se recouper.",
         ["recap.help.tech.co2"] =
             "Un ordre de grandeur, jamais une clé de classement\u00a0: les appels évitables de chaque finding multipliés par les grammes par appel évitable que le daemon donne pour le jour. «\u00a0Au moins\u00a0» quand des sources n'envoient pas de coefficient.",
         ["recap.help.tech.findings"] =
@@ -371,13 +378,13 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, les comparaisons n'utilisent que les jours déjà terminés. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.pilotage.io"] =
-            "Le travail que l'application a fait pour rien sur cette période, compté par Perf Sentinel. Mesuré, pas estimé.",
+            "Le travail que l'application a fait pour rien sur cette période. Compté par Perf Sentinel, pas modélisé\u00a0: une partie échappe au comptage quand le trafic n'est pas observé en entier, et une même opération peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
-            "Une estimation grossière du carbone que ce travail inutile a coûté. Elle donne un ordre de grandeur, pas un chiffre exact.",
+            "Une estimation grossière de la part du carbone qui revient à ce travail inutile, au prorata de ses opérations. Elle donne un ordre de grandeur, pas un chiffre exact ni ce qu'une correction retirerait.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
-        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si les mesures le confirment.",
+        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème n'a plus été vu pendant une journée complète une fois l'action passée à «\u00a0Terminée\u00a0».",
         ["recap.help.pilotage.prio"] =
-            "Les problèmes qui coûtent le plus passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
+            "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =
             "«\u00a0Disparu\u00a0» veut dire que le problème n'a pas été vu sur cette période\u00a0: probablement corrigé, mais sans preuve.",
         ["recap.overline"] = "// récap",
@@ -404,6 +411,7 @@ public static class HubText
         ["recap.previous.cut.other"] = " ({count} premiers jours)",
         ["recap.tile.co2"] = "Estimation CO2",
         ["recap.tile.magnitude"] = "ordre de grandeur{tail}",
+        ["recap.tile.magnitude.partial"] = "estimation partielle, ordre de grandeur{tail}",
         ["recap.tile.acked.tech.one"] = "{count} acquitté, laissé de côté",
         ["recap.tile.acked.tech.other"] = "{count} acquittés, laissés de côté",
         ["recap.tile.acked.pilotage.one"] = "{count} mis de côté, non compté",
@@ -419,6 +427,7 @@ public static class HubText
         ["recap.co2.no_avoidable_io"] = "aucune I/O évitable",
         ["recap.co2.no_coefficient"] = "aucun coefficient du moteur",
         ["recap.co2.text"] = "{value}, estimation{tail}",
+        ["recap.co2.text.partial"] = "{value}, estimation partielle{tail}",
         ["recap.co2.tail.pilotage"] = ", une partie de l'activité n'a pas d'estimation CO2",
         ["recap.co2.tail.tech.one"] = ", {count} source sans coefficient",
         ["recap.co2.tail.tech.other"] = ", {count} sources sans coefficient",
@@ -426,6 +435,12 @@ public static class HubText
         ["recap.co2.tail.tech.days.other"] = ", {count} sources sans coefficient sur {days}",
         ["recap.co2.days.one"] = "{count} jour",
         ["recap.co2.days.other"] = "{count} jours",
+        ["recap.co2.range"] = "{low} à {high}",
+        ["recap.co2.basis.proxy.tech"] = ", calculée au proxy d'E/S, incertitude ×/÷10",
+        ["recap.co2.basis.proxy.pilotage"] =
+            ", calculée à partir du nombre d'opérations, d'où une plage aussi large",
+        ["recap.co2.basis.mixed.tech"] = ", énergie de sources mélangées",
+        ["recap.co2.basis.mixed.pilotage"] = ", combine des chiffres obtenus de façons différentes",
         ["recap.trend.new"] = "nouveau",
         ["recap.trend.gone"] = "disparu",
         ["recap.trend.flat"] = "stable",
@@ -433,11 +448,11 @@ public static class HubText
         ["recap.trend.down"] = "en baisse",
         ["recap.trend.title"] = "par rapport à la période précédente, sur les jours clos",
         ["recap.confirm.confirmed"] = "Confirmée par le moteur",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmée par les mesures",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation",
         ["recap.confirm.contradicted"] = "Toujours détecté",
         ["recap.confirm.came_back"] = "Revenu",
         ["recap.confirm.awaiting"] = "En attente d'un jour scellé",
-        ["recap.confirm.awaiting.pilotage"] = "En attente d'une journée complète de mesures",
+        ["recap.confirm.awaiting.pilotage"] = "En attente d'une journée complète d'observation",
         ["recap.prio.overline"] = "// priorités",
         ["recap.prio.title"] = "À corriger en premier",
         ["recap.prio.hint"] = "classés par {io} sur la période",

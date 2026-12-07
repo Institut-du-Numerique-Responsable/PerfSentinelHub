@@ -85,7 +85,7 @@ public sealed partial class CardRendererTests : IDisposable
             "figures.confirmed_fixes_count", "figures.previous_fixes_count", "figures.services_count",
             "figures.fixes_by_family_count", "figures.fixes_by_family_count.extra_calls",
             "figures.fixes_by_family_count.slow_calls", "figures.fixes_by_family_count.call_architecture",
-            "figures.before_fix_ops", "figures.co2_low_ug"
+            "figures.before_fix_ops", "figures.co2_low_ug", "figures.co2_high_ug"
         ];
         string[] beforeFix = ["before_fix_period", "before_fix_period.from", "before_fix_period.to"];
 
@@ -94,9 +94,9 @@ public sealed partial class CardRendererTests : IDisposable
         var collective = await WrittenKeysAsync(service, renderer, "collective", new CardFree(null, null, null));
 
         Assert.Equal(Keys([.. Top, "story", .. beforeFix, .. storyFree], StoryKeys,
-            ["figures.cited_ops", "figures.before_fix_ops", "figures.co2_low_ug"]), story);
+            ["figures.cited_ops", "figures.before_fix_ops", "figures.co2_low_ug", "figures.co2_high_ug"]), story);
         Assert.Equal(Keys(Top,
-            ["figures.waste_permille", "figures.avoidable_ops", "figures.co2_low_ug"]), curve);
+            ["figures.waste_permille", "figures.avoidable_ops", "figures.co2_low_ug", "figures.co2_high_ug"]), curve);
         Assert.Equal(Keys([.. Top, .. beforeFix], collectiveFigures), collective);
     }
 
@@ -432,9 +432,15 @@ public sealed partial class CardRendererTests : IDisposable
         await seed.LedgerAsync("a",
             [
                 .. Sealed(September,
-                    day => day with { AvoidableGco2Low = 3.0, AvoidableIoOps = 1000, TotalIoOps = 10_000 }),
+                    day => day with
+                    {
+                        AvoidableGco2Low = 3.0, AvoidableGco2High = 30.0, AvoidableIoOps = 1000, TotalIoOps = 10_000
+                    }),
                 .. Sealed(October,
-                    day => day with { AvoidableGco2Low = 0.5, AvoidableIoOps = 100, TotalIoOps = 10_000 })
+                    day => day with
+                    {
+                        AvoidableGco2Low = 0.5, AvoidableGco2High = 5.0, AvoidableIoOps = 100, TotalIoOps = 10_000
+                    })
             ],
             new DetectionCountRow(September.FromDay, N1, 2, 100));
         await seed.FixAsync("a", N1, October.FromDay + 14);

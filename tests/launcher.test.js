@@ -1397,6 +1397,14 @@ test("choosing another source or another mode withdraws the confirmation of the 
     assert.match(appFunction("buildRequest"), /PSL\.fetchRequested\(/);
 });
 
+test("the factor table keeps its table roles when a narrow panel turns its rows into grids", () => {
+    // Safari drops table semantics from a grid row, so the roles are set explicitly.
+    const body = appFunction("factorTable");
+    assert.match(body, /table\.setAttribute\('role', 'table'\)/);
+    for (const [selector, role] of [["thead", "rowgroup"], ["tbody", "rowgroup"], ["tr", "row"], ["th", "columnheader"], ["td", "cell"]])
+        assert.ok(body.includes(`roles('${selector}', '${role}')`), role);
+});
+
 test("a link moves the form to a trace backend through the same switch as a click, and saves nothing", () => {
     // The reader's saved source is a preference: only their own click writes it. Same reading of app.js as above.
     const click = appFunction("selectSource");
@@ -1975,6 +1983,62 @@ test("coverage is drawn against the 75 % official notch", () => {
     assert.equal(PSL.coverageNotch(null), null);
 });
 
+test("logShare places a value on the log scale between its bounds", () => {
+    assert.equal(PSL.logShare(0.5, 1, 2), 0.5);
+    assert.equal(PSL.logShare(1, 1, 10), 0);
+    assert.ok(Math.abs(PSL.logShare(0.1, 1, 6.2) - Math.log(10) / Math.log(62)) < 1e-12);
+    assert.equal(PSL.logShare(1, 5, 1), 0.5);
+    assert.equal(PSL.logShare(1, 50, 10), 1);
+});
+
+test("the carbon band is the report's own bounds, never one the Hub makes up", () => {
+    assert.deepEqual(PSL.carbonBand({carbon_kgco2eq: 1, carbon_low_kgco2eq: 0.5, carbon_high_kgco2eq: 2}),
+        {low: 0.5, value: 1, high: 2, share: 0.5});
+    // A report before v1.9, or a v1.9 one that omitted them: no band at all, not a nominal ~2×.
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 1}), null);
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 1, carbon_low_kgco2eq: 0.5, carbon_high_kgco2eq: null}), null);
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 0, carbon_low_kgco2eq: 0, carbon_high_kgco2eq: 0}), null);
+    assert.equal(PSL.carbonBand(null), null);
+});
+
+test("the value label sits over the dot, held inside the track at its ends", () => {
+    assert.deepEqual(PSL.bandPlace(0.5), {left: 50, shift: -50});
+    assert.deepEqual(PSL.bandPlace(0), {left: 10, shift: 0});
+    assert.deepEqual(PSL.bandPlace(1), {left: 90, shift: -100});
+    assert.deepEqual(PSL.bandPlace(0.9), {left: 82, shift: -50});
+});
+
+test("a bound is rounded outward, so the band shown holds the published one", () => {
+    assert.equal(PSL.boundText(0.2054, "low"), "0.20");
+    assert.equal(PSL.boundText(11.842, "high"), "11.85");
+    assert.equal(PSL.boundText(0.29, "low"), "0.29");
+    assert.equal(PSL.boundText(1.5, "high"), "1.50");
+    // Two significant figures under 0.1: a positive bound never reads 0.00.
+    assert.equal(PSL.boundText(0.025, "low"), "0.025");
+    assert.equal(PSL.boundText(0.0123, "low"), "0.012");
+    assert.equal(PSL.boundText(0.0123, "high"), "0.013");
+    assert.equal(PSL.boundText(0.0004, "high"), "0.00040");
+    assert.equal(PSL.boundText(0, "low"), "0.00");
+});
+
+test("a positive carbon figure never reads 0.00", () => {
+    assert.equal(PSL.carbonText(1.91), "1.91");
+    assert.equal(PSL.carbonText(0.004), "0.0040");
+    assert.equal(PSL.carbonText(0.00123), "0.0012");
+    assert.equal(PSL.carbonText(0.047), "0.047");
+    assert.equal(PSL.carbonText(0), "0.00");
+});
+
+test("a report without bounds says whether it predates v1.9 or omitted them", () => {
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.8"}), "before");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.0"}), "before");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.9"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.10"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v2.0"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "other"}), null);
+    assert.equal(PSL.missingBoundsReason(null), null);
+});
+
 test("who checked what never says the Hub checked a signature", () => {
     const rows = PSL.checkRows({
         disclosure: {integrity_level: "signed-with-attestation"},
@@ -2444,8 +2508,31 @@ test("the carbon figure says it is an estimate and what it lacks", () => {
     assert.equal(PSL.co2Text(2000, 3, null), "at least ~2 kg CO2e, estimate, 3 sources without a coefficient");
     assert.equal(PSL.co2Text(0, 0, null), "~0 g CO2e, estimate");
     assert.equal(PSL.co2Text(0.0002, 0, null), "< 1 g CO2e, estimate", "a nonzero estimate never reads zero");
-    assert.equal(PSL.co2Text(0.4, 1, null), "< 1 g CO2e, estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(0.4, 1, null), "< 1 g CO2e, partial estimate, 1 source without a coefficient");
     assert.equal(PSL.co2Text(0.5, 0, null), "< 1 g CO2e, estimate");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000), "100 g to 5 kg CO2e, estimate");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 0.4, 3), "< 1 g to 3 g CO2e, estimate");
+    assert.equal(PSL.co2Text(2000, 1, null, undefined, undefined, 400, 20000),
+        "at least 400 g to 20 kg CO2e, estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000, 'proxy'),
+        "100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000, 'mixed'),
+        "100 g to 5 kg CO2e, estimate, energy from mixed sources");
+    assert.equal(PSL.co2Text(0.5, 0, null, undefined, undefined, 0.2, 0.9), "< 1 g CO2e, estimate");
+    // "at least" would contradict a range that starts under a gram; the tail still says partial.
+    assert.equal(PSL.co2Text(5, 1, null, undefined, undefined, 0.5, 50),
+        "< 1 g to 50 g CO2e, partial estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(0.5, 1, null, undefined, undefined, 0.2, 5),
+        "< 1 g to 5 g CO2e, partial estimate, 1 source without a coefficient");
+    // A range whose bounds print alike reads as the single figure, approximate.
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, 299.6, 300.4), "~300 g CO2e, estimate");
+    assert.equal(PSL.co2Text(2000, 1, null, undefined, undefined, 400, 20000, 'proxy'),
+        "at least 400 g to 20 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null), "~300 g CO2e, estimate");
+    // A basis qualifies a range, so a figure without one never carries it.
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null, 'proxy'), "~300 g CO2e, estimate");
+    assert.deepEqual(PSL.co2Parts(2000, 1, null, undefined, 400, 20000),
+        {lead: "at least", figure: "400 g to 20 kg", unit: "CO2e"});
     assert.deepEqual(PSL.co2Parts(0.4, 1, null), {lead: "", figure: "< 1 g", unit: "CO2e"});
     assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "at least", figure: "~2 kg", unit: "CO2e"});
     assert.deepEqual(PSL.co2Parts(300, 0, null), {lead: "", figure: "~300 g", unit: "CO2e"});
@@ -2549,7 +2636,9 @@ test("Management_text_matches_the_launcher_helpers", () => {
         "Note: only part of the traffic was looked at (rate 0.5), some activity was dropped under load");
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage"),
         "at least ~2 kg CO2e, estimate, part of the activity has no CO2 estimate");
-    assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"), "< 1 g CO2e, estimate, part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"), "< 1 g CO2e, partial estimate, part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g to 50 g CO2e, partial estimate, "
+        + "combines figures obtained in different ways, part of the activity has no CO2 estimate");
     assert.equal(PSL.co2Text(300, 0, null, "pilotage"), "~300 g CO2e, estimate");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient", "pilotage"), "\u2014 not available");
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io", "pilotage"), "\u2014 not available");
@@ -2564,11 +2653,25 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Tail(2, "tech", 3), ", 2 sources without a coefficient on 3 days");
     assert.equal(PSL.co2Tail(1, "tech", 1), ", 1 source without a coefficient on 1 day");
     assert.equal(PSL.co2Tail(1, "pilotage", 2), ", part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Tail(0, "tech", undefined, 100, 5000, "mixed"), ", energy from mixed sources");
+    // A basis qualifies a range, so the tail drops it when no range is shown.
+    assert.equal(PSL.co2Tail(0, "tech", undefined, null, null, "mixed"), "");
+    assert.equal(PSL.co2Tail(1, "pilotage", undefined, 100, 5000, "proxy"),
+        ", from operation counts, hence the wide range, part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
+        "at least 400 g to 20 kg CO2e, estimate, from operation counts, hence the wide range, "
+        + "part of the activity has no CO2 estimate");
+    // The previous period: its own range, then the unrounded comparison when both totals are whole.
+    assert.equal(PSL.co2Previous(null, null, null, "flat", 0.01), null);
+    assert.equal(PSL.co2Previous(1000, null, null, null, null), "~1 kg");
+    assert.equal(PSL.co2Previous(1000, 1000, 50000, "flat", 0.01), "1 kg to 50 kg (stable)");
+    assert.equal(PSL.co2Previous(100, null, null, "up", 0.51), "~100 g (+51%)");
+    assert.equal(PSL.co2Previous(100, null, null, "up", null), "~100 g (up)");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
-    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by the measurements");
+    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by observation");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back", "pilotage"), "Came back");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of measurements");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of observation");
     assert.equal(PSL.confirmationLabel("later", "pilotage"), "");
     assert.equal(PSL.confirmationLabel("confirmed", "tech"), "Confirmed by the engine");
     assert.equal(PSL.recapTruncatedText("pilotage"),
@@ -2971,7 +3074,7 @@ test("the signed figures read in the label order, exact", () => {
     ]);
     assert.deepEqual(PSL.signedFigureLines(
         {angle: "collective", period: month, confirmed_fixes_count: 1200, services_count: 3}).slice(1), [
-        {label: "Fixes confirmed by measurement", value: "1,200"},
+        {label: "Fixes confirmed by observation", value: "1,200"},
         {label: "Services concerned", value: "3"}
     ]);
     assert.deepEqual(PSL.signedFigureLines(null), []);
@@ -3362,7 +3465,8 @@ function allVariantsText() {
         {priorities: [pilotageRow({avoidable_io_ops: null, action: {status: "done"}})]},
         {movements: {gone_with_confirmed_action: 2}},
         {nothing_moved: true},
-        {previous: {truncated_to_days: 0}}
+        {previous: {truncated_to_days: 0}},
+        {incidents: {count: 3, previous_count: 1, by_kind: {oom_kill: 3}, suspects: [{rank: 1}], more_suspects: 0}}
     ];
     return variants.flatMap((over) => PSL.recapPilotageSteps(pilotageSnapshot(over)))
         .flatMap((step) => [step.title, ...step.body, ...(step.marks || []).map((mark) => mark.text)]).join("\n");
@@ -3372,7 +3476,7 @@ function allVariantsText() {
 const SAYS = {
     fr: {
         notOver: "pas finie", closedDays: "déjà terminés", inexact: "pas exacte", wholePeriod: "toute la période",
-        filtered: "que les filtres retiennent", cite: "ne la citez pas", atLeast: "Au moins", noCoefficient: "de quoi estimer",
+        filtered: "que les filtres retiennent", cite: "ne la citez ni", atLeast: "Au moins", noCoefficient: "de quoi estimer",
         noIo: "Aucune opération inutile", nothingCounted: "Rien n'a été compté", confirmed: "correctif est confirmé",
         nothingMoved: "Rien n'a bougé", noClosedDay: "Aucun jour de cette période", nobody: "personne n'a encore pris",
         nothingToFix: "Rien à corriger", dash: "Un tiret", ioNone: "Opérations inutiles", ioOne: "1 opération inutile",
@@ -3531,6 +3635,10 @@ guideTest("a known carbon figure is an order of magnitude, at least when sources
     assert.ok(!techSteps({tiles: {co2_grams: 1200, co2_sources_without_coefficient: 2}}).co2.body.join(" ")
         .includes(threeDays));
     assert.ok(!steps({tiles}).co2.body.join(" ").includes(threeDays));
+    // A range that starts under a gram drops "at least" on the tile, so the guide does not explain it either.
+    const ranged = {co2_grams: 5, co2_sources_without_coefficient: 2, co2_low_grams: 0.5, co2_high_grams: 50};
+    assert.ok(!steps({tiles: ranged}).co2.body.join(" ").includes(says.atLeast));
+    assert.equal(techSteps({tiles: ranged}).co2.body.length, 1);
     // Under a gram the tile reads "< 1 g" with no "at least": the guide does not point at a word it does not show.
     assert.ok(!steps({tiles: {co2_grams: 0.4, co2_sources_without_coefficient: 2}}).co2.body.join(" ")
         .includes(says.atLeast));
@@ -4316,6 +4424,7 @@ const DISCLOSURE = {
     published_at_ms: 0, signature_added_at_ms: null, withdrawn: null
 };
 const publicItem = (over) => Object.assign({}, DISCLOSURE, over);
+const BOUNDED = Object.assign({}, DISCLOSURE.figures, {carbon_low_kgco2eq: 0.2, carbon_high_kgco2eq: 12});
 const disclosureDetail = (item, over) => Object.assign({
     disclosure: publicItem(item), checks: {content_hash: "checked", binding: "checked", signature: "declared", engine_version: "0.43.2"},
     share_links: [], deliveries: [], expected_identity: null, expected_issuer: null, can_manage: false
@@ -4336,12 +4445,12 @@ const HOSTS = {aggregate: {total_energy_kwh: 10, database_waste: {in_totals_wind
 
 const PUBLIC_SAYS = {
     fr: {
-        bracket: "de la moitié au double du chiffre", official: "au moins 75 %", withdrawn: "le bandeau dit par qui",
+        bracket: "bornes que publie son rapport", noBounds: "ne publie aucune borne de carbone", official: "au moins 75 %", withdrawn: "le bandeau dit par qui",
         unsigned: "n'est pas signé", refused: "a trouvé un problème", notChecked: "pour la raison du bandeau",
         internal: "« Jamais partagée »", rendered: "a recalculé son empreinte", kept: "n'en a pas produit le PDF",
         pdf: "« Télécharger le PDF »", newLink: "« Nouveau lien de partage »", render: "« Rendre à nouveau »",
         withdraw: "« Retirer » demande une raison", noWithdraw: "n'offre plus ni lien", neverLink: "n'a jamais de lien",
-        carbonBar: "La barre du carbone", measured: "2 des 3 applications déclarées", both: "« Hôtes de broker »",
+        carbonBar: "La barre du carbone", noBar: "aucune barre n'est tracée", measured: "2 des 3 applications déclarées", both: "« Hôtes de broker »",
         database: "La ligne « Hôtes de base de données »", broker: "La ligne « Hôtes de broker »", excluded: "par l'opérateur", hashChecked: "n'ont pas changé depuis",
         hashNot: "n'a pas vérifié l'empreinte", hashMismatch: "ne correspond plus", signature: "sur votre ordinateur", audited: "Le niveau audité",
         neverShared: "n'est jamais partagé", locked: "votre accès ne comprend pas", groupChange: "prochaine connexion",
@@ -4351,12 +4460,12 @@ const PUBLIC_SAYS = {
         backend: "Un backend de traces", none: "Aucun."
     },
     en: {
-        bracket: "from half to twice the figure", official: "at least 75%", withdrawn: "the banner says by whom",
+        bracket: "the bounds its report publishes", noBounds: "publishes no carbon bounds", official: "at least 75%", withdrawn: "the banner says by whom",
         unsigned: "is not signed", refused: "found a problem", notChecked: "for the reason in the banner",
         internal: "\"Never shared\"", rendered: "recomputed its content hash", kept: "did not produce its PDF",
         pdf: "\"Download the PDF\"", newLink: "\"New share link\"", render: "\"Render again\"",
         withdraw: "\"Withdraw\" asks for a reason", noWithdraw: "offers neither a share link", neverLink: "never has a share link",
-        carbonBar: "The carbon bar", measured: "2 of the 3 declared applications", both: "\"Broker hosts\"",
+        carbonBar: "The carbon bar", noBar: "no bar is drawn", measured: "2 of the 3 declared applications", both: "\"Broker hosts\"",
         database: "The \"Database hosts\" row", broker: "The \"Broker hosts\" row", excluded: "by the operator", hashChecked: "have not changed since",
         hashNot: "did not check the content hash", hashMismatch: "no longer matches", signature: "on your computer", audited: "The audited level",
         neverShared: "is never shared", locked: "your access does not include", groupChange: "next sign-in",
@@ -4391,9 +4500,11 @@ test("a disclosure's notes follow the order of its banners, then its chip", () =
     assert.deepEqual(PSL.disclosureNotes(publicItem({pdf: "not_rendered", render_reason: "engine_missing"})), ["not_checked"]);
 });
 
-publicTest("the card of Disclosures quotes the carbon with its bracket and reads the first report's banners", (says) => {
+publicTest("the card of Disclosures quotes the carbon with its published bounds and reads the first report's banners", (says) => {
     const plain = text(disclosuresBy().card);
-    assert.ok(plain.includes(says.bracket) && plain.includes(says.official));
+    assert.ok(plain.includes(says.noBounds) && !plain.includes(says.bracket) && plain.includes(says.official));
+    const bounded = text(disclosuresBy(publicItem({figures: BOUNDED})).card);
+    assert.ok(bounded.includes(says.bracket) && !bounded.includes(says.noBounds));
     for (const note of ["withdrawn", "unsigned", "refused", "notChecked", "internal"]) assert.ok(!plain.includes(says[note]), note);
     assert.ok(text(disclosuresBy(publicItem({withdrawn: WITHDRAWN})).card).includes(says.withdrawn));
     assert.ok(text(disclosuresBy(publicItem({integrity_level: "hash-only"})).card).includes(says.unsigned));
@@ -4432,8 +4543,12 @@ publicTest("the actions of a disclosure name each button the screen shows, and n
 });
 
 publicTest("a disclosure's figures, applications and integrity say what the screen shows", (says) => {
-    assert.ok(text(disclosureBy().glance).includes(says.carbonBar));
-    assert.ok(!text(disclosureBy({figures: Object.assign({}, DISCLOSURE.figures, {carbon_kgco2eq: 0})}).glance).includes(says.carbonBar));
+    const bounded = text(disclosureBy({figures: BOUNDED}).glance);
+    assert.ok(bounded.includes(says.carbonBar) && !bounded.includes(says.noBar));
+    const unbounded = text(disclosureBy().glance);
+    assert.ok(unbounded.includes(says.noBar) && !unbounded.includes(says.carbonBar));
+    const zero = text(disclosureBy({figures: Object.assign({}, DISCLOSURE.figures, {carbon_kgco2eq: 0})}).glance);
+    assert.ok(!zero.includes(says.carbonBar) && !zero.includes(says.noBar));
     const plain = text(disclosureBy().apps);
     for (const variant of ["measured", "both", "database", "broker", "excluded"]) assert.ok(!plain.includes(says[variant]), variant);
     const figures = Object.assign({}, DISCLOSURE.figures, {applications_declared: 3, applications_measured: 2});

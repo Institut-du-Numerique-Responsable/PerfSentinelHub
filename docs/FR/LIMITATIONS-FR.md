@@ -175,7 +175,25 @@ daemon a analysé, et le Hub sert le plus petit taux d'échantillonnage des jour
 comptés dans `detections_sampling_rate`. Un consommateur qui extrapole à partir de lui
 doit le dire. Certaines pertes n'ont aucun signal au daemon : une ingestion refusée en
 `413`, un message gRPC trop gros, le socket JSON et la troncature par trace. Un jour
-peut donc se lire complet alors que des traces n'ont jamais atteint le détecteur.
+peut donc se lire complet alors que des traces n'ont jamais atteint le détecteur. Les
+spans qu'un SDK ou un exporteur perd sous la charge n'atteignent pas non plus le daemon :
+même un compte complet est une borne basse de ce qu'a fait l'application.
+
+Depuis perf-sentinel 0.51.0, chaque jour porte aussi les traces que le daemon a
+analysées, les traces de chaque service, le seuil et la fenêtre N+1 qu'il a appliqués,
+les modèles d'énergie qui ont valorisé son carbone et la borne haute de ce carbone. Le
+moteur garde au plus 256 noms de service à part par jour et additionne les traces des
+autres, et des noms qu'il ne peut pas suivre, sous `_other`. Une trace compte une fois
+pour chaque service qu'elle traverse : la somme par service peut donc dépasser
+`traces_analyzed`. Le Hub refuse une page dont un jour dépasse 1 025 clés de service, un
+plafond de défense qui lui est propre, au-dessus des 257 du moteur. Les pages successives
+d'un jour se fusionnent en gardant le maximum, et de deux listes de modèles d'énergie le
+Hub garde celle dont les libellés, mis bout à bout, forment la chaîne la plus longue, ou
+celle qui se trie en dernier à longueur égale. Les modèles d'énergie et la borne haute
+alimentent la plage et la base du récap, plus bas. Le Hub stocke les nombres de traces, les comptes
+par service ainsi que le seuil et la fenêtre N+1 pour pouvoir un jour lire un compte au
+regard du trafic et du seuil qui l'ont produit, et ne le fait pas encore : aucun chiffre
+qu'il sert n'est divisé par ces valeurs.
 
 Un poll atteint un pod par requête, donc plusieurs pods derrière un Service ne peuvent
 pas tous être lus. Deux registres d'une source lus par poll et vivants en même temps
@@ -195,14 +213,50 @@ les findings qui ont au moins une copie dans sa portée. Une source retirée de
 
 ## Ce qu'affirme un récap
 
-Le chiffre de carbone du récap est un ordre de grandeur, jamais une mesure. Il valorise les
-E/S en trop des findings classés au nombre de grammes par E/S évitable propre à chaque jour,
-et ce coefficient vient du palier opérationnel du modèle carbone du daemon. Les E/S en trop
-sont les `extra_io_ops` des findings, qui ne sont pas dédupliquées comme le sont les
-`avoidable_io_ops` d'une fenêtre : elles peuvent dépasser ce que la fenêtre a compté. Le
-coefficient du jour valorise aussi les E/S des lots dont le daemon n'a pas pu résoudre la
-région. Le chiffre est arrondi à un chiffre significatif pour cette raison, et une source qui
-n'envoie aucun coefficient le laisse en minimum partiel, jamais extrapolé.
+Le volume évitable du récap est compté dans les traces, pas modélisé : il additionne les E/S
+en trop que les registres ont comptées pour chaque finding classé. C'est une borne basse
+quand des traces sont échantillonnées, délestées ou perdues en route, comme ci-dessus. C'est
+aussi une somme sur des findings qui peuvent se recouper, puisqu'un même appel peut compter
+dans un finding N+1 et dans un finding redondant. Les `extra_io_ops` des findings ne sont pas
+dédupliquées comme le sont les `avoidable_io_ops` d'une fenêtre : le volume peut dépasser ce
+que les fenêtres ont compté.
+
+Le chiffre de carbone du récap est un ordre de grandeur, jamais une mesure. Il valorise ces
+E/S en trop au nombre de grammes par E/S évitable propre à chaque jour, et ce coefficient
+vient du palier opérationnel du modèle carbone du daemon. Le coefficient du jour valorise
+aussi les E/S des lots dont le daemon n'a pas pu résoudre la région. Le chiffre est arrondi
+à un chiffre significatif pour cette raison, et une source qui n'envoie aucun coefficient le
+laisse en minimum partiel, jamais extrapolé. Comme les chiffres évitables du moteur, c'est une part du
+carbone opérationnel attribuée aux opérations évitables au prorata de leur nombre, pas une prévision de ce
+qu'une correction économise (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#lénergie-évitable-est-une-part-attributionnelle)).
+
+Depuis perf-sentinel 0.51.0, le daemon envoie aussi, pour chaque jour, un coefficient bas et
+un coefficient haut en grammes par E/S évitable, que son modèle `ghg_lognormal_bounds_v1`
+dérive terme à terme (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone), et son [registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md) pour ce
+sur quoi reposent les facteurs). Le récap valorise les mêmes E/S en trop à ces deux
+coefficients, les additionne sur les jours et arrondit chaque borne à un chiffre
+significatif : c'est la plage de la borne basse à la borne haute. Une borne sous le gramme
+se lit `< 1 g`, et une plage dont les deux bornes s'affichent à l'identique se lit comme un seul
+chiffre approché, `~X`. La plage est entière ou absente : quand un seul jour valorisé n'a
+pas de borne, un jour d'un moteur antérieur à 0.51.0 par exemple, toute la période s'affiche
+sans plage. Les jours sans coefficient sortent de la plage comme du chiffre, donc la plage
+d'une période partielle ne couvre que ses jours valorisés. Le récap écrit alors "au moins"
+devant elle, ou "estimation partielle" quand le chiffre commence par `< 1 g`, où "au moins"
+le contredirait. Le Hub n'ajoute aucune incertitude aux bornes et ne calcule aucun
+intervalle de confiance.
+
+La base ne s'affiche qu'à côté d'une plage. Elle se lit "calculée au proxy d'E/S, incertitude
+×/÷10" quand tous les jours valorisés l'ont été par un proxy d'E/S non calibré (`io_proxy_*`
+sans `+cal`), quelle que soit sa version, et "énergie de sources mélangées" quand, hors de
+ce cas, ces jours nomment ensemble deux modèles d'énergie ou plus. Un seul modèle mesuré ou
+calibré n'affiche aucune base, pas plus qu'une période dont un jour ne nomme aucun modèle.
+Ce sont les mots de la vue `tech`, que la vue `pilotage` dit en termes simples.
+Le ×/÷10 désigne le facteur d'énergie du proxy. La plage le porte déjà, combiné aux autres
+facteurs du modèle du daemon. La tuile CO2 compare la période à la précédente sur les totaux
+non arrondis : 151 g contre 149 g se lit stable, même si, sans plage, ils s'affichent
+~200 g et ~100 g.
+Elle ne compare que deux totaux complets : quand l'une des deux périodes a un jour sans
+coefficient, le chiffre précédent s'affiche sans tendance.
 
 `gone` est une présomption, comme `likely_resolved` : un finding que la période ne porte plus
 peut avoir été corrigé, ou le trafic qui l'a produit peut s'être arrêté.
@@ -223,10 +277,29 @@ mêmes premiers jours de la période précédente. Aujourd'hui ne compte que dan
 classement, et le premier jour d'une période rien n'est comparé, ce que le récap dit au lieu
 de lire que rien n'a bougé.
 
+Plusieurs règles du récap sont des choix de produit, pas des résultats statistiques. Un
+finding se lit en hausse ou en baisse quand son volume a varié d'au moins 20 % du volume
+précédent (`Hub:Recaps:MovementThreshold`, 0,2 par défaut), et stable en deçà, quelles que soient la taille des comptes ou le trafic derrière eux : aucun mouvement
+n'est testé statistiquement. Le volume comparé est celui des E/S évitables quand l'une des
+deux périodes en a, celui des détections sinon. Un finding que la période précédente ne porte
+pas se lit nouveau. Celui dont le volume est inconnu d'un côté ou de l'autre, ou qui n'est
+vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et
+celui qui part de zéro se lit en hausse, sans pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
+volume, puis les autres par sévérité, puis par détections, et le carbone n'entre jamais dans
+le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
+apparus, disparus, revenus ou détectés après que leur action a été terminée.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">
+  <img alt="Quand une correction terminée se lit confirmée, toujours détectée, revenue ou en attente, avec et sans ticket Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr.svg">
+</picture>
+
 Une action est globale à la signature, comme un acquittement, quelle que soit la source qui
 porte le finding. Sa confirmation est jugée dans les filtres de la requête : une même action
-peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Toute
-détection après le jour où une action a été marquée terminée la contredit, une trace
+peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Un seul jour
+scellé sans détection, après le jour où elle a été terminée (plus les `GraceDays` quand un
+ticket Jira suit l'action), la confirme. Toute détection après ce jour la contredit (elle se
+lit `came_back` si un jour scellé sans détection l'a précédée), une trace
 retardataire ou un déploiement lent compris : marquez-la de nouveau terminée une fois le
 correctif réellement livré. Les actions et leurs événements ne sont jamais purgés, ni avec
 leur finding ni par la rétention, donc les tables ne font que grossir. Les libellés sont
@@ -336,6 +409,28 @@ mention. Sur Data Center, où le texte est du wiki markup de Jira, cet échappem
 vérifié sur une instance réelle, et une barre oblique inverse perdue peut apparaître dans un ticket.
 Sur Cloud, le texte voyage comme un document structuré, sans balisage à échapper.
 
+**La ligne carbone est celle du récap.** Un ticket valorise les E/S en trop du finding sur les
+sept jours UTC qui se terminent le jour de sa création, ce jour encore ouvert, avec les règles et
+les mots du récap : la plage et sa base quand ces jours en ont, "au moins" et les sources sans
+coefficient quand certaines en manquent, "estimation partielle" sous le gramme. La ligne disparaît
+quand l'estimation est nulle ou inconnue. Elle est figée à la création avec le reste du ticket :
+elle ne suit ni les jours suivants ni une plage que des données ultérieures donneraient.
+
+## Ce qu'affirment les bornes de carbone d'une divulgation
+
+Une divulgation affiche les bornes de carbone que publie son rapport et n'en trace aucune de son
+cru. Un rapport au schéma v1.9 ou ultérieur peut porter une borne basse et une borne haute, que
+dérive le modèle `ghg_lognormal_bounds_v1` du moteur, avec sa table de facteurs. Le Hub les
+affiche quand ce sont deux nombres qui encadrent le chiffre, en arrondissant la borne basse vers
+le bas et la borne haute vers le haut, et liste le modèle et ses facteurs sous méthode et limites.
+Un rapport sans bornes n'en affiche aucune et dit pourquoi : il est antérieur au schéma v1.9, ou le
+moteur les a omises parce que certaines de ses fenêtres n'ont pas pu être additionnées, ce que dit
+l'avertissement du rapport. Un rapport v1.9 qu'un Hub a classé avant de lire les bornes les reçoit
+au démarrage suivant, depuis le rapport que le Hub conserve. Les bornes encadrent les coefficients
+du modèle du moteur, voir la
+[méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone) : ce n'est pas un intervalle de confiance, et le Hub ne
+les resserre ni ne les élargit.
+
 ## Ce qu'affirme une carte à partager
 
 Une carte prouve ses chiffres, pas qui les a produits. Au niveau 1, la page de vérification dit
@@ -364,7 +459,12 @@ fanout compte des appels, pas des systèmes, son chiffre de lenteur est le p99 d
 du seuil, et son chiffre de pool est un pic d'appels simultanés. La période avant correction
 qu'imprime une carte est celle sur laquelle son volume a été sommé, ou, pour une histoire de
 seuil, celle de la trace qu'elle cite. Le volume d'avant ne couvre que les findings N+1 et
-redondants, et son CO2 est le palier bas de l'estimation, un minimum partiel.
+redondants. Une carte imprime son CO2 sous la forme d'une plage, de la borne basse à la borne haute
+de l'estimation, et seulement quand chaque jour de ce volume porte les deux bornes : si une borne
+manque un jour, la carte n'imprime aucun CO2, car un minimum partiel à côté d'une borne haute se
+lirait comme une plage. La courbe et la carte collective suivent la même règle. Un moteur antérieur
+à 0.51.0 ne connaît pas la borne haute : le Hub ne lui envoie aucune des deux bornes, et sa carte
+n'imprime aucun CO2, puisqu'un minimum seul n'est pas une plage.
 
 « Ne déclenche plus l'alerte, réglée à X » demande un daemon qui pousse et une date de trace
 lisible. Le daemon apprend quelles signatures surveiller dans la réponse à sa poussée : il perd

@@ -131,13 +131,18 @@ public sealed class WorkerAndRetentionTests : IDisposable
                 ledger, 0, 4, 2, null,
                 [new DetectionCountRow(2, "sig", 1, null), new DetectionCountRow(3, "sig", 1, null)],
                 [
-                    new DetectionDayRow(2, false, false, 0, null, 0, 0, 1.0),
+                    new DetectionDayRow(2, false, false, 0, null, 0, 0, 1.0,
+                        TracesByService: new Dictionary<string, long> { ["orders"] = 2 }),
                     new DetectionDayRow(3, false, false, 0, null, 0, 0, 1.0)
                 ],
                 null, true),
             false, 3 * dayMs, cancellationToken);
         await database.MergeDetectionPageAsync("b", new DetectionLedgerPage(
-                ledger, 0, 4, 4, null, [], [new DetectionDayRow(4, false, false, 0, null, 0, 0, 1.0)], null),
+                ledger, 0, 4, 4, null, [],
+                [
+                    new DetectionDayRow(4, false, false, 0, null, 0, 0, 1.0,
+                        TracesByService: new Dictionary<string, long> { ["orders"] = 4 })
+                ], null),
             false, 4 * dayMs, cancellationToken);
 
         await database.PurgeAsync(3 * dayMs + dayMs / 2, 3 * dayMs + dayMs / 2, 0, 0, cancellationToken);
@@ -148,9 +153,10 @@ public sealed class WorkerAndRetentionTests : IDisposable
                            SELECT (SELECT group_concat(day, ',') FROM detection_counts) || ' | ' ||
                                   (SELECT group_concat(day, ',') FROM (SELECT day FROM detection_days ORDER BY day)) || ' | ' ||
                                   (SELECT group_concat(source_id, ',') FROM detection_ledgers) || ' | ' ||
-                                  (SELECT group_concat(day, ',') FROM detection_split_days);
+                                  (SELECT group_concat(day, ',') FROM detection_split_days) || ' | ' ||
+                                  (SELECT group_concat(day, ',') FROM detection_day_services);
                            """;
-        Assert.Equal("3 | 3,4 | b | 3", (string)(await read.ExecuteScalarAsync(cancellationToken))!);
+        Assert.Equal("3 | 3,4 | b | 3 | 4", (string)(await read.ExecuteScalarAsync(cancellationToken))!);
     }
 
     [Fact]

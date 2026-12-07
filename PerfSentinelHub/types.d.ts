@@ -568,6 +568,16 @@ export interface RecapTiles {
     /** Distinct days left unpriced; absent on a report frozen before 0.21.0. */
     co2_days_without_coefficient?: number;
     co2_missing_reason: string | null;
+    /** The range, each bound to one significant figure; absent on a report frozen before the range. */
+    co2_low_grams?: number | null;
+    co2_high_grams?: number | null;
+    previous_co2_low_grams?: number | null;
+    previous_co2_high_grams?: number | null;
+    /** `proxy` or `mixed`, see co2Tail. */
+    co2_basis?: string | null;
+    /** The comparison of the unrounded totals, only between two whole ones. */
+    co2_trend?: string | null;
+    co2_change?: number | null;
     active_findings: number;
     previous_active_findings: number;
     acked_findings: number;
@@ -926,6 +936,9 @@ export interface CardAttachment {
 export interface DisclosureFigures {
     energy_kwh: number | null;
     carbon_kgco2eq: number | null;
+    /** Schema v1.9's bounds of the total, present only when the report publishes both. */
+    carbon_low_kgco2eq?: number;
+    carbon_high_kgco2eq?: number;
     avoidable_ratio: number | null;
     coverage: number | null;
     applications_declared: number | null;
@@ -1003,6 +1016,8 @@ export interface ReportApplication {
  * read defensively since an older report may lack any part of it.
  */
 export interface DisclosureReport {
+    /** `perf-sentinel-report/vX.Y`, read to say why a report has no carbon bounds. */
+    schema_version?: string;
     aggregate?: {
         total_energy_kwh?: number | null;
         /** The two host blocks `PSL.hostRows` reads, from v1.8. */
@@ -1019,8 +1034,20 @@ export interface DisclosureReport {
         conformance?: string;
         enabled_patterns?: string[];
         calibration_inputs?: { carbon_intensity_source?: string };
+        /** v1.9: the model that derived the carbon bounds, and its factor table. */
+        uncertainty_model?: string;
+        uncertainty_factors?: UncertaintyFactor[];
     };
     notes?: { disclaimers?: string[] };
+}
+
+/** One row of a v1.9 report's `methodology.uncertainty_factors`. */
+export interface UncertaintyFactor {
+    term?: string;
+    low_factor?: number;
+    high_factor?: number;
+    basis?: string;
+    source?: string;
 }
 
 /** A sign-in group, `AccessGroup`. Origin is provider or internal. */

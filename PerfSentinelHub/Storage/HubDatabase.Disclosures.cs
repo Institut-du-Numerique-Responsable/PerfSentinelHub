@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using PerfSentinelHub.Disclosures;
 
 namespace PerfSentinelHub.Storage;
 
@@ -21,6 +22,40 @@ public sealed partial class HubDatabase
     private const string SelectDeliveries =
         "SELECT id, disclosure_id, webhook, event, state, attempts, last_attempt_ms, next_attempt_ms, last_status " +
         "FROM disclosure_deliveries ";
+
+    /// <summary>
+    ///     Files again the figures of a stored v1.9 report filed without its carbon bounds, as a Hub that did not
+    ///     read them did, so the screen shows the bounds the report publishes and a re-post of its bytes matches.
+    ///     On each start: a rollback can file one again.
+    /// </summary>
+    private static async Task RefreshDisclosureFiguresAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        var stale = new List<(string Id, string Figures)>();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT id, report FROM disclosures
+                              WHERE instr(COALESCE(figures_json, ''), '"carbon_low_kgco2eq"') = 0
+                                AND instr(CAST(report AS TEXT), '"total_carbon_kgco2eq_low"') > 0;
+                              """;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+                if (DisclosureEnvelope.TryParse((byte[])reader.GetValue(1), out var envelope) &&
+                    envelope.FiguresJson.Contains("\"carbon_low_kgco2eq\"", StringComparison.Ordinal))
+                    stale.Add((reader.GetString(0), envelope.FiguresJson));
+        }
+
+        command.CommandText = "UPDATE disclosures SET figures_json = $figures WHERE id = $id;";
+        foreach (var (id, figures) in stale)
+        {
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$figures", figures);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
 
     public Task<bool> InsertDisclosureAsync(DisclosureRecord record, CancellationToken cancellationToken)
     {

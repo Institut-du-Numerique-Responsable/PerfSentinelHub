@@ -2,6 +2,33 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [Unreleased]
+
+### Added
+
+- A detection page now carries the carbon high bound, the energy models, the number of traces analysed, the trace count of each service and the N+1 threshold and window of a day, as perf-sentinel `0.51.0` sends them. The Hub stores and merges them like the rest of the ledger, an absent value never lowering a stored one. A page from an older engine reads them as unknown, and a page with one of them out of bounds is refused whole.
+
+### Changed
+
+- The five architecture diagrams are redrawn in perf-sentinel's diagram style, against the current code, in English and French, light and dark, by a deterministic build in `docs/diagrams/src/build/` that replaces the Mermaid sources. They now show the detection ledger's scoring fields and `detection_day_services` with their retention, the recap's CO2 range, every push and poll route, and the outbound calls. A `Diagram constants` workflow fails a pull request when a value a figure draws (retention, backoff, caps, run statuses and codes) no longer matches the C# source. The French documentation embeds the French figures.
+- Five figures join the documentation, drawn by the same build in English and French, light and dark: how the recap goes from the detection ledger to the screen, a frozen report, webhooks, e-mail and Jira (`OPERATIONS.md`); when a fix marked done reads as confirmed by observation, with `GraceDays` for a linked ticket (`LIMITATIONS.md`); how a share card is prepared, signed and checked, with the engine version guard on the CO2 range (`OPERATIONS.md`, `LAUNCHER.md`); how a request gets its access (`ACCESS-CONTROL.md`); and which flows cross the cluster's edge in each deployment shape (`DEPLOYMENT.md`), which now also says that a push-only source gets neither `likely_resolved` nor a confirmed fix.
+- The image ships perf-sentinel `0.51.1` as its analysis engine, repinned by digest from `0.50.3`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine derives the CO2 bounds term by term, no longer half and twice the mid value, writes share cards in format 2 with `co2_high_ug`, adds the high bound, energy models, trace counts and detection thresholds of each day to its detection registry, and adds the CO2 bounds to disclosure schema v1.9. A daemon on `0.50.3` or `0.51.0` now reads behind in the launcher.
+- perf-sentinel `0.51.1` moves `serde_json` to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, and words the share card as observed, not measured.
+- A share card carries the CO2 as a low to high range (`co2_high_ug`), or no CO2 when a day of its volume lacks either bound or when the Hub's engine is older than `0.51.0`, which cannot print the high bound. Daemons before perf-sentinel 0.51.0 send no high bound: until they are upgraded, share cards over their days carry no CO2 and the recap shows no range.
+- The recap describes the avoidable volume as counted from traces, not modelled, and the management view says the problems with the most unnecessary operations come first.
+- The recap's CO2 tile shows the low to high range, says when the figure comes from the I/O proxy, as an uncertainty of ×/÷10 in the technical view and as the reason the range is wide in the management view, or mixes energy models, and compares with the previous period before rounding. The guide's CO2 step reads the same range, so it explains "at least" only when the tile shows it. A partial figure that starts under a gram, where "at least" would contradict "< 1 g", reads "partial estimate" instead.
+- A disclosure on schema v1.9 shows the carbon bounds its report publishes, with the model that derived them and its factor table under method and limits. A report without bounds, from before v1.9 or a v1.9 report that omitted them, shows none and says which of the two it is: the Hub no longer draws a ~2× band of its own.
+- The management view's CO2 help and guide step describe the figure as the share of carbon that falls to the unnecessary work, in proportion to its operations, not as what that work cost or what a fix would cut. A fix reads "confirmed by observation" in the management view, the recap's help and its frozen copy, the guide and the share card texts: the collective figure, the story's fix list, the no-fix notice and the `no_confirmed_fix` card refusal, whose `detail` and screen text read "No fix of this period is confirmed by observation yet.". The help and the guide say the problem went unseen for a full day after the action was marked done, which is what the confirmation checks, and the awaiting chip reads "Waiting for a full day of observation". The share card texts say the Hub counted or estimated its figures over a closed period. The guide's incidents step names problems, not findings. A test reads every screen text and every frozen text, in English and French with their escapes decoded, and refuses the avoidable share as a saving or a cause, the old half-to-twice band, a measurement or an accuracy claimed for a counted or modelled figure, a fix confirmed by measurement or by a full day of measurements, and a statistical or calibration claim.
+
+### Fixed
+
+- A finding whose volume in the previous period is unknown carries the trend `unknown`, which the recap shows as no trend, no longer up.
+- The recap's CO2 trend leaves today's open day out of the current side, as it is out of the previous one, so a period in progress no longer reads up for the hours already counted today.
+- A Jira ticket reads the volume and the carbon of the seven UTC days up to its creation day, no longer eight.
+- A Jira ticket says the CO2 is a partial minimum when a source sends no coefficient, and shows the range and its basis.
+- The recap and a Jira ticket show no CO2 range over a day whose low bound is above its high one, and a share card prints no CO2 at all, since it signs neither bound. An image rolled back to 0.25.1 can leave such a day in the store.
+- A v1.9 disclosure filed by a Hub that did not read the carbon bounds gets them from its stored report at the next start, so the screen shows them and a re-post of the same report is no longer refused as a conflict.
+
 ## [0.25.1] - 2026-12-06
 
 ### Changed

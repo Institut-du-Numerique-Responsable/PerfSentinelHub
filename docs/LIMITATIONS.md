@@ -163,7 +163,23 @@ analyzed, and the Hub serves the lowest sampling rate of the counted days as
 `detections_sampling_rate`. A consumer that extrapolates from it should say so. Some
 losses have no signal at the daemon: an ingest refused with a `413`, an oversized
 gRPC message, the JSON socket and the per-trace truncation. A day can therefore read
-complete while traces never reached the detector.
+complete while traces never reached the detector. Spans that an SDK or an exporter
+drops under load never reach the daemon either, so even a complete count is a lower
+bound of what the application did.
+
+From perf-sentinel 0.51.0, each day also carries the traces the daemon analyzed, the
+traces of each service, the N+1 threshold and window it applied, the energy models
+that priced its carbon and the high bound of that carbon. The engine keeps at most 256
+service names apart per day and adds the traces of the others, and of names it cannot
+track, under `_other`. A trace counts once for each service it crosses, so the
+per-service counts can add up to more than `traces_analyzed`. The Hub refuses a page
+with a day of more than 1,025 service keys, its own defence ceiling above the engine's
+257. Successive pages of a day merge by keeping the maximum, and of two lists of energy
+models the one whose labels, joined, make the longer string is kept, the one that sorts
+last when they are the same length. The energy models and the high bound feed the
+recap's range and basis, below. The Hub stores the trace counts, the per-service counts and the
+N+1 threshold and window so that a count can later be read against the traffic and the
+threshold behind it, and does not do so yet: no figure it serves is divided by them.
 
 A poll reaches one pod per request, so several pods behind one Service cannot all be
 read. Two polled ledgers of one source alive at once read `multi_instance`, and that
@@ -182,14 +198,47 @@ Hub has no name to serve for it.
 
 ## What a recap claims
 
+The avoidable volume of the recap is counted from traces, not modelled: it adds up the
+extra I/O the ledgers counted for each ranked finding. It is a lower bound when traces are
+sampled, shed or lost on the way, as above. It is also a sum over findings that can
+overlap, since one call can count in an N+1 finding and in a redundant one. The findings'
+`extra_io_ops` are not deduplicated the way a window's `avoidable_io_ops` is, so the volume
+can exceed what the windows counted.
+
 The carbon figure of the recap is an order of magnitude, never a measurement. It prices
-the extra I/O of the ranked findings at each day's own grams per avoidable I/O, and that
-coefficient comes from the operational tier of the daemon's carbon model. The extra I/O
-is the findings' `extra_io_ops`, which is not deduplicated the way a window's
-`avoidable_io_ops` is, so it can exceed what the window counted. The day's coefficient
-also prices the I/O of the batches whose region the daemon could not resolve. The figure
-is rounded to one significant figure for that reason, and a source that sends no
-coefficient leaves it a partial minimum, never extrapolated.
+that extra I/O at each day's own grams per avoidable I/O, and that coefficient comes from
+the operational tier of the daemon's carbon model. The day's coefficient also prices the
+I/O of the batches whose region the daemon could not resolve. The figure is rounded to one
+significant figure for that reason, and a source that sends no coefficient leaves it a
+partial minimum, never extrapolated. Like the engine's avoidable figures, it is a share of the
+operational carbon attributed to the avoidable operations in proportion to their count, not a forecast of what
+a fix saves (see the [engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#avoidable-energy-is-an-attributional-share)).
+
+From perf-sentinel 0.51.0 the daemon also sends a low and a high grams per avoidable I/O
+for each day, which its `ghg_lognormal_bounds_v1` model derives term by term (see the
+[engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#carbon-bounds), and its [sources registry](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md) for what the factors rest
+on). The recap prices the same extra I/O at those two coefficients, adds them up over the
+days and rounds each bound to one significant figure, which gives the low to high range. A
+bound under a gram reads `< 1 g`, and a range whose two bounds print alike reads as one
+approximate figure, `~X`. The range is all or nothing: when one priced day lacks a bound,
+a day from an engine before 0.51.0 for instance, the whole period shows no range. Days
+without a coefficient are left out of the range as they are of the figure, so the range
+of a partial period covers its priced days only. The recap then says "at least" before it,
+or "partial estimate" when the figure starts with `< 1 g`, where "at least" would
+contradict it. The Hub adds no uncertainty of its own to the bounds and computes no
+confidence interval.
+
+The basis shows beside a range, never without one. It reads "from the I/O proxy,
+uncertainty ×/÷10" when every priced day was priced by an uncalibrated I/O proxy
+(`io_proxy_*` without `+cal`), whatever its version, and "energy from mixed sources" when,
+outside that case, those days name two or more energy models between them. A single measured or
+calibrated model shows no basis, and neither does a period with a day that names no model.
+These are the engineering view's words, which the management view puts in plain terms.
+The ×/÷10 names the proxy's energy factor. The range already carries it, combined with the
+other factors of the daemon's model. The CO2 tile compares the period with the previous
+one on the unrounded totals, so 151 g against 149 g reads stable even though, with no
+range, they print as ~200 g and ~100 g. It compares only two complete totals: when either period has a day
+without a coefficient, the previous figure shows without a trend.
 
 `gone` is a presumption, like `likely_resolved`: a finding the period no longer holds may
 have been fixed, or the traffic that produced it may have stopped. `gone_with_confirmed_action`
@@ -209,11 +258,31 @@ period in progress compares its closed days with the same number of first days o
 previous period. Today counts in the tiles and the ranking only, and on the first day of
 a period nothing is compared, which the recap says instead of reading nothing moved.
 
+Several rules of the recap are product choices, not statistical results. A finding reads
+up or down when its volume moved by at least 20 % of the previous volume
+(`Hub:Recaps:MovementThreshold`, 0.2 by default), and stable within that, whatever the size of the counts
+or the traffic behind them: no movement is tested statistically. The volume compared is
+the avoidable I/O when either period has one, the detections otherwise. A finding the
+previous period does not hold reads new. One with no known volume on one side or the other, or seen
+only today, gets the trend `unknown` and shows none, never up, and one that rose from zero
+reads up with no percentage. The priorities rank the
+findings with avoidable I/O first, by that volume, then the others by severity, then by
+detections, and carbon never enters the ranking. "Nothing moved" looks at the first ten
+priorities only, together with the findings that appeared, left, came back or were detected
+after their action was done.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">
+  <img alt="When a fix marked done reads confirmed, still detected, came back or waiting, with and without a Jira ticket" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation.svg">
+</picture>
+
 An action is global to the signature, as an ack is, whichever source holds the finding.
 Its confirmation is judged within the request's filters, so the same action can read
-differently in a filtered and in an unfiltered recap. Any detection after the day an
-action was marked done contradicts it, a straggling trace or a slow deployment included,
-so mark it done again once the fix has actually shipped. Actions and their events are
+differently in a filtered and in an unfiltered recap. A single sealed day without a
+detection, after the done day (plus `GraceDays` when a Jira ticket tracks the action),
+confirms it. Any detection after that day contradicts it (it reads `came_back` if a clean
+sealed day came first), a straggling trace or a slow
+deployment included, so mark it done again once the fix has actually shipped. Actions and their events are
 never purged, not with their finding and not by retention, so the tables only grow. Labels
 are Hub-wide as well, and are not purged either: an endpoint's name and a service's name both
 outlive the findings they named.
@@ -310,6 +379,27 @@ where the text is Jira's wiki markup, that escaping has not been checked against
 yet, and a stray backslash can show in a ticket. On Cloud the text travels as a structured document
 with no markup to escape.
 
+**The carbon line is the recap's.** A ticket prices the finding's extra I/O over the seven UTC days
+up to its creation day, that day still open, with the recap's rules and wording: the range and its
+basis when those days have them, "at least" and the sources without a coefficient when some lack
+one, "partial estimate" under a gram. The line is left out when the estimate is zero or unknown. It
+is frozen at creation with the rest of the ticket, so it follows neither later days nor a range that
+later data would give.
+
+## What a disclosure's carbon bounds claim
+
+A disclosure shows the carbon bounds its report publishes and draws none of its own. A report on
+schema v1.9 or later can carry a low and a high bound, which the engine's `ghg_lognormal_bounds_v1`
+model derives, with its factor table. The Hub shows them when both are numbers that frame the
+figure, rounding the low bound down and the high bound up, and lists the model and its factors
+under method and limits. A report without bounds shows none and says why: it predates schema v1.9,
+or the engine omitted them because some of its windows could not be summed, which the report's
+disclaimer states. A v1.9 report that a Hub filed before it read the bounds gets them at the next
+start, from the report the Hub stores. The bounds frame the coefficients of the engine's model,
+see the
+[engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#carbon-bounds): they are not a confidence interval, and the Hub
+neither narrows nor widens them.
+
 ## What a share card claims
 
 A card proves its figures, not who made them. At level 1 the check page says the figures are
@@ -335,7 +425,11 @@ action was marked done, the newest copy winning. Its fanout counts calls, not sy
 figure is the p99 of the calls above the threshold, and its pool figure is a peak of simultaneous
 calls. The before-fix period a card prints is the period its volume was summed over, or, for a
 threshold story, the period of the trace it cites. The volume before covers N+1 and redundant
-findings only, and its CO2 is the low tier of the estimate, a partial minimum.
+findings only. A card prints its CO2 as a range from the low to the high bound of the estimate, and
+only when every day of that volume carries both bounds: with a day short of one, the card prints no
+CO2, since a partial minimum beside a high bound would read as a range. The curve and the collective
+card follow the same rule. An engine older than 0.51.0 does not know the high bound: the Hub sends
+it neither bound, and its card prints no CO2, since a minimum alone is not a range.
 
 "No longer triggers the alert, set at X" needs a daemon that pushes and a readable trace date. The
 daemon learns which signatures to watch from the answer to its push: it loses that list on a

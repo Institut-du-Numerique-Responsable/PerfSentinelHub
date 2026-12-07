@@ -393,10 +393,11 @@ abonnement qui nomme un webhook non déclaré. Le schéma refuse `emails` ou `re
 
 ## Cartes à partager
 
-Une carte à partager est une image de ce qu'une correction a économisé, signée au nom d'une
-organisation. Les cartes sont désactivées par défaut. `Hub:Cards:Organisation` les active pour les
-appelants qui détiennent `cards.write`, dès que le moteur qu'exécute le Hub a `card`. Chaque règle
-ci-dessous est contrôlée au démarrage et son message nomme la clé.
+Une carte à partager est une image des chiffres que le Hub a comptés ou estimés sur une période
+close, signée au nom d'une organisation. Les cartes sont désactivées par défaut.
+`Hub:Cards:Organisation` les active pour les appelants qui détiennent `cards.write`, dès que le
+moteur qu'exécute le Hub a `card`. Chaque règle ci-dessous est contrôlée au démarrage et son message
+nomme la clé.
 
 | Réglage                  | Défaut | Validation                                                                                                                         |
 |--------------------------|--------|------------------------------------------------------------------------------------------------------------------------------------|
