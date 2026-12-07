@@ -425,7 +425,9 @@ affiche quand ce sont deux nombres qui encadrent le chiffre, en arrondissant la 
 le bas et la borne haute vers le haut, et liste le modèle et ses facteurs sous méthode et limites.
 Un rapport sans bornes n'en affiche aucune et dit pourquoi : il est antérieur au schéma v1.9, ou le
 moteur les a omises parce que certaines de ses fenêtres n'ont pas pu être additionnées, ce que dit
-l'avertissement du rapport. Les bornes encadrent les coefficients du modèle du moteur, voir la
+l'avertissement du rapport. Un rapport v1.9 qu'un Hub a classé avant de lire les bornes les reçoit
+au démarrage suivant, depuis le rapport que le Hub conserve. Les bornes encadrent les coefficients
+du modèle du moteur, voir la
 [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone) : ce n'est pas un intervalle de confiance, et le Hub ne
 les resserre ni ne les élargit.
 

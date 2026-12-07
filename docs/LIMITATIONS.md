@@ -394,7 +394,9 @@ model derives, with its factor table. The Hub shows them when both are numbers t
 figure, rounding the low bound down and the high bound up, and lists the model and its factors
 under method and limits. A report without bounds shows none and says why: it predates schema v1.9,
 or the engine omitted them because some of its windows could not be summed, which the report's
-disclaimer states. The bounds frame the coefficients of the engine's model, see the
+disclaimer states. A v1.9 report that a Hub filed before it read the bounds gets them at the next
+start, from the report the Hub stores. The bounds frame the coefficients of the engine's model,
+see the
 [engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#carbon-bounds): they are not a confidence interval, and the Hub
 neither narrows nor widens them.
 

@@ -190,6 +190,7 @@ public sealed partial class HubDatabase
 
             await transaction.CommitAsync(cancellationToken);
             await MoveEnvelopesOutAsync(connection, cancellationToken);
+            await RefreshDisclosureFiguresAsync(connection, cancellationToken);
             Volatile.Write(ref _ready, 1);
         }
         finally

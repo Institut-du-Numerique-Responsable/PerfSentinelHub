@@ -168,6 +168,27 @@ public sealed class DisclosureImportApiTests : IDisposable
         Assert.Equal("unsupported_characters", stored.RenderReason);
     }
 
+    // Why a store can hold a v1.9 report filed before the Hub read its bounds: perf-sentinel 0.50.3, the engine
+    // of Hub 0.25.1, exits 5 on schema v1.9, and an exit 5 stores the report without a PDF.
+    [Fact]
+    public async Task A_v19_report_an_engine_before_0_51_cannot_render_is_stored()
+    {
+        var hub = Hub(new FakeEngine
+        {
+            DisclosePdf = true,
+            DisclosePdfExitCode = 5,
+            DisclosePdfOutput = """{"result":"unrenderable","reason":"unsupported_schema_version"}"""
+        });
+        using var client = hub.CreateClient();
+
+        using var response = await client.SendAsync(Publish(DisclosureRendererTests.ReportV19),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var stored = Assert.Single(await Database(hub).ListDisclosuresAsync(CancellationToken.None));
+        Assert.Equal("unsupported_schema_version", stored.RenderReason);
+    }
+
     [Fact]
     public async Task An_engine_without_disclose_pdf_stores_the_files_as_not_checked()
     {

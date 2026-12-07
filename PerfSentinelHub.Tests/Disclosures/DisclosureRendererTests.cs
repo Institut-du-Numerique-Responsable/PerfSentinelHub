@@ -28,6 +28,13 @@ public sealed class DisclosureRendererTests : IDisposable
                                     "integrity":{"content_hash":"sha256:aaaa"}}
                                    """;
 
+    // The same report on schema v1.9, with the carbon bounds it publishes.
+    internal static readonly string ReportV19 = Report
+        .Replace("/v1.7", "/v1.9", StringComparison.Ordinal)
+        .Replace("\"total_carbon_kgco2eq\":1.91,",
+            "\"total_carbon_kgco2eq\":1.91,\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":11.9,",
+            StringComparison.Ordinal);
+
     private readonly string _workspace =
         Path.Combine(Path.GetTempPath(), $"perf-sentinel-hub-render-{Guid.NewGuid():N}");
 
@@ -151,13 +158,7 @@ public sealed class DisclosureRendererTests : IDisposable
     [Fact]
     public void A_v19_envelope_carries_its_carbon_bounds()
     {
-        var v19 = Report
-            .Replace("/v1.7", "/v1.9", StringComparison.Ordinal)
-            .Replace("\"total_carbon_kgco2eq\":1.91,",
-                "\"total_carbon_kgco2eq\":1.91,\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":11.9,",
-                StringComparison.Ordinal);
-
-        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(v19), out var envelope));
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(ReportV19), out var envelope));
 
         Assert.Contains("\"carbon_kgco2eq\":1.91,\"carbon_low_kgco2eq\":0.18,\"carbon_high_kgco2eq\":11.9,",
             envelope.FiguresJson, StringComparison.Ordinal);

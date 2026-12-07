@@ -3,8 +3,10 @@ using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using PerfSentinelHub.Configuration;
+using PerfSentinelHub.Disclosures;
 using PerfSentinelHub.Maintenance;
 using PerfSentinelHub.Storage;
+using PerfSentinelHub.Tests.Disclosures;
 
 namespace PerfSentinelHub.Tests.Storage;
 
@@ -237,6 +239,27 @@ public sealed class DisclosureStorageTests : IAsyncLifetime
         command.CommandText = "SELECT pdf FROM disclosures WHERE id = 'd1';";
         var pdf = (byte[])(await command.ExecuteScalarAsync(cancellationToken))!;
         Assert.Equal([.. "%PDF"u8], pdf);
+    }
+
+    // A Hub before it read the v1.9 bounds filed such a report with the figures of the same report without them,
+    // which a re-post of its bytes would no longer match.
+    [Fact]
+    public async Task A_start_refreshes_the_figures_of_a_v19_report_filed_without_its_bounds()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(DisclosureRendererTests.Report), out var old));
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(DisclosureRendererTests.ReportV19),
+            out var current));
+        await _database.InsertDisclosureAsync(Record("d1", "uuid-1") with
+        {
+            FiguresJson = old.FiguresJson,
+            Files = new DisclosureFiles(Encoding.UTF8.GetBytes(DisclosureRendererTests.ReportV19), null, null)
+        }, cancellationToken);
+
+        var restarted = Open();
+        await restarted.InitializeAsync(cancellationToken);
+
+        Assert.Equal(current.FiguresJson, (await restarted.GetDisclosureAsync("d1", cancellationToken))!.FiguresJson);
     }
 
     private HubDatabase Open()
