@@ -368,10 +368,9 @@ a relay off loopback. A wrong `environment` or `sourceId` is left to the Hub's s
 ## Share cards
 
 A share card is an image of the figures the Hub counted or estimated over a closed period, signed in
-the name of one organisation. Cards are
-off by default. `Hub:Cards:Organisation` turns them on for the callers holding `cards.write`, once
-the engine the Hub runs has `card`. Each rule below is checked at startup and its message names the
-key.
+the name of one organisation. Cards are off by default. `Hub:Cards:Organisation` turns them on for
+the callers holding `cards.write`, once the engine the Hub runs has `card`. Each rule below is
+checked at startup and its message names the key.
 
 | Setting                  | Default | Validation                                                                                                                     |
 |--------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------|

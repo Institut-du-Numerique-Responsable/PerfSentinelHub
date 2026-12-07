@@ -219,8 +219,8 @@ const OVERCLAIMS = [
     {
         what: "the avoidable share as a saving or a cause",
         en: words("sav(?:e|es|ed|ing|ings)|caused by|due to|upper bound|costs? in carbon|carbon [^.]{0,40}costs?"),
-        fr: words("économi\\p{L}*|gagn(?:é|ée|és|ées|er|e|ent)|d[ûu]e?s? à|borne supérieure|coûtée? en carbone"
-            + "|carbone [^.]{0,40}coûtée?")
+        fr: words("économi\\p{L}*|gagn(?:é|ée|és|ées|er|e|ent)|d[ûu]e?s? à|borne supérieure"
+            + "|coût(?:e|ent|é|ée|és|ées) en carbone|carbone [^.]{0,40}coût(?:e|ent|é|ée|és|ées)")
     },
     {
         what: "the old band of half to twice the figure",
@@ -239,6 +239,14 @@ const OVERCLAIMS = [
             + "|(?:énergie|consommation|carbone|co2|émissions?|puissance) (?:réelle?s?|vraie?s?)")
     },
     {
+        // A fix counts as confirmed when a sealed day after it holds no detection (ActionConfirmation.Judge):
+        // an absence on the traffic observed, not a measurement.
+        what: "a fix confirmed by a measurement",
+        en: words("confirm(?:s|ed)? by (?:the )?measure(?:ment)?s?|measure(?:ment)?s? (?:\\p{L}+ )?"
+            + "(?:confirm(?:s|ed)?|back(?:s|ed)?|says?)"),
+        fr: words("confirmée?s? par (?:la|les) mesures?|mesures? (?:\\p{L}+ )?(?:confirm\\p{L}*|soutienn\\p{L}*|disent)")
+    },
+    {
         what: "a statistical or calibration claim no code backs",
         en: words("unbiased|significant(?:ly)?(?! figures?)|statistically|runtime-calibrated|tamper-?proof"),
         fr: words("non[- ]biaisée?s?|non manipulable|(?<!chiffres? )significati(?:f|fs|ve|ves|vement)"
@@ -247,19 +255,36 @@ const OVERCLAIMS = [
 ];
 
 // Each kept occurrence: the table, the key and the phrase around the match, never a whole word.
+const ENGINE_CARD = "mirrors the engine's card copy (copy.rs) until the engine rewords it";
 const OVERCLAIM_EXCEPTIONS = [
     {table: "screen", lang: "en", key: "recap.name.save", phrase: "Save",
-        why: "the button that stores a recap's display name, not a carbon saving"}
+        why: "the button that stores a recap's display name, not a carbon saving"},
+    {table: "screen", lang: "en", key: "problem.no_confirmed_fix", phrase: "confirmed by the measure", why: ENGINE_CARD},
+    {table: "screen", lang: "fr", key: "problem.no_confirmed_fix", phrase: "confirmée par la mesure", why: ENGINE_CARD},
+    {table: "screen", lang: "en", key: "card.angle_line.collective", phrase: "the measure confirmed", why: ENGINE_CARD},
+    {table: "screen", lang: "fr", key: "card.angle_line.collective", phrase: "la mesure a confirmées", why: ENGINE_CARD},
+    {table: "screen", lang: "en", key: "card.copy.noFix", phrase: "confirmed by the measure", why: ENGINE_CARD},
+    {table: "screen", lang: "fr", key: "card.copy.noFix", phrase: "confirmée par la mesure", why: ENGINE_CARD},
+    {table: "screen", lang: "en", key: "card.figure.confirmed_fixes_count", phrase: "confirmed by measurement",
+        why: ENGINE_CARD},
+    {table: "screen", lang: "fr", key: "card.figure.confirmed_fixes_count", phrase: "confirmées par la mesure",
+        why: ENGINE_CARD},
+    {table: "screen", lang: "en", key: "card.legend.fix.small", phrase: "confirmed by the measure", why: ENGINE_CARD},
+    {table: "screen", lang: "fr", key: "card.legend.fix.small", phrase: "confirmées par la mesure", why: ENGINE_CARD}
 ];
 
-/** The frozen texts of HubText.cs, read as the C# source writes them, one table per language. */
-function hubTextTables() {
-    const source = require("node:fs").readFileSync(
-        require("node:path").join(__dirname, "..", "PerfSentinelHub", "Localization", "HubText.cs"), "utf8");
+/**
+ * The frozen texts of a HubText.cs source, one table per language, with the count of `["key"] =` lines of
+ * each so a value the reader cannot parse (verbatim, interpolated, concatenated) fails instead of vanishing.
+ */
+function frozenTables(source) {
     const [english, french] = source.split("FrozenDictionary<string, string> French");
+    const unescape = value => value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+        .replace(/\\(.)/g, "$1");
     const table = part => Object.fromEntries([...part.matchAll(/\["([^"]+)"\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)]
-        .map(match => [match[1], match[2].replace(/\\(.)/g, "$1")]));
-    return {en: table(english), fr: table(french)};
+        .map(match => [match[1], unescape(match[2])]));
+    const entries = part => (part.match(/^\s*\["[^"]+"\]\s*=/gm) || []).length;
+    return {en: table(english), fr: table(french), lines: {en: entries(english), fr: entries(french)}};
 }
 
 /** Every overclaim in `tables`, as "table lang key: match", and the exceptions none of them used. */
@@ -292,26 +317,35 @@ function covers(value, phrase, match) {
 }
 
 test("no screen or frozen text claims more than the Hub computes", () => {
-    const frozen = hubTextTables();
+    // The check itself catches each kind, and an exception covers only its own phrase.
+    const sample = {
+        en: {a: "What a fix saved", b: "half to twice the figure", c: "measured, not estimated", d: "a significant drop",
+            e: "Save", f: "Save the saving", g: "Confirmed by the measurements"},
+        fr: {a: "ce que la correction a économisé", b: "une fourchette", c: "un résultat mesuré", d: "non biaisé",
+            e: "un chiffre significatif", f: "ce que ce travail coûte en carbone", g: "là, les mesures le soutiennent"}
+    };
+    const exceptions = [{table: "t", lang: "en", key: "e", phrase: "Save", why: "x"},
+        {table: "t", lang: "en", key: "f", phrase: "Save", why: "x"}];
+    assert.deepEqual(overclaims({t: sample}, exceptions).found, ["t en a: saved", "t en b: half to twice",
+        "t en c: measured, not estimated", "t en d: significant", "t en f: saving",
+        "t en g: Confirmed by the measurements", "t fr a: économisé", "t fr b: fourchette", "t fr c: résultat mesuré",
+        "t fr d: non biaisé", "t fr f: coûte en carbone", "t fr g: mesures le soutiennent"]);
+    // A frozen value keeps its escapes decoded: a no-break space glued to a word does not hide it.
+    const cs = '["k"] = "a",\nFrozenDictionary<string, string> French\n["k"] =\n    "«\\u00A0économie\\u00A0» ici",\n';
+    const {lines: sampleLines, ...frozenSample} = frozenTables(cs);
+    assert.equal(frozenSample.fr.k, "«\u00A0économie\u00A0» ici");
+    assert.deepEqual(sampleLines, {en: 1, fr: 1});
+    assert.deepEqual(overclaims({f: frozenSample}, []).found, ["f fr k: économie"]);
+    const {lines, ...frozen} = frozenTables(require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "..", "PerfSentinelHub", "Localization", "HubText.cs"), "utf8"));
     assert.ok(Object.keys(frozen.en).length > 200, "read " + Object.keys(frozen.en).length + " frozen keys");
+    assert.deepEqual([Object.keys(frozen.en).length, Object.keys(frozen.fr).length], [lines.en, lines.fr]);
     assert.deepEqual(Object.keys(frozen.fr).sort(), Object.keys(frozen.en).sort());
     for (const entry of OVERCLAIM_EXCEPTIONS) assert.ok(entry.why.length > 10, "no reason for " + entry.key);
     const result = overclaims({screen: TEXT, frozen}, OVERCLAIM_EXCEPTIONS);
     assert.deepEqual(result.found, []);
     // An exception no text needs any more is dropped, not kept as a blank cheque.
     assert.deepEqual(result.unused, []);
-    // The check itself catches each kind, and an exception covers only its own phrase.
-    const sample = {
-        en: {a: "What a fix saved", b: "half to twice the figure", c: "measured, not estimated", d: "a significant drop",
-            e: "Save", f: "Save the saving"},
-        fr: {a: "ce que la correction a économisé", b: "une fourchette", c: "un résultat mesuré", d: "non biaisé",
-            e: "un chiffre significatif"}
-    };
-    const exceptions = [{table: "t", lang: "en", key: "e", phrase: "Save", why: "x"},
-        {table: "t", lang: "en", key: "f", phrase: "Save", why: "x"}];
-    assert.deepEqual(overclaims({t: sample}, exceptions).found, ["t en a: saved", "t en b: half to twice",
-        "t en c: measured, not estimated", "t en d: significant", "t en f: saving", "t fr a: économisé",
-        "t fr b: fourchette", "t fr c: résultat mesuré", "t fr d: non biaisé"]);
 });
 
 test("an unknown code falls back to the detail", () => {

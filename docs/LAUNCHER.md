@@ -362,9 +362,9 @@ memory pressure) and, when a daemon restarted or a day is not sealed yet, a bann
 comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estimate (the share
 attributed to the avoidable I/O in proportion to its count, an order of magnitude, "at least" when a
 source sends no coefficient, never a ranking key), the active findings with the acknowledged ones
-counted apart, and the actions with what the engine confirmed. While the
-period is in progress the first two say so, and trends compare only its closed days with the same
-days of the previous period. Seven "?" explain the period, the tiles, the ranking and what moved.
+counted apart, and the actions with what the engine confirmed. While the period is in progress the
+first two say so, and trends compare only its closed days with the same days of the previous period.
+Seven "?" explain the period, the tiles, the ranking and what moved.
 
 What to fix first lists the unacknowledged findings, those with avoidable I/O first by volume, the
 others by severity below a separator, ten at first and every one behind Show all. A card carries the

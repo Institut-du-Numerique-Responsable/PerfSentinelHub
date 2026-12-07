@@ -686,11 +686,11 @@ l'identifiant ne sont jamais journalisés.
 
 `GET /api/recap` répond par un recap de revue d'une période : les findings à regarder en
 premier, ce qui a bougé depuis la période précédente, ce que les équipes en ont fait, et le
-carbone attribué aux I/O évitables au prorata de leur nombre. Il est calculé avec les mêmes lectures que
-`/api/findings`, donc le périmètre, les filtres, le contrôle d'accès et le volume de
-détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hub:Auth` il demande une
-session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le `403` de la
-liste des findings.
+carbone attribué aux I/O évitables au prorata de leur nombre. Il est calculé avec les mêmes
+lectures que `/api/findings`, donc le périmètre, les filtres, le contrôle d'accès et le
+volume de détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hub:Auth` il
+demande une session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le
+`403` de la liste des findings.
 
 | Paramètre                   | Défaut            | Effet                                                             |
 |-----------------------------|-------------------|-------------------------------------------------------------------|

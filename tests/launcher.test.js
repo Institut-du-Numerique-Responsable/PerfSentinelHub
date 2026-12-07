@@ -2668,7 +2668,7 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Previous(100, null, null, "up", 0.51), "~100 g (+51%)");
     assert.equal(PSL.co2Previous(100, null, null, "up", null), "~100 g (up)");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
-    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by the measurements");
+    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed: not seen for a full day after the fix");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back", "pilotage"), "Came back");
     assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of measurements");
@@ -3465,7 +3465,8 @@ function allVariantsText() {
         {priorities: [pilotageRow({avoidable_io_ops: null, action: {status: "done"}})]},
         {movements: {gone_with_confirmed_action: 2}},
         {nothing_moved: true},
-        {previous: {truncated_to_days: 0}}
+        {previous: {truncated_to_days: 0}},
+        {incidents: {count: 3, previous_count: 1, by_kind: {oom_kill: 3}, suspects: [{rank: 1}], more_suspects: 0}}
     ];
     return variants.flatMap((over) => PSL.recapPilotageSteps(pilotageSnapshot(over)))
         .flatMap((step) => [step.title, ...step.body, ...(step.marks || []).map((mark) => mark.text)]).join("\n");

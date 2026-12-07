@@ -386,15 +386,14 @@ décoché, et une liste montre tous les noms que le Hub renvoie mais n'en laisse
 elle. Quand le Hub ne renvoie pas les noms, la liste le dit et propose Réessayer, et ce qui est coché est
 conservé.
 
-La page se lit comme un ordre du jour. Sous la ligne de période, les notes (traces échantillonnées,
-traces délestées sous pression mémoire) et, quand un daemon a redémarré ou qu'un jour n'est pas encore
-scellé, un bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les I/O évitables,
-l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de
-grandeur, "at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings
-actifs avec les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la
-période est en cours, les deux premières le disent, et les tendances ne comparent
-que ses jours clos aux mêmes jours de la période précédente. Sept "?" expliquent la période, les tuiles, le
-classement et ce qui a bougé.
+La page se lit comme un ordre du jour. Sous la ligne de période, les notes (traces échantillonnées, traces
+délestées sous pression mémoire) et, quand un daemon a redémarré ou qu'un jour n'est pas encore scellé, un
+bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les I/O évitables,
+l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de grandeur,
+"at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings actifs avec
+les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la période est en
+cours, les deux premières le disent, et les tendances ne comparent que ses jours clos aux mêmes jours de
+la période précédente. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
 
 What to fix first liste les findings non acquittés, ceux qui ont des I/O évitables d'abord par volume, les
 autres par sévérité sous un séparateur, dix au départ et tous derrière Show all. Une carte porte le type, le
