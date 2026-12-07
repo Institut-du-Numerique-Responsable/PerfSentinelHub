@@ -859,3 +859,16 @@ sauvegarde prise avant la mise à jour : arrêtez le Hub, restaurez cette sauveg
 depuis la mise à jour est perdu. Redémarrez ensuite les daemons : un daemon dont les pages
 découpées ont été acceptées retente la route par regroupement jusqu'à son redémarrage, puis se
 replie sur l'ancienne route et renvoie ses jours retenus.
+
+## Version 28 du schéma et retour à 0.25.1
+
+La version 28 du schéma ajoute cinq colonnes facultatives à `detection_days`, la borne haute du
+jour, ses modèles d'énergie, les traces analysées, le seuil et la fenêtre N+1, et crée la table
+vide `detection_day_services`. Aucune de ces deux étapes ne lit les lignes existantes : la mise à
+jour prend le même temps quelle que soit la base. Revenir à 0.25.1 sur la base mise à jour est
+sûr : cette image nomme les colonnes qu'elle écrit et ne touche pas aux nouvelles. Elle ne connaît
+pas `detection_day_services`, dont les lignes survivent à la rétention jusqu'à ce que la mise à
+jour suivante les purge. Les jours qu'elle enregistre n'ont pas de borne haute, et elle continue
+de relever la borne basse d'un jour déjà stocké sans toucher à sa borne haute. Le récap et les
+cartes à partager n'affichent aucune plage sur un jour sans borne haute ou dont la borne basse
+dépasse la borne haute.

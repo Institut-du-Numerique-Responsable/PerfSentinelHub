@@ -802,3 +802,15 @@ needs the backup taken before the upgrade: stop the Hub, restore that backup as 
 Restart the daemons afterwards: one that had its split pages accepted keeps retrying the
 per-grouping route until it restarts, then falls back to the older route and sends its
 retained days again.
+
+## Schema version 28 and rolling back to 0.25.1
+
+Schema version 28 adds five nullable columns to `detection_days`, the day's high bound, energy
+models, traces analysed and N+1 threshold and window, and creates the empty
+`detection_day_services` table. Neither step reads the existing rows, so the upgrade takes the same
+time on any database. Rolling back to 0.25.1 on the upgraded database is safe: that image names
+the columns it writes and leaves the new ones alone. It does not know `detection_day_services`, so
+the rows there outlive the retention until the next upgrade purges them. The days it stores carry
+no high bound, and it keeps raising a stored day's low bound without touching the high one. The
+recap and the share cards show no range over a day without a high bound or with its low bound
+above its high one.

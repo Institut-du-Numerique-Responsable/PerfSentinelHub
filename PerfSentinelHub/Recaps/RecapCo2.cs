@@ -63,13 +63,15 @@ public static class RecapCo2
 
     /// <summary>
     ///     The unrounded sums of each day's extra I/O priced at its own low and high coefficients. Null when no
-    ///     day has extra I/O, or when one of them lacks a bound: a range over part of the days is no range.
+    ///     day has extra I/O, or when one of them lacks a bound: a range over part of the days is no range. Null
+    ///     too when a day's low bound exceeds its high one, a row an image older than the high bound kept merging.
     /// </summary>
     public static (double Low, double High)? Bounds(IReadOnlyList<CarbonDay> rows)
     {
         var counted = rows.Where(row => row.ExtraIoOps > 0).ToList();
         if (counted.Count == 0 || counted.Any(row =>
-                row is not { AvoidableGco2Low: not null, AvoidableGco2High: not null, AvoidableIoOps: > 0 }))
+                row is not { AvoidableGco2Low: { } low, AvoidableGco2High: { } high, AvoidableIoOps: > 0 } ||
+                low > high))
             return null;
         return (counted.Sum(row => row.ExtraIoOps * row.AvoidableGco2Low!.Value / row.AvoidableIoOps!.Value),
             counted.Sum(row => row.ExtraIoOps * row.AvoidableGco2High!.Value / row.AvoidableIoOps!.Value));

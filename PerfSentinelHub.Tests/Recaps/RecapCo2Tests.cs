@@ -146,4 +146,11 @@ public sealed class RecapCo2Tests
         Assert.Null(RecapCo2.Bounds([Day(40, ops: 0, low: 1.5, high: 6.0)]));
         Assert.Null(RecapCo2.Bounds([Day(0, ops: 100, low: 1.5, high: 6.0)]));
     }
+
+    // An image older than the high bound still raises the low one by maximum and leaves the high one as it was.
+    [Fact]
+    public void Bounds_are_null_when_a_day_has_its_low_above_its_high()
+    {
+        Assert.Null(RecapCo2.Bounds([Day(40, ops: 120, low: 1.5, high: 6.0), Day(10, ops: 100, low: 3.0, high: 2.0)]));
+    }
 }
