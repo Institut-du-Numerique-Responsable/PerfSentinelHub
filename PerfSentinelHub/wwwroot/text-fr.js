@@ -1517,6 +1517,8 @@
         'disc.bracket.aria': '{value} kgCO₂eq, entre les bornes publiées {low} et {high}',
         'disc.bracket.model': 'Bornes calculées terme à terme selon le modèle {model}, puis additionnées sur les fenêtres de la période. Ses facteurs figurent sous méthode et limites.',
         'disc.bracket.none': 'Ce rapport ne publie aucune borne de carbone. Avant le schéma v1.9, les rapports n\'en portent pas. Depuis la v1.9, elles sont omises quand certaines fenêtres ne peuvent pas être additionnées, et un avertissement sous méthode et limites le signale.',
+        'disc.bracket.none.before': 'Ce rapport ne publie aucune borne de carbone\u00a0: il est antérieur au schéma v1.9, qui les a introduites.',
+        'disc.bracket.none.omitted': 'Ce rapport ne publie aucune borne de carbone\u00a0: certaines de ses fenêtres n\'ont pas pu être additionnées, donc le moteur les a omises. Son avertissement sous méthode et limites le signale.',
         'disc.apps.share': '{percent}\u202f%',
         'disc.apps.host.partial': 'dans {windows} fenêtres sur {of}',
         'disc.apps.excluded': 'exclue',

@@ -1993,6 +1993,36 @@ test("the carbon band is the report's own bounds, never one the Hub makes up", (
     assert.equal(PSL.carbonBand(null), null);
 });
 
+test("the value label sits over the dot, held inside the track at its ends", () => {
+    assert.deepEqual(PSL.bandPlace(0.5), {left: 50, shift: -50});
+    assert.deepEqual(PSL.bandPlace(0), {left: 10, shift: 0});
+    assert.deepEqual(PSL.bandPlace(1), {left: 90, shift: -100});
+    assert.deepEqual(PSL.bandPlace(0.9), {left: 82, shift: -50});
+});
+
+test("a bound is rounded outward, so the band shown holds the published one", () => {
+    assert.equal(PSL.boundText(0.2054, "low"), "0.20");
+    assert.equal(PSL.boundText(11.842, "high"), "11.85");
+    assert.equal(PSL.boundText(0.29, "low"), "0.29");
+    assert.equal(PSL.boundText(1.5, "high"), "1.50");
+    // Two significant figures under 0.1: a positive bound never reads 0.00.
+    assert.equal(PSL.boundText(0.025, "low"), "0.025");
+    assert.equal(PSL.boundText(0.0123, "low"), "0.012");
+    assert.equal(PSL.boundText(0.0123, "high"), "0.013");
+    assert.equal(PSL.boundText(0.0004, "high"), "0.00040");
+    assert.equal(PSL.boundText(0, "low"), "0.00");
+});
+
+test("a report without bounds says whether it predates v1.9 or omitted them", () => {
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.8"}), "before");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.0"}), "before");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.9"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.10"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v2.0"}), "omitted");
+    assert.equal(PSL.missingBoundsReason({schema_version: "other"}), null);
+    assert.equal(PSL.missingBoundsReason(null), null);
+});
+
 test("who checked what never says the Hub checked a signature", () => {
     const rows = PSL.checkRows({
         disclosure: {integrity_level: "signed-with-attestation"},

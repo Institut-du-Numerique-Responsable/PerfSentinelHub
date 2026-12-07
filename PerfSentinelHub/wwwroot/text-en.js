@@ -1444,6 +1444,8 @@
         'disc.bracket.aria': '{value} kgCO₂eq, between the published bounds {low} and {high}',
         'disc.bracket.model': 'Bounds derived term by term under the {model} model, then summed over the period\'s windows. Its factors are under method and limits.',
         'disc.bracket.none': 'This report publishes no carbon bounds. Reports before schema v1.9 carry none. From v1.9, they are omitted when some windows cannot be summed, and a disclaimer under method and limits says so.',
+        'disc.bracket.none.before': 'This report publishes no carbon bounds: it predates schema v1.9, which introduced them.',
+        'disc.bracket.none.omitted': 'This report publishes no carbon bounds: some of its windows could not be summed, so the engine omitted them. Its disclaimer under method and limits says so.',
         'disc.apps.share': '{percent} %',
         'disc.apps.host.partial': 'in {windows} of {of} windows',
         'disc.apps.excluded': 'excluded',

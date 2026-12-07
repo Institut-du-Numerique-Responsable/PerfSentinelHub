@@ -12330,7 +12330,7 @@
         return el('div', {class: 'disc-figures'}, [
             figure(t('disc.figure.energy'), fixed(f.energy_kwh, 2), 'kWh', null),
             figure(t('disc.figure.carbon'), fixed(f.carbon_kgco2eq, 2), 'kgCO₂eq',
-                band ? t('disc.figure.bracket', {low: fixed(band.low, 2), high: fixed(band.high, 2)})
+                band ? t('disc.figure.bracket', {low: PSL.boundText(band.low, 'low'), high: PSL.boundText(band.high, 'high')})
                     : f.carbon_kgco2eq > 0 ? t('disc.figure.no_bounds') : null),
             figure(t('disc.figure.avoidable'), f.avoidable_ratio == null ? t('unit.na') : Math.round(f.avoidable_ratio * 100),
                 t('disc.figure.avoidable.unit'), null),
@@ -12588,25 +12588,48 @@
     function carbonBracket(figures, report) {
         if (!figures || !(figures.carbon_kgco2eq > 0)) return null;
         const band = PSL.carbonBand(figures);
-        if (!band) return el('p', {class: 'disc-figure-sub', text: t('disc.bracket.none')});
+        if (!band) {
+            const reason = PSL.missingBoundsReason(report);
+            return el('p', {class: 'disc-panel-sub', text: t(reason ? 'disc.bracket.none.' + reason : 'disc.bracket.none')});
+        }
         const model = report && report.methodology && report.methodology.uncertainty_model;
+        const place = PSL.bandPlace(band.share);
+        const low = PSL.boundText(band.low, 'low');
+        const high = PSL.boundText(band.high, 'high');
         const dot = el('span', {class: 'disc-bracket-dot'});
-        dot.style.left = (10 + 80 * band.share) + '%';
+        dot.style.left = place.left + '%';
+        const value = el('span', {class: 'disc-bracket-mid', text: fixed(band.value, 2) + ' kgCO₂eq'});
+        value.style.left = place.left + '%';
+        value.style.transform = 'translateX(' + place.shift + '%)';
+        const sentence = t('disc.bracket.model').split('{model}');
         return el('div', {class: 'disc-bracket'}, [
             el('span', {class: 'disc-figure-label', text: t('disc.bracket.label')}),
+            el('div', {class: 'disc-bracket-value', 'aria-hidden': 'true'}, [value]),
             el('div', {
                 class: 'disc-bracket-track', role: 'img',
-                'aria-label': t('disc.bracket.aria', {
-                    value: fixed(band.value, 2), low: fixed(band.low, 2), high: fixed(band.high, 2)
-                })
+                'aria-label': t('disc.bracket.aria', {value: fixed(band.value, 2), low, high})
             }, [el('span', {class: 'disc-bracket-band'}), dot]),
-            el('div', {class: 'disc-bracket-scale'}, [
-                el('span', {text: fixed(band.low, 2)}),
-                el('span', {class: 'disc-bracket-mid', text: fixed(band.value, 2) + ' kgCO₂eq'}),
-                el('span', {text: fixed(band.high, 2)})
+            el('div', {class: 'disc-bracket-scale', 'aria-hidden': 'true'}, [
+                el('span', {text: low + ' kgCO₂eq'}),
+                el('span', {text: high + ' kgCO₂eq'})
             ]),
-            model ? el('span', {class: 'disc-figure-sub', text: t('disc.bracket.model', {model: String(model)})}) : null
+            model ? el('p', {class: 'disc-panel-sub'}, [
+                document.createTextNode(sentence[0]), snakeBreakable(String(model)), document.createTextNode(sentence[1] || '')
+            ]) : null
         ]);
+    }
+
+    /**
+     * An engine identifier that may break only after its underscores, never inside a word.
+     * @param {string} text
+     */
+    function snakeBreakable(text) {
+        const fragment = document.createDocumentFragment();
+        text.split(/(?<=_)/).forEach(function (part, index) {
+            if (index > 0) fragment.appendChild(document.createElement('wbr'));
+            fragment.appendChild(document.createTextNode(part));
+        });
+        return fragment;
     }
 
     /**
@@ -12855,6 +12878,16 @@
     /**
      * @param {DisclosureReport | null} report
      */
+    /**
+     * The factor table fits its panel: no wide-table floor, the source wraps.
+     * @param {HTMLElement} wrap the simpleTable wrapper
+     */
+    function factorTable(wrap) {
+        const table = wrap.querySelector('table');
+        if (table) table.classList.add('disc-factors');
+        return wrap;
+    }
+
     function methodPanel(report) {
         if (!report) return null;
         const methodology = report.methodology || {};
@@ -12875,10 +12908,9 @@
         });
         return detailPanel(t('disc.method.head'), t('disc.method.sub'), [
             el('dl', {class: 'disc-defs'}, defs.flatMap(function (pair) {
-                return [el('dt', {text: t('disc.method.' + pair[0])}), el('dd', {
-                    class: 'table-mono',
-                    text: String(pair[1])
-                })];
+                return [el('dt', {text: t('disc.method.' + pair[0])}), pair[0] === 'uncertainty_model'
+                    ? el('dd', {class: 'table-mono disc-token'}, [snakeBreakable(String(pair[1]))])
+                    : el('dd', {class: 'table-mono', text: String(pair[1])})];
             })),
             // Copied verbatim from the report: engine text, as the engine wrote it.
             disclaimers.length ? engineText(el('ol', {class: 'disc-disclaimers'}, disclaimers.map(function (/** @type {string} */ text) {
@@ -12886,7 +12918,7 @@
             }))) : null,
             // The rows exactly as the report publishes them; the source is engine text.
             factors.length ? el('p', {class: 'disc-panel-sub', text: t('disc.method.factors')}) : null,
-            factors.length ? simpleTable(columns, factors.map(function (row) {
+            factors.length ? factorTable(simpleTable(columns, factors.map(function (row) {
                 /** @param {number | undefined} factor */
                 const factor = function (factor) {
                     return el('td', {
@@ -12895,13 +12927,13 @@
                     });
                 };
                 return el('tr', {}, [
-                    el('td', {class: 'table-mono', text: String(row.term || '')}),
+                    el('td', {class: 'table-mono'}, [snakeBreakable(String(row.term || ''))]),
                     factor(row.low_factor),
                     factor(row.high_factor),
                     el('td', {class: 'table-mono', text: String(row.basis || '')}),
-                    row.source ? engineText(el('td', {text: String(row.source)})) : el('td', {})
+                    row.source ? engineText(el('td', {class: 'disc-factor-source', text: String(row.source)})) : el('td', {})
                 ]);
-            }), [columns[1], columns[2]]) : null
+            }), [columns[1], columns[2]])) : null
         ], 'disc.method');
     }
 

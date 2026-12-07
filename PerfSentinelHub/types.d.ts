@@ -1016,6 +1016,8 @@ export interface ReportApplication {
  * read defensively since an older report may lack any part of it.
  */
 export interface DisclosureReport {
+    /** `perf-sentinel-report/vX.Y`, read to say why a report has no carbon bounds. */
+    schema_version?: string;
     aggregate?: {
         total_energy_kwh?: number | null;
         /** The two host blocks `PSL.hostRows` reads, from v1.8. */

@@ -2335,6 +2335,41 @@
     }
 
     /**
+     * Where the bar puts a share, in % of the track (the band runs from 10 to 90), and the
+     * translateX % that keeps a label centred on it without leaving the track at either end.
+     * @param {number} share
+     */
+    function bandPlace(share) {
+        const left = 10 + 80 * share;
+        return {left, shift: left < 15 ? 0 : left > 85 ? -100 : -50};
+    }
+
+    /**
+     * A carbon bound rounded outward (a low bound down, a high one up), so the band shown always
+     * holds the published one: two decimals, or two significant figures under 0.1.
+     * @param {number} value
+     * @param {'low' | 'high'} side
+     */
+    function boundText(value, side) {
+        const digits = value > 0 && value < 0.1 ? 1 - Math.floor(Math.log10(value)) : 2;
+        const scale = Math.pow(10, digits);
+        // The epsilon keeps 0.29 at 0.29: 0.29 * 100 is 28.999… in binary.
+        const rounded = side === 'low' ? Math.floor(value * scale + 1e-9) / scale : Math.ceil(value * scale - 1e-9) / scale;
+        return decimal(rounded.toFixed(digits));
+    }
+
+    /**
+     * Why a report has no carbon bounds: 'before' it predates schema v1.9, 'omitted' it is v1.9 or
+     * later and left them out (its disclaimer says why), null when its version cannot be read.
+     * @param {{schema_version?: string} | null | undefined} report
+     */
+    function missingBoundsReason(report) {
+        const match = /^perf-sentinel-report\/v(\d+)\.(\d+)$/.exec((report && report.schema_version) || '');
+        if (!match) return null;
+        return Number(match[1]) > 1 || Number(match[2]) >= 9 ? 'omitted' : 'before';
+    }
+
+    /**
      * Who checked what. The Hub checks the content hash and the attestation's binding with
      * its engine. The signature and the audit are only ever declared: whoever runs
      * verify-hash checks the first, nobody here checks the second.
@@ -5812,6 +5847,9 @@
         coverageNotch,
         logShare,
         carbonBand,
+        bandPlace,
+        boundText,
+        missingBoundsReason,
         checkRows,
         hostRows,
         hostKwh,
