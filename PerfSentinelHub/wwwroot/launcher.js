@@ -2351,11 +2351,27 @@
      * @param {'low' | 'high'} side
      */
     function boundText(value, side) {
-        const digits = value > 0 && value < 0.1 ? 1 - Math.floor(Math.log10(value)) : 2;
+        const digits = carbonDigits(value);
         const scale = Math.pow(10, digits);
         // The epsilon keeps 0.29 at 0.29: 0.29 * 100 is 28.999… in binary.
         const rounded = side === 'low' ? Math.floor(value * scale + 1e-9) / scale : Math.ceil(value * scale - 1e-9) / scale;
         return decimal(rounded.toFixed(digits));
+    }
+
+    /**
+     * Two decimals, or two significant figures under 0.1, so a positive figure never reads 0.00.
+     * @param {number} value
+     */
+    function carbonDigits(value) {
+        return value > 0 && value < 0.1 ? 1 - Math.floor(Math.log10(value)) : 2;
+    }
+
+    /**
+     * A carbon figure as the disclosure screens print it, with the digits its bounds get.
+     * @param {number} value
+     */
+    function carbonText(value) {
+        return decimal(Number(value).toFixed(carbonDigits(value)));
     }
 
     /**
@@ -5849,6 +5865,7 @@
         carbonBand,
         bandPlace,
         boundText,
+        carbonText,
         missingBoundsReason,
         checkRows,
         hostRows,

@@ -2013,6 +2013,14 @@ test("a bound is rounded outward, so the band shown holds the published one", ()
     assert.equal(PSL.boundText(0, "low"), "0.00");
 });
 
+test("a positive carbon figure never reads 0.00", () => {
+    assert.equal(PSL.carbonText(1.91), "1.91");
+    assert.equal(PSL.carbonText(0.004), "0.0040");
+    assert.equal(PSL.carbonText(0.00123), "0.0012");
+    assert.equal(PSL.carbonText(0.047), "0.047");
+    assert.equal(PSL.carbonText(0), "0.00");
+});
+
 test("a report without bounds says whether it predates v1.9 or omitted them", () => {
     assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.8"}), "before");
     assert.equal(PSL.missingBoundsReason({schema_version: "perf-sentinel-report/v1.0"}), "before");

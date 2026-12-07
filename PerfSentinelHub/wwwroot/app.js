@@ -12329,7 +12329,7 @@
         const band = PSL.carbonBand(f);
         return el('div', {class: 'disc-figures'}, [
             figure(t('disc.figure.energy'), fixed(f.energy_kwh, 2), 'kWh', null),
-            figure(t('disc.figure.carbon'), fixed(f.carbon_kgco2eq, 2), 'kgCO₂eq',
+            figure(t('disc.figure.carbon'), f.carbon_kgco2eq == null ? t('unit.na') : PSL.carbonText(f.carbon_kgco2eq), 'kgCO₂eq',
                 band ? t('disc.figure.bracket', {low: PSL.boundText(band.low, 'low'), high: PSL.boundText(band.high, 'high')})
                     : f.carbon_kgco2eq > 0 ? t('disc.figure.no_bounds') : null),
             figure(t('disc.figure.avoidable'), f.avoidable_ratio == null ? t('unit.na') : Math.round(f.avoidable_ratio * 100),
@@ -12598,7 +12598,7 @@
         const high = PSL.boundText(band.high, 'high');
         const dot = el('span', {class: 'disc-bracket-dot'});
         dot.style.left = place.left + '%';
-        const value = el('span', {class: 'disc-bracket-mid', text: fixed(band.value, 2) + ' kgCO₂eq'});
+        const value = el('span', {class: 'disc-bracket-mid', text: PSL.carbonText(band.value) + ' kgCO₂eq'});
         value.style.left = place.left + '%';
         value.style.transform = 'translateX(' + place.shift + '%)';
         const sentence = t('disc.bracket.model').split('{model}');
@@ -12607,7 +12607,7 @@
             el('div', {class: 'disc-bracket-value', 'aria-hidden': 'true'}, [value]),
             el('div', {
                 class: 'disc-bracket-track', role: 'img',
-                'aria-label': t('disc.bracket.aria', {value: fixed(band.value, 2), low, high})
+                'aria-label': t('disc.bracket.aria', {value: PSL.carbonText(band.value), low, high})
             }, [el('span', {class: 'disc-bracket-band'}), dot]),
             el('div', {class: 'disc-bracket-scale', 'aria-hidden': 'true'}, [
                 el('span', {text: low + ' kgCO₂eq'}),
@@ -12927,11 +12927,11 @@
                     });
                 };
                 return el('tr', {}, [
-                    el('td', {class: 'table-mono'}, [snakeBreakable(String(row.term || ''))]),
+                    el('td', {class: 'table-mono disc-factor-term', text: String(row.term || '')}),
                     factor(row.low_factor),
                     factor(row.high_factor),
                     el('td', {class: 'table-mono', text: String(row.basis || '')}),
-                    row.source ? engineText(el('td', {class: 'disc-factor-source', text: String(row.source)})) : el('td', {})
+                    row.source ? engineText(el('td', {class: 'disc-factor-source', text: String(row.source)})) : el('td', {class: 'disc-factor-source'})
                 ]);
             }), [columns[1], columns[2]])) : null
         ], 'disc.method');

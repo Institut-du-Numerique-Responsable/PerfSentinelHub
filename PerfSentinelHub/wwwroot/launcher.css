@@ -5198,7 +5198,7 @@ a.chip {
     position: relative;
     height: 1.5em;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 13px;
 }
 
 .disc-bracket-value > span {
@@ -5232,14 +5232,45 @@ a.chip {
     min-width: 0;
 }
 
-/* A narrow panel keeps the term and both factors in view: headers wrap, the source scrolls last. */
-.table.disc-factors th {
-    white-space: normal;
+.disc-factors td.disc-factor-term {
+    white-space: nowrap;
 }
 
-.disc-factors td.disc-factor-source {
-    white-space: normal;
-    min-width: 16ch;
+/* In a narrow panel each factor reads as a card: the term on its own line, the two factors
+   and the basis under it on the header's three columns, the source last, full width. */
+@container (max-width: 32rem) {
+    .table.disc-factors, .disc-factors thead, .disc-factors tbody {
+        display: block;
+    }
+
+    .disc-factors tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border);
+        padding: 8px 0;
+    }
+
+    .table.disc-factors th, .table.disc-factors td {
+        border-bottom: 0;
+        padding: 4px 14px;
+        text-align: left;
+    }
+
+    .disc-factors tr > :first-child, .disc-factors td.disc-factor-source {
+        grid-column: 1 / -1;
+    }
+
+    .disc-factors thead th:last-child {
+        display: none;
+    }
+
+    .disc-factors td.disc-factor-source {
+        white-space: normal;
+    }
+
+    .disc-factors td.disc-factor-source:empty {
+        display: none;
+    }
 }
 
 .disc-share {
