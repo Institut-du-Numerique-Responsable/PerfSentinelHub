@@ -13,6 +13,9 @@ public sealed class ImportBatchTooLargeException : Exception;
 // ReSharper disable ConvertIfStatementToReturnStatement
 public static class FindingParser
 {
+    // The findings one push may carry; a larger batch is refused with a 413.
+    private const int MaxImportFindings = 100;
+
     public static ParsedBatch Parse(ReadOnlyMemory<byte> payload)
     {
         JsonDocument document;
@@ -54,7 +57,7 @@ public static class FindingParser
                 throw new InvalidDataException("The import body is invalid.");
 
             var count = findings.GetArrayLength();
-            if (count > 100)
+            if (count > MaxImportFindings)
                 throw new ImportBatchTooLargeException();
             if (count == 0)
                 throw new InvalidDataException("The import batch is empty.");
