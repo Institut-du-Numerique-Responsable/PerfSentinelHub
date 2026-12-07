@@ -185,12 +185,15 @@ les modèles d'énergie qui ont valorisé son carbone et la borne haute de ce ca
 moteur garde au plus 256 noms de service à part par jour et additionne les traces des
 autres, et des noms qu'il ne peut pas suivre, sous `_other`. Une trace compte une fois
 pour chaque service qu'elle traverse : la somme par service peut donc dépasser
-`traces_analyzed`. Le Hub refuse une page de plus de 1 025 clés de service, un plafond
-de défense qui lui est propre, au-dessus des 257 du moteur. Les pages successives d'un
-jour se fusionnent au maximum, et de deux listes de modèles d'énergie le Hub garde la
-plus longue, ou celle qui se trie en dernier à longueur égale. Le Hub stocke ces valeurs
-pour pouvoir un jour lire un compte au regard du trafic et du seuil qui l'ont produit, et
-ne le fait pas encore : aucun chiffre qu'il sert ne se divise par elles.
+`traces_analyzed`. Le Hub refuse une page dont un jour dépasse 1 025 clés de service, un
+plafond de défense qui lui est propre, au-dessus des 257 du moteur. Les pages successives
+d'un jour se fusionnent en gardant le maximum, et de deux listes de modèles d'énergie le
+Hub garde celle dont les libellés, mis bout à bout, forment la chaîne la plus longue, ou
+celle qui se trie en dernier à longueur égale. Les modèles d'énergie et la borne haute
+alimentent la plage et la base du récap, plus bas. Le Hub stocke les traces, les comptes
+par service ainsi que le seuil et la fenêtre N+1 pour pouvoir un jour lire un compte au
+regard du trafic et du seuil qui l'ont produit, et ne le fait pas encore : aucun chiffre
+qu'il sert n'est divisé par ces valeurs.
 
 Un poll atteint un pod par requête, donc plusieurs pods derrière un Service ne peuvent
 pas tous être lus. Deux registres d'une source lus par poll et vivants en même temps
@@ -248,7 +251,8 @@ calibré n'affiche aucune base, pas plus qu'une période dont un jour ne nomme a
 Ce sont les mots de la vue `tech`, que la vue `pilotage` dit en termes simples.
 Le ×/÷10 désigne le facteur d'énergie du proxy. La plage le porte déjà, combiné aux autres
 facteurs du modèle du daemon. La tuile CO2 compare la période à la précédente sur les totaux
-non arrondis : 151 g contre 149 g se lit stable, même s'ils s'affichent ~200 g et ~100 g.
+non arrondis : 151 g contre 149 g se lit stable, même si, sans plage, ils s'affichent
+~200 g et ~100 g.
 Elle ne compare que deux totaux complets : quand l'une des deux périodes a un jour sans
 coefficient, le chiffre précédent s'affiche sans tendance.
 
@@ -272,13 +276,12 @@ classement, et le premier jour d'une période rien n'est comparé, ce que le ré
 de lire que rien n'a bougé.
 
 Plusieurs règles du récap sont des choix de produit, pas des résultats statistiques. Un
-finding se lit en hausse ou en baisse quand son volume a varié d'au moins
-`Hub:Recaps:MovementThreshold`, 0,2 par défaut, de celui de la période précédente, et stable
-en deçà, quelles que soient la taille des comptes ou le trafic derrière eux : aucun mouvement
+finding se lit en hausse ou en baisse quand son volume a varié d'au moins 20 % du volume
+précédent (`Hub:Recaps:MovementThreshold`, 0,2 par défaut), et stable en deçà, quelles que soient la taille des comptes ou le trafic derrière eux : aucun mouvement
 n'est testé statistiquement. Le volume comparé est celui des E/S évitables quand l'une des
 deux périodes en a, celui des détections sinon. Un finding que la période précédente ne porte
-pas se lit nouveau. Celui qu'elle porte sans volume connu reçoit la tendance `unknown` et
-n'en affiche aucune, jamais en hausse, et celui qui part de zéro se lit en hausse, sans
+pas se lit nouveau. Celui dont le volume est inconnu d'un côté ou de l'autre, ou qui n'est
+vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et celui qui part de zéro se lit en hausse, sans
 pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
 volume, puis les autres par sévérité, puis par détections, et le carbone n'entre jamais dans
 le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
@@ -288,7 +291,8 @@ Une action est globale à la signature, comme un acquittement, quelle que soit l
 porte le finding. Sa confirmation est jugée dans les filtres de la requête : une même action
 peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Un seul jour
 scellé sans détection, après le jour où elle a été terminée (plus les `GraceDays` quand un
-ticket Jira suit l'action), la confirme. Toute détection après ce jour la contredit, une trace
+ticket Jira suit l'action), la confirme. Toute détection après ce jour la contredit (elle se
+lit `came_back` si un jour scellé sans détection l'a précédée), une trace
 retardataire ou un déploiement lent compris : marquez-la de nouveau terminée une fois le
 correctif réellement livré. Les actions et leurs événements ne sont jamais purgés, ni avec
 leur finding ni par la rétention, donc les tables ne font que grossir. Les libellés sont
@@ -399,7 +403,7 @@ vérifié sur une instance réelle, et une barre oblique inverse perdue peut app
 Sur Cloud, le texte voyage comme un document structuré, sans balisage à échapper.
 
 **La ligne carbone est celle du récap.** Un ticket valorise les E/S en trop du finding sur les
-sept jours qui précèdent sa création, avec les règles et les mots du récap : la plage et sa base
+jours UTC de sept jours avant sa création au jour de sa création, ce dernier encore ouvert, avec les règles et les mots du récap : la plage et sa base
 quand ces jours en ont, "au moins" et les sources sans coefficient quand certaines en manquent,
 "estimation partielle" sous le gramme. La ligne disparaît quand l'estimation est nulle ou
 inconnue. Elle est figée à la création avec le reste du ticket : elle ne suit ni les jours
@@ -415,7 +419,7 @@ le bas et la borne haute vers le haut, et liste le modèle et ses facteurs sous 
 Un rapport sans bornes n'en affiche aucune et dit pourquoi : il est antérieur au schéma v1.9, ou le
 moteur les a omises parce que certaines de ses fenêtres n'ont pas pu être additionnées, ce que dit
 l'avertissement du rapport. Les bornes encadrent les coefficients du modèle du moteur, voir la
-[méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone) : ce ne sont pas un intervalle de confiance, et le Hub ne
+[méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone) : ce n'est pas un intervalle de confiance, et le Hub ne
 les resserre ni ne les élargit.
 
 ## Ce qu'affirme une carte à partager

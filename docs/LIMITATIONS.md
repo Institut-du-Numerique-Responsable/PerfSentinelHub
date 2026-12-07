@@ -173,11 +173,13 @@ that priced its carbon and the high bound of that carbon. The engine keeps at mo
 service names apart per day and adds the traces of the others, and of names it cannot
 track, under `_other`. A trace counts once for each service it crosses, so the
 per-service counts can add up to more than `traces_analyzed`. The Hub refuses a page
-with more than 1,025 service keys, its own defence ceiling above the engine's 257.
-Successive pages of a day merge by maximum, and of two lists of energy models the
-longer one is kept, the one that sorts last when they are the same length. The Hub
-stores these values so that a count can later be read against the traffic and the
-threshold behind it, and does not do so yet: no figure it serves divides by them.
+with a day of more than 1,025 service keys, its own defence ceiling above the engine's
+257. Successive pages of a day merge by keeping the maximum, and of two lists of energy
+models the one whose labels, joined, make the longer string is kept, the one that sorts
+last when they are the same length. The energy models and the high bound feed the
+recap's range and basis, below. The Hub stores the traces, the per-service counts and the
+N+1 threshold and window so that a count can later be read against the traffic and the
+threshold behind it, and does not do so yet: no figure it serves is divided by them.
 
 A poll reaches one pod per request, so several pods behind one Service cannot all be
 read. Two polled ledgers of one source alive at once read `multi_instance`, and that
@@ -232,8 +234,8 @@ calibrated model shows no basis, and neither does a period with a day that names
 These are the engineering view's words, which the management view puts in plain terms.
 The ×/÷10 names the proxy's energy factor. The range already carries it, combined with the
 other factors of the daemon's model. The CO2 tile compares the period with the previous
-one on the unrounded totals, so 151 g against 149 g reads stable even though they print
-as ~200 g and ~100 g. It compares only two complete totals: when either period has a day
+one on the unrounded totals, so 151 g against 149 g reads stable even though, with no
+range, they print as ~200 g and ~100 g. It compares only two complete totals: when either period has a day
 without a coefficient, the previous figure shows without a trend.
 
 `gone` is a presumption, like `likely_resolved`: a finding the period no longer holds may
@@ -255,12 +257,13 @@ previous period. Today counts in the tiles and the ranking only, and on the firs
 a period nothing is compared, which the recap says instead of reading nothing moved.
 
 Several rules of the recap are product choices, not statistical results. A finding reads
-up or down when its volume moved by at least `Hub:Recaps:MovementThreshold`, 0.2 by
-default, of the previous period's, and stable within that, whatever the size of the counts
+up or down when its volume moved by at least 20 % of the previous volume
+(`Hub:Recaps:MovementThreshold`, 0.2 by default), and stable within that, whatever the size of the counts
 or the traffic behind them: no movement is tested statistically. The volume compared is
 the avoidable I/O when either period has one, the detections otherwise. A finding the
-previous period does not hold reads new. One it holds with no known volume gets the trend
-`unknown` and shows none, never up, and one that rose from zero reads up with no percentage. The priorities rank the
+previous period does not hold reads new. One with no known volume on either side, or seen
+only today, gets the trend `unknown` and shows none, never up, and one that rose from zero
+reads up with no percentage. The priorities rank the
 findings with avoidable I/O first, by that volume, then the others by severity, then by
 detections, and carbon never enters the ranking. "Nothing moved" looks at the first ten
 priorities only, together with the findings that appeared, left, came back or were detected
@@ -270,7 +273,8 @@ An action is global to the signature, as an ack is, whichever source holds the f
 Its confirmation is judged within the request's filters, so the same action can read
 differently in a filtered and in an unfiltered recap. A single sealed day without a
 detection, after the done day (plus `GraceDays` when a Jira ticket tracks the action),
-confirms it. Any detection after that day contradicts it, a straggling trace or a slow
+confirms it. Any detection after that day contradicts it (it reads `came_back` if a clean
+sealed day came first), a straggling trace or a slow
 deployment included, so mark it done again once the fix has actually shipped. Actions and their events are
 never purged, not with their finding and not by retention, so the tables only grow. Labels
 are Hub-wide as well, and are not purged either: an endpoint's name and a service's name both
@@ -368,8 +372,8 @@ where the text is Jira's wiki markup, that escaping has not been checked against
 yet, and a stray backslash can show in a ticket. On Cloud the text travels as a structured document
 with no markup to escape.
 
-**The carbon line is the recap's.** A ticket prices the finding's extra I/O over the seven days
-before its creation, with the recap's rules and wording: the range and its basis when those days
+**The carbon line is the recap's.** A ticket prices the finding's extra I/O over the UTC days from
+seven days before its creation to its creation day, that day still open, with the recap's rules and wording: the range and its basis when those days
 have them, "at least" and the sources without a coefficient when some lack one, "partial estimate"
 under a gram. The line is left out when the estimate is zero or unknown. It is frozen at creation
 with the rest of the ticket, so it follows neither later days nor a range that later data would
