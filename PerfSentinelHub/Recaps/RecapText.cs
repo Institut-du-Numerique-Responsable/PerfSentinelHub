@@ -107,7 +107,9 @@ public static class RecapText
         var (lead, figure, unit) = Co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, lang, low, high);
         if (grams is null)
             return figure + " " + unit;
-        return T(lang, "recap.co2.text", ("value", (lead.Length > 0 ? lead + " " : "") + figure + " " + unit),
+        // Without its "at least", a partial figure under a gram would read as whole: the word says it instead.
+        var key = sourcesWithoutCoefficient > 0 && lead.Length == 0 ? "recap.co2.text.partial" : "recap.co2.text";
+        return T(lang, key, ("value", (lead.Length > 0 ? lead + " " : "") + figure + " " + unit),
             ("tail", Co2Tail(sourcesWithoutCoefficient, view, lang, days, low, high, basis)));
     }
 

@@ -18,7 +18,7 @@ public sealed class RecapTextTests
             { null, 0, "no_avoidable_io", null, null, null, "— no avoidable I/O" },
             { 0.5, 0, null, null, null, null, "< 1 g CO2e, estimate" },
             { 0.0002, 0, null, null, null, null, "< 1 g CO2e, estimate" },
-            { 0.4, 1, null, null, null, null, "< 1 g CO2e, estimate, 1 source without a coefficient" },
+            { 0.4, 1, null, null, null, null, "< 1 g CO2e, partial estimate, 1 source without a coefficient" },
             { 0, 0, null, null, null, null, "~0 g CO2e, estimate" },
             { 999.5, 0, null, null, null, null, "~1,000 g CO2e, estimate" },
             { 1234567, 0, null, null, null, null, "~1,230 kg CO2e, estimate" },
@@ -32,8 +32,8 @@ public sealed class RecapTextTests
             { 500, 0, null, 100, 5000, "mixed", "100 g to 5 kg CO2e, estimate, energy from mixed sources" },
             { 0.5, 0, null, 0.2, 0.9, null, "< 1 g CO2e, estimate" },
             // "at least" would contradict a range that starts under a gram; the tail still says partial.
-            { 5, 1, null, 0.5, 50, null, "< 1 g to 50 g CO2e, estimate, 1 source without a coefficient" },
-            { 0.5, 1, null, 0.2, 5, null, "< 1 g to 5 g CO2e, estimate, 1 source without a coefficient" },
+            { 5, 1, null, 0.5, 50, null, "< 1 g to 50 g CO2e, partial estimate, 1 source without a coefficient" },
+            { 0.5, 1, null, 0.2, 5, null, "< 1 g to 5 g CO2e, partial estimate, 1 source without a coefficient" },
             // A range whose bounds print alike reads as the single figure, approximate.
             { 300, 0, null, 299.6, 300.4, null, "~300 g CO2e, estimate" },
             {
@@ -136,8 +136,10 @@ public sealed class RecapTextTests
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage"));
         Assert.Equal("at least ~2 kg CO2e, estimate, part of the activity has no CO2 estimate",
             RecapText.Co2(2000, 1, null, "pilotage"));
-        Assert.Equal("< 1 g CO2e, estimate, part of the activity has no CO2 estimate",
+        Assert.Equal("< 1 g CO2e, partial estimate, part of the activity has no CO2 estimate",
             RecapText.Co2(0.4, 2, null, "pilotage"));
+        Assert.Equal("< 1 g to 50 g CO2e, partial estimate, combines figures obtained in different ways, part of the "
+                     + "activity has no CO2 estimate", RecapText.Co2(5, 1, null, "pilotage", low: 0.5, high: 50, basis: "mixed"));
         Assert.Equal("~300 g CO2e, estimate", RecapText.Co2(300, 0, null, "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_coefficient", "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_avoidable_io", "pilotage"));
@@ -263,7 +265,7 @@ public sealed class RecapTextTests
             { null, 0, "no_coefficient", "tech", null, null, null, "— aucun coefficient du moteur" },
             { null, 0, "no_avoidable_io", "tech", null, null, null, "— aucune I/O évitable" },
             { null, 0, "no_coefficient", "pilotage", null, null, null, "— non disponible" },
-            { 0.4, 2, null, "pilotage", null, null, null, "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2" },
+            { 0.4, 2, null, "pilotage", null, null, null, "< 1 g CO2e, estimation partielle, une partie de l'activité n'a pas d'estimation CO2" },
             {
                 500, 0, null, "tech", 100, 5000, "proxy",
                 "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10"
@@ -272,7 +274,11 @@ public sealed class RecapTextTests
                 500, 0, null, "pilotage", 100, 5000, "proxy",
                 "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, peut être dix fois plus basse ou plus haute"
             },
-            { 5, 1, null, "tech", 0.5, 50, null, "< 1 g à 50 g CO2e, estimation, 1 source sans coefficient" },
+            { 5, 1, null, "tech", 0.5, 50, null, "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient" },
+            {
+                5, 1, null, "pilotage", 0.5, 50, "mixed",
+                "< 1 g à 50 g CO2e, estimation partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO2"
+            },
             {
                 2000000, 0, null, "tech", 1234567, 12345678, null,
                 "1\u202f230 kg à 12\u202f300 kg CO2e, estimation"

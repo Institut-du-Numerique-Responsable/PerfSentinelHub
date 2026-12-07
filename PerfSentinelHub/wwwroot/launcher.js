@@ -3362,7 +3362,8 @@
     function co2Text(grams, sourcesWithoutCoefficient, missingReason, view, days, low, high, basis) {
         const parts = co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, low, high);
         if (grams === null || grams === undefined) return parts.figure + ' ' + parts.unit;
-        return t('recap.co2.text', {
+        // Without its "at least", a partial figure under a gram would read as whole: the word says it instead.
+        return t(sourcesWithoutCoefficient > 0 && !parts.lead ? 'recap.co2.text.partial' : 'recap.co2.text', {
             value: (parts.lead ? parts.lead + ' ' : '') + parts.figure + ' ' + parts.unit,
             tail: co2Tail(sourcesWithoutCoefficient, view, days, low, high, basis)
         });

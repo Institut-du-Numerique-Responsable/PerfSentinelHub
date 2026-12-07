@@ -797,7 +797,7 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io"), "— aucune I/O évitable");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient", "pilotage"), "— non disponible");
     assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"),
-        "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2");
+        "< 1 g CO2e, estimation partielle, une partie de l'activité n'a pas d'estimation CO2");
     assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "au moins", figure: "~2 kg", unit: "CO2e"});
     assert.equal(PSL.co2Text(500, 0, null, "tech", undefined, 100, 5000, "proxy"),
         "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10");
@@ -806,7 +806,9 @@ test("the recap's figures and words read in the shown language", () => inLang("f
         + "peut être dix fois plus basse ou plus haute");
     assert.doesNotMatch(pilotage, /proxy|E\/S/);
     assert.equal(PSL.co2Text(5, 1, null, "tech", undefined, 0.5, 50),
-        "< 1 g à 50 g CO2e, estimation, 1 source sans coefficient");
+        "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient");
+    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g à 50 g CO2e, estimation "
+        + "partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO2");
     assert.equal(PSL.co2Text(2000000, 0, null, "tech", undefined, 1234567, 12345678),
         "1\u202f230 kg à 12\u202f300 kg CO2e, estimation");
     assert.equal(PSL.co2Text(2000, 1, null, "tech", undefined, 400, 20000, "proxy"),

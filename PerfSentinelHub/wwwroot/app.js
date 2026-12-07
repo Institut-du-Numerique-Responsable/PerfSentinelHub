@@ -8792,11 +8792,13 @@
                 tiles.co2_days_without_coefficient, low, high, basis)
         }, [
             co2.lead ? el('small', {text: co2.lead}) : null,
-            document.createTextNode(recapKeepUnits(co2.figure)),
+            ...recapCo2Figure(co2.figure),
             el('span', {class: 'disc-figure-unit', text: co2.unit})
         ]);
+        // Without its "at least", a partial figure under a gram would read as whole: the line says it instead.
+        const magnitude = without > 0 && !co2.lead ? 'recap.tile.magnitude.partial' : 'recap.tile.magnitude';
         return recapTile(t('recap.tile.co2'), recapProgressChip(snapshot), value, [
-            known ? t('recap.tile.magnitude', {
+            known ? t(magnitude, {
                 tail: PSL.co2Tail(without, snapshot.view, tiles.co2_days_without_coefficient, low, high, basis)
             }) : '',
             recapPreviousText(snapshot, recapKeepUnits(PSL.co2Previous(tiles.previous_co2_grams,
@@ -8805,12 +8807,28 @@
     }
 
     /**
-     * A narrow tile wraps a range at "to", never between an amount and its unit.
+     * A range's two bounds, the connector set small between them as the lead is, so they read as a pair.
+     * @param {string} figure
+     * @returns {Node[]}
+     */
+    function recapCo2Figure(figure) {
+        const connector = t('recap.co2.range', {low: '', high: ''}).trim();
+        const at = figure.indexOf(' ' + connector + ' ');
+        if (at < 0) return [document.createTextNode(recapKeepUnits(figure))];
+        return [
+            document.createTextNode(recapKeepUnits(figure.slice(0, at))),
+            el('small', {text: connector}),
+            document.createTextNode(recapKeepUnits(figure.slice(at + connector.length + 2)))
+        ];
+    }
+
+    /**
+     * A narrow tile wraps a range at "to", never between an amount, its "<" and its unit.
      * @param {string | null} text
      * @returns {string | null}
      */
     function recapKeepUnits(text) {
-        return text && text.replace(/ (k?g)(?![a-z])/g, '\u00a0$1');
+        return text && text.replace(/ (k?g)(?![a-z])/g, '\u00a0$1').replace(/< /g, '<\u00a0');
     }
 
     /**

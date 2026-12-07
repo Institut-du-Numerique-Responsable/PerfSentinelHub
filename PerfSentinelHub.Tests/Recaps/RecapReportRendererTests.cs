@@ -729,6 +729,38 @@ public sealed partial class RecapReportRendererTests
         Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_partial_range_under_a_gram_says_partial_and_keeps_its_amounts_whole()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        snapshot = snapshot with
+        {
+            Tiles = snapshot.Tiles with
+            {
+                Co2Grams = 5,
+                Co2LowGrams = 0.5,
+                Co2HighGrams = 50,
+                Co2SourcesWithoutCoefficient = 1,
+                PreviousCo2Grams = 0.4
+            }
+        };
+
+        var html = Html(snapshot);
+        var tile = Co2TileOf(html);
+        var french = Co2TileOf(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)),
+            "Estimation CO2");
+
+        Assert.Contains("partial estimate, order of magnitude", tile, StringComparison.Ordinal);
+        Assert.Contains("title=\"&lt; 1 g to 50 g CO2e, partial estimate", html, StringComparison.Ordinal);
+        Assert.Contains("estimation partielle, ordre de grandeur", french, StringComparison.Ordinal);
+        // "<" stays with its amount, and the connector is set apart from the bounds.
+        Assert.Contains("<\u00a01\u00a0g", tile, StringComparison.Ordinal);
+        Assert.Contains("previous week <\u00a01\u00a0g", tile, StringComparison.Ordinal);
+        Assert.Matches("<small>to</small>", html);
+        // A whole figure keeps the plain magnitude line.
+        Assert.DoesNotContain("partial", Co2TileOf(Html(RecapSnapshots.Distinctive())), StringComparison.Ordinal);
+    }
+
     // The visible text of the CO2 tile alone.
     private static string Co2TileOf(string html, string label = "CO2 estimate")
     {

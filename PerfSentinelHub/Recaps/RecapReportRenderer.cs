@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Jira;
@@ -16,7 +17,7 @@ namespace PerfSentinelHub.Recaps;
 ///     a reader with no script (a mail preview) still gets the light theme and the times in UTC. The
 ///     snapshot rides along in a JSON data island; every value shown goes through the HTML encoder.
 /// </summary>
-public static class RecapReportRenderer
+public static partial class RecapReportRenderer
 {
     internal const string ThemeScript =
         "if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';";
@@ -222,11 +223,14 @@ public static class RecapReportRenderer
         var (lead, figure, unit) =
             RecapText.Co2Parts(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang, low, high);
         var known = tiles.Co2Grams is not null;
-        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") + E(KeepUnits(figure)) + Unit(unit);
+        var value = (lead.Length > 0 ? SmallStart + E(lead) + "</small>" : "") +
+                    Co2Figure(figure, page.T("recap.co2.range", ("low", ""), ("high", "")).Trim()) + Unit(unit);
+        // Without its "at least", a partial figure under a gram would read as whole: the line says it instead.
+        var magnitude = without > 0 && lead.Length == 0 ? "recap.tile.magnitude.partial" : "recap.tile.magnitude";
         Tile(html, page, page.T("recap.tile.co2"), snapshot.Period.InProgress, value,
         [
             known
-                ? page.T("recap.tile.magnitude",
+                ? page.T(magnitude,
                     ("tail", RecapText.Co2Tail(without, snapshot.View, lang, tiles.Co2DaysWithoutCoefficient, low,
                         high, basis)))
                 : "",
@@ -236,12 +240,26 @@ public static class RecapReportRenderer
             tiles.Co2DaysWithoutCoefficient, low, high, basis));
     }
 
-    // A narrow tile wraps a range at "to", never between an amount and its unit.
+    // A range's two bounds, the connector set small between them as the lead is, so they read as a pair.
+    private static string Co2Figure(string figure, string connector)
+    {
+        var bounds = figure.Split(" " + connector + " ", 2, StringSplitOptions.None);
+        return bounds.Length == 2
+            ? E(KeepUnits(bounds[0])) + SmallStart + E(connector) + "</small>" + E(KeepUnits(bounds[1]))
+            : E(KeepUnits(figure));
+    }
+
+    // A narrow tile wraps a range at "to", never between an amount, its "<" and its unit.
     [return: NotNullIfNotNull(nameof(text))]
     private static string? KeepUnits(string? text)
     {
-        return text?.Replace(" kg", "\u00a0kg", StringComparison.Ordinal).Replace(" g", "\u00a0g", StringComparison.Ordinal);
+        return text is null
+            ? null
+            : AmountUnit().Replace(text, "\u00a0$1").Replace("< ", "<\u00a0", StringComparison.Ordinal);
     }
+
+    [GeneratedRegex(" (k?g)(?![a-z])")]
+    private static partial Regex AmountUnit();
 
     // A tile's label, value and lines, each written where the tile shows it.
 #pragma warning disable S107
