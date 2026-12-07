@@ -1717,6 +1717,12 @@
         'recap.co2.tail.tech.days.other': ', {count} sources sans coefficient sur {days}',
         'recap.co2.days.one': '{count} jour',
         'recap.co2.days.other': '{count} jours',
+        'recap.co2.range': '{low} à {high}',
+        'recap.co2.basis.proxy.tech': ', calculée au proxy d\'E/S, incertitude ×/÷10',
+        'recap.co2.basis.proxy.pilotage':
+            ', calculée à partir du nombre d\'opérations, peut être dix fois plus basse ou plus haute',
+        'recap.co2.basis.mixed.tech': ', énergie de sources mélangées',
+        'recap.co2.basis.mixed.pilotage': ', combine des chiffres obtenus de façons différentes',
         'recap.trend.new': 'nouveau',
         'recap.trend.gone': 'disparu',
         'recap.trend.flat': 'stable',

@@ -46,10 +46,14 @@ public static class RecapText
         return value.ToString("#,0.###", HubLang.Culture(lang));
     }
 
-    /// <summary>The carbon estimate in three pieces, as <c>co2Parts</c> returns them.</summary>
+    /// <summary>
+    ///     The carbon estimate in three pieces, as <c>co2Parts</c> returns them. With <paramref name="low" /> and
+    ///     <paramref name="high" />, the figure is the range; it covers the same priced days as the grams, so the
+    ///     "at least" lead keeps reading it as a partial minimum.
+    /// </summary>
     public static (string Lead, string Figure, string Unit) Co2Parts(
         double? grams, int sourcesWithoutCoefficient, string? missingReason, string view = "tech",
-        string lang = HubLang.En)
+        string lang = HubLang.En, double? low = null, double? high = null)
     {
         if (grams is null && view == RecapViewNames.Pilotage)
             return ("", "—", T(lang, "recap.co2.na"));
@@ -57,32 +61,61 @@ public static class RecapText
             return ("", "—",
                 T(lang, missingReason == "no_avoidable_io" ? "recap.co2.no_avoidable_io" : "recap.co2.no_coefficient"));
         // A nonzero estimate never rounds to zero; "at least" would contradict "< 1 g".
-        if (value is > 0 and < 1)
-            return ("", "< 1 g", "CO2e");
-        var kilos = value >= 1000;
-        // toPrecision(3) on the kilos, Math.round on the grams.
-        var shown = kilos
-            ? double.Parse((value / 1000).ToString("E2", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)
-            : Math.Floor(value + 0.5);
-        return (sourcesWithoutCoefficient > 0 ? T(lang, "recap.co2.lead") : "",
-            "~" + Number(shown, lang) + (kilos ? " kg" : " g"), "CO2e");
+        var lead = sourcesWithoutCoefficient > 0 && value is not (> 0 and < 1) ? T(lang, "recap.co2.lead") : "";
+        if (low is { } from && high is { } to)
+        {
+            var (shownLow, shownHigh) = (Co2Bound(from, lang), Co2Bound(to, lang));
+            return (lead,
+                shownLow == shownHigh ? shownLow : T(lang, "recap.co2.range", ("low", shownLow), ("high", shownHigh)),
+                "CO2e");
+        }
+
+        var bound = Co2Bound(value, lang);
+        return (lead, value is > 0 and < 1 ? bound : "~" + bound, "CO2e");
     }
 
-    public static string Co2(double? grams, int sourcesWithoutCoefficient, string? missingReason, string view = "tech",
-        string lang = HubLang.En, int days = 0)
+    // One amount of carbon, as co2Bound writes it: "< 1 g" under a nonzero gram, kilos with three
+    // significant figures (toPrecision(3)) from 1,000 g, the gram rounded with Math.round below.
+    private static string Co2Bound(double value, string lang)
     {
-        var (lead, figure, unit) = Co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, lang);
-        if (grams is null)
-            return figure + " " + unit;
-        return T(lang, "recap.co2.text", ("value", (lead.Length > 0 ? lead + " " : "") + figure + " " + unit),
-            ("tail", Co2Tail(sourcesWithoutCoefficient, view, lang, days)));
+        if (value is > 0 and < 1)
+            return "< 1 g";
+        if (value < 1000)
+            return Number(Math.Floor(value + 0.5), lang) + " g";
+        return Number(
+            double.Parse((value / 1000).ToString("E2", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
+            lang) + " kg";
     }
 
     /// <summary>
-    ///     What a partial carbon figure leaves out, after a comma, or nothing when it is whole. With
+    ///     The carbon estimate as one sentence, as <c>co2Text</c> writes it. The <paramref name="basis" /> qualifies
+    ///     a range, so it shows only with <paramref name="low" /> and <paramref name="high" />.
+    /// </summary>
+    public static string Co2(double? grams, int sourcesWithoutCoefficient, string? missingReason, string view = "tech",
+        string lang = HubLang.En, int days = 0, double? low = null, double? high = null, string? basis = null)
+    {
+        var (lead, figure, unit) = Co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, lang, low, high);
+        if (grams is null)
+            return figure + " " + unit;
+        return T(lang, "recap.co2.text", ("value", (lead.Length > 0 ? lead + " " : "") + figure + " " + unit),
+            ("tail", Co2Tail(sourcesWithoutCoefficient, view, lang, days, low is null || high is null ? null : basis)));
+    }
+
+    /// <summary>
+    ///     What a partial carbon figure leaves out, after a comma, then how its range was obtained when
+    ///     <paramref name="basis" /> is <c>proxy</c> or <c>mixed</c>; nothing when it is whole and plain. With
     ///     <paramref name="days" />, the distinct days left unpriced; 0 for a report frozen before they were counted.
     /// </summary>
-    public static string Co2Tail(int sourcesWithoutCoefficient, string view, string lang = HubLang.En, int days = 0)
+    public static string Co2Tail(int sourcesWithoutCoefficient, string view, string lang = HubLang.En, int days = 0,
+        string? basis = null)
+    {
+        var basisText = basis is RecapCo2.ProxyBasis or RecapCo2.MixedBasis
+            ? T(lang, "recap.co2.basis." + basis + "." + Audience(view))
+            : "";
+        return MissingTail(sourcesWithoutCoefficient, view, lang, days) + basisText;
+    }
+
+    private static string MissingTail(int sourcesWithoutCoefficient, string view, string lang, int days)
     {
         if (sourcesWithoutCoefficient <= 0)
             return "";

@@ -799,6 +799,12 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"),
         "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2");
     assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "au moins", figure: "~2 kg", unit: "CO2e"});
+    assert.equal(PSL.co2Text(500, 0, null, "tech", undefined, 100, 5000, "proxy"),
+        "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10");
+    const pilotage = PSL.co2Text(500, 0, null, "pilotage", undefined, 100, 5000, "proxy");
+    assert.equal(pilotage, "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, "
+        + "peut être dix fois plus basse ou plus haute");
+    assert.doesNotMatch(pilotage, /proxy|E\/S/);
     assert.equal(PSL.trendText("up", 0.35), "+35 %");
     assert.equal(PSL.trendText("down", -0.2), "-20 %");
     assert.equal(PSL.trendText("down", -0.004), "0 %");

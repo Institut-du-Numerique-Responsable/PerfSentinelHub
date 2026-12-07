@@ -7,32 +7,41 @@ namespace PerfSentinelHub.Tests.Recaps;
 // against PSL when pinned), so the frozen report and the #/recap page cannot read differently.
 public sealed class RecapTextTests
 {
-    public static TheoryData<double?, int, string?, string> Co2Cases()
+    public static TheoryData<double?, int, string?, double?, double?, string?, string> Co2Cases()
     {
-        return new TheoryData<double?, int, string?, string>
+        return new TheoryData<double?, int, string?, double?, double?, string?, string>
         {
-            { 300, 0, null, "~300 g CO2e, estimate" },
-            { 2000, 1, null, "at least ~2 kg CO2e, estimate, 1 source without a coefficient" },
-            { 2500, 2, null, "at least ~2.5 kg CO2e, estimate, 2 sources without a coefficient" },
-            { null, 0, "no_coefficient", "— no coefficient from the engine" },
-            { null, 0, "no_avoidable_io", "— no avoidable I/O" },
-            { 0.5, 0, null, "< 1 g CO2e, estimate" },
-            { 0.0002, 0, null, "< 1 g CO2e, estimate" },
-            { 0.4, 1, null, "< 1 g CO2e, estimate, 1 source without a coefficient" },
-            { 0, 0, null, "~0 g CO2e, estimate" },
-            { 999.5, 0, null, "~1,000 g CO2e, estimate" },
-            { 1234567, 0, null, "~1,230 kg CO2e, estimate" },
-            { 1234.5, 0, null, "~1.23 kg CO2e, estimate" },
-            { 1005, 0, null, "~1 kg CO2e, estimate" },
-            { 1e6, 0, null, "~1,000 kg CO2e, estimate" }
+            { 300, 0, null, null, null, null, "~300 g CO2e, estimate" },
+            { 2000, 1, null, null, null, null, "at least ~2 kg CO2e, estimate, 1 source without a coefficient" },
+            { 2500, 2, null, null, null, null, "at least ~2.5 kg CO2e, estimate, 2 sources without a coefficient" },
+            { null, 0, "no_coefficient", null, null, null, "— no coefficient from the engine" },
+            { null, 0, "no_avoidable_io", null, null, null, "— no avoidable I/O" },
+            { 0.5, 0, null, null, null, null, "< 1 g CO2e, estimate" },
+            { 0.0002, 0, null, null, null, null, "< 1 g CO2e, estimate" },
+            { 0.4, 1, null, null, null, null, "< 1 g CO2e, estimate, 1 source without a coefficient" },
+            { 0, 0, null, null, null, null, "~0 g CO2e, estimate" },
+            { 999.5, 0, null, null, null, null, "~1,000 g CO2e, estimate" },
+            { 1234567, 0, null, null, null, null, "~1,230 kg CO2e, estimate" },
+            { 1234.5, 0, null, null, null, null, "~1.23 kg CO2e, estimate" },
+            { 1005, 0, null, null, null, null, "~1 kg CO2e, estimate" },
+            { 1e6, 0, null, null, null, null, "~1,000 kg CO2e, estimate" },
+            { 500, 0, null, 100, 5000, null, "100 g to 5 kg CO2e, estimate" },
+            { 500, 0, null, 0.4, 3, null, "< 1 g to 3 g CO2e, estimate" },
+            { 2000, 1, null, 400, 20000, null, "at least 400 g to 20 kg CO2e, estimate, 1 source without a coefficient" },
+            { 500, 0, null, 100, 5000, "proxy", "100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10" },
+            { 500, 0, null, 100, 5000, "mixed", "100 g to 5 kg CO2e, estimate, energy from mixed sources" },
+            { 0.5, 0, null, 0.2, 0.9, null, "< 1 g CO2e, estimate" },
+            // A basis qualifies a range, so a figure without one never carries it.
+            { 300, 0, null, null, null, "proxy", "~300 g CO2e, estimate" }
         };
     }
 
     [Theory]
     [MemberData(nameof(Co2Cases))]
-    public void Co2_matches_the_launcher(double? grams, int without, string? reason, string expected)
+    public void Co2_matches_the_launcher(double? grams, int without, string? reason, double? low, double? high,
+        string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason));
+        Assert.Equal(expected, RecapText.Co2(grams, without, reason, low: low, high: high, basis: basis));
     }
 
     [Theory]
@@ -122,6 +131,9 @@ public sealed class RecapTextTests
         Assert.Equal(", 2 sources sans coefficient sur 3 jours", RecapText.Co2Tail(2, "tech", HubLang.Fr, 3));
         Assert.Equal(", 1 source sans coefficient sur 1 jour", RecapText.Co2Tail(1, "tech", HubLang.Fr, 1));
         Assert.Equal("", RecapText.Co2Tail(0, "pilotage"));
+        Assert.Equal(", energy from mixed sources", RecapText.Co2Tail(0, "tech", basis: "mixed"));
+        Assert.Equal(", part of the activity has no CO2 estimate, from operation counts, could be ten times lower or higher",
+            RecapText.Co2Tail(1, "pilotage", basis: "proxy"));
         Assert.Equal("Confirmed by the measurements", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
@@ -217,27 +229,36 @@ public sealed class RecapTextTests
 
     // The French twins of the facts above: each expected string is what launcher.js returns with the shown
     // language fr, pinned in tests/text.test.js too.
-    public static TheoryData<double?, int, string?, string, string> FrenchCo2Cases()
+    public static TheoryData<double?, int, string?, string, double?, double?, string?, string> FrenchCo2Cases()
     {
-        return new TheoryData<double?, int, string?, string, string>
+        return new TheoryData<double?, int, string?, string, double?, double?, string?, string>
         {
-            { 2000, 1, null, "tech", "au moins ~2 kg CO2e, estimation, 1 source sans coefficient" },
-            { 2500, 2, null, "tech", "au moins ~2,5 kg CO2e, estimation, 2 sources sans coefficient" },
-            { 1234567, 0, null, "tech", "~1\u202f230 kg CO2e, estimation" },
-            { 999.5, 0, null, "tech", "~1\u202f000 g CO2e, estimation" },
-            { null, 0, "no_coefficient", "tech", "— aucun coefficient du moteur" },
-            { null, 0, "no_avoidable_io", "tech", "— aucune I/O évitable" },
-            { null, 0, "no_coefficient", "pilotage", "— non disponible" },
-            { 0.4, 2, null, "pilotage", "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2" }
+            { 2000, 1, null, "tech", null, null, null, "au moins ~2 kg CO2e, estimation, 1 source sans coefficient" },
+            { 2500, 2, null, "tech", null, null, null, "au moins ~2,5 kg CO2e, estimation, 2 sources sans coefficient" },
+            { 1234567, 0, null, "tech", null, null, null, "~1\u202f230 kg CO2e, estimation" },
+            { 999.5, 0, null, "tech", null, null, null, "~1\u202f000 g CO2e, estimation" },
+            { null, 0, "no_coefficient", "tech", null, null, null, "— aucun coefficient du moteur" },
+            { null, 0, "no_avoidable_io", "tech", null, null, null, "— aucune I/O évitable" },
+            { null, 0, "no_coefficient", "pilotage", null, null, null, "— non disponible" },
+            { 0.4, 2, null, "pilotage", null, null, null, "< 1 g CO2e, estimation, une partie de l'activité n'a pas d'estimation CO2" },
+            {
+                500, 0, null, "tech", 100, 5000, "proxy",
+                "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10"
+            },
+            {
+                500, 0, null, "pilotage", 100, 5000, "proxy",
+                "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, peut être dix fois plus basse ou plus haute"
+            }
         };
     }
 
     [Theory]
     [MemberData(nameof(FrenchCo2Cases))]
     public void Co2_matches_the_launcher_in_french(double? grams, int without, string? reason, string view,
-        string expected)
+        double? low, double? high, string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason, view, HubLang.Fr));
+        Assert.Equal(expected, RecapText.Co2(grams, without, reason, view, HubLang.Fr, low: low, high: high,
+            basis: basis));
     }
 
     [Theory]
