@@ -461,8 +461,8 @@ redondants. Une carte imprime son CO2 sous la forme d'une plage, de la borne bas
 de l'estimation, et seulement quand chaque jour de ce volume porte les deux bornes : si une borne
 manque un jour, la carte n'imprime aucun CO2, car un minimum partiel à côté d'une borne haute se
 lirait comme une plage. La courbe et la carte collective suivent la même règle. Un moteur antérieur
-à 0.51.0 ne connaît pas la borne haute : le Hub ne lui envoie que la borne basse, et sa carte
-imprime cette borne, non une plage.
+à 0.51.0 ne connaît pas la borne haute : le Hub ne lui envoie aucune des deux bornes, et sa carte
+n'imprime aucun CO2, puisqu'un minimum seul n'est pas une plage.
 
 « Ne déclenche plus l'alerte, réglée à X » demande un daemon qui pousse et une date de trace
 lisible. Le daemon apprend quelles signatures surveiller dans la réponse à sa poussée : il perd

@@ -700,7 +700,7 @@ public sealed class CardsApiTests : IDisposable
     }
 
     [Fact]
-    public async Task An_engine_before_0_51_gets_no_high_bound()
+    public async Task An_engine_before_0_51_gets_no_co2()
     {
         var hub = Hub(engineVersion: "perf-sentinel 0.50.3");
         using var client = hub.CreateClient();
@@ -710,7 +710,7 @@ public sealed class CardsApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var figures = (await RenderedInputAsync()).GetProperty("figures");
-        Assert.Equal(300_000, figures.GetProperty("co2_low_ug").GetInt64());
+        Assert.False(figures.TryGetProperty("co2_low_ug", out _));
         Assert.False(figures.TryGetProperty("co2_high_ug", out _));
     }
 

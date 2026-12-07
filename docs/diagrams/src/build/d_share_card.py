@@ -1,7 +1,7 @@
 """share-card: what the Hub prepares, what the engine signs, what a reader checks.
 
 Drawn from the code, checked against PerfSentinelHub/Api/ApiEndpoints.Cards.cs (PrepareCardAsync: the
-version guard that drops co2_high_ug before 0.51.0, CardRefusal), Cards/CardService.cs (ConfirmedAsync,
+version guard that drops both CO2 bounds before 0.51.0, CardRefusal), Cards/CardService.cs (ConfirmedAsync,
 the fixes confirmed by observation, CardFigures.Co2Pair: low and high together or neither),
 Cards/CardFigures.cs, Analysis/EngineProbe.cs (CardRangeSince, SupportsCardRange), Cards/CardKeys.cs
 (card keygen on first use, card-keys/ at 0700 and each file at 0600, card_keys), Cards/CardRenderer.cs
@@ -14,8 +14,8 @@ from lib import Fig
 SLUG = "share-card"
 TITLE = "A share card: prepared by the Hub, signed by the engine, checked by anyone"
 DESC = ("The Hub computes a card's figures from a closed period, the fixes confirmed by observation and the ledger, "
-        "with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets the low bound alone "
-        "and prints no range. The engine makes the signing key on first use, then signs the figures and writes the "
+        "with the CO2 as a low and a high bound, both or neither; an engine before 0.51.0 gets neither bound and "
+        "prints no CO2. The engine makes the signing key on first use, then signs the figures and writes the "
         "card with a QR code. An administrator publishes the key as a DNS TXT record and a .well-known file. "
         "verify-card --online reads both, through cloudflare-dns.com when the Hub runs it; the check page at "
         "perf-sentinel.dev/verifier reads the DNS line only.")
@@ -28,8 +28,8 @@ CS_INPUTS = {
     "PerfSentinelHub/Cards/CardRenderer.cs": {"CardRenderer.DohHost": DOH},
     "PerfSentinelHub/Analysis/EngineProbe.cs": {"EngineProbe.CardRangeSince": RANGE_SINCE},
 }
-L_GUARD = (f"probed at startup with `--version`;\nbefore `{RANGE_SINCE}`, `co2_high_ug` is left\nout and the card "
-           "prints the low\nbound alone, never a range")
+L_GUARD = (f"probed at startup with `--version`;\nbefore `{RANGE_SINCE}`, both bounds are\nleft out and the "
+           "card prints\nno CO2")
 L_VERIFY = f"the Hub's Verify attachment runs it through `{DOH}`"
 NOTE = ("Revoking a key makes every card it signed read as revoked: the date on a card is written by whoever holds "
         "the key.",
@@ -38,7 +38,7 @@ NOTE = ("Revoking a key makes every card it signed read as revoked: the date on 
 TITLE_FR = "Une carte à partager : préparée par le Hub, signée par le moteur, vérifiable par tous"
 DESC_FR = ("Le Hub calcule les chiffres d'une carte à partir d'une période close, des corrections confirmées par "
            "l'observation et du registre, avec le CO2 en borne basse et borne haute, les deux ou aucune ; un moteur "
-           "antérieur à 0.51.0 ne reçoit que la borne basse et n'imprime aucune plage. Le moteur crée la clé de "
+           "antérieur à 0.51.0 ne reçoit aucune des deux et n'imprime aucun CO2. Le moteur crée la clé de "
            "signature au premier usage, puis signe les chiffres et écrit la carte avec un QR code. Un administrateur "
            "publie la clé dans un enregistrement DNS TXT et un fichier .well-known. verify-card --online lit les "
            "deux, par cloudflare-dns.com quand le Hub le lance ; la page de vérification perf-sentinel.dev/verifier ne lit "
@@ -58,8 +58,8 @@ FR = {
     "the CO2 as `co2_low_ug` and\n`co2_high_ug`, both or neither":
         "le CO2 en `co2_low_ug` et\n`co2_high_ug`, les deux ou aucun",
     "The engine's version": "La version du moteur",
-    L_GUARD: (f"sondée au démarrage par `--version` ;\navant `{RANGE_SINCE}`, `co2_high_ug` est\nretiré et la carte "
-              "n'imprime\nque la borne basse, jamais une\nplage"),
+    L_GUARD: (f"sondée au démarrage par `--version` ;\navant `{RANGE_SINCE}`, les deux bornes\nsont retirées et la "
+              "carte\nn'imprime aucun CO2"),
     "The signing key": "La clé de signature",
     "`card keygen` on first use; the\nprivate file in `card-keys/`,\nmode 0600, outside the database\nand its backup;":
         "`card keygen` au premier usage ;\nle fichier privé dans\n`card-keys/`, mode 0600, hors de\nla base et de "

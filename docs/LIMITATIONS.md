@@ -427,7 +427,7 @@ findings only. A card prints its CO2 as a range from the low to the high bound o
 only when every day of that volume carries both bounds: with a day short of one, the card prints no
 CO2, since a partial minimum beside a high bound would read as a range. The curve and the collective
 card follow the same rule. An engine older than 0.51.0 does not know the high bound: the Hub sends
-it the low bound alone, and its card prints that bound, not a range.
+it neither bound, and its card prints no CO2, since a minimum alone is not a range.
 
 "No longer triggers the alert, set at X" needs a daemon that pushes and a readable trace date. The
 daemon learns which signatures to watch from the answer to its push: it loses that list on a

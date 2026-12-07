@@ -186,10 +186,11 @@ public static partial class ApiEndpoints
             input = input with { EquivalenceCountry = null };
         }
 
-        // An engine before 0.51.0 refuses the unknown co2_high_ug and prints format 1, the low bound alone.
+        // An engine before 0.51.0 refuses the unknown co2_high_ug, and a low bound alone would print a minimum
+        // the card cannot back: its card carries no CO2.
         return (null, ask, call.Engine.SupportsCardRange
             ? input
-            : input with { Figures = input.Figures with { Co2HighUg = null } });
+            : input with { Figures = input.Figures with { Co2LowUg = null, Co2HighUg = null } });
     }
 
     // The engine runs, under the slot the caller holds: the key on first use, then the render.
