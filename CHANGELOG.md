@@ -10,6 +10,7 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ### Changed
 
+- The image ships perf-sentinel `0.51.0` as its analysis engine, repinned by digest from `0.50.3`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine derives the CO2 bounds term by term, no longer half and twice the mid value, writes share cards in format 2 with `co2_high_ug`, adds the high bound, energy models, trace counts and detection thresholds of each day to its detection registry, and adds the CO2 bounds to disclosure schema v1.9. The entries on the card range, the recap's CO2 range, the disclosure bounds and the detection page say what the Hub does with each.
 - A share card carries the CO2 as a low to high range (`co2_high_ug`), or no CO2 when a day of its volume lacks either bound.
 - The recap describes the avoidable volume as counted from traces, not modelled, and the management view says the problems with the most unnecessary operations come first.
 - The recap's CO2 tile shows the low to high range, says when the figure comes from the I/O proxy (uncertainty ×/÷10) or mixes energy models, and compares with the previous period before rounding. The guide's CO2 step reads the same range, so it explains "at least" only when the tile shows it. A partial figure that starts under a gram, where "at least" would contradict "< 1 g", reads "partial estimate" instead.

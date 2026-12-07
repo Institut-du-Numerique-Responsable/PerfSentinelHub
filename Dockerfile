@@ -12,7 +12,7 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
 # The engine the Hub runs for an analysis. Pinned by digest like every other
 # image here, and copied rather than downloaded so the build reaches no host
 # outside the registry.
-FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.50.3@sha256:ad1cb8424a44784a210833ed74a8d34774e87c1e2b44ac17951fb6edb45baab1 AS engine
+FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.51.0@sha256:972552a1b14629ececee0a183ed4153c119e4e69bd1bbbdaf71e113b75c2c5ab AS engine
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra@sha256:21f636dfa1e34282a96032c76d39d7e82fb0f34a4f2441a1f5fe1e1a1301b91f
 ARG SOURCE_COMMIT=unknown
