@@ -80,9 +80,16 @@ public sealed class RecapMovesTests
     [Theory]
     [InlineData(null, 100)]
     [InlineData(0, null)]
+    [InlineData(50, null)]
     public void A_side_the_data_cannot_compare_is_unknown(int? current, int? previous)
     {
         Assert.Equal(("unknown", null), Move(current, previous, false));
+    }
+
+    [Fact]
+    public void A_previous_side_without_io_is_unknown_not_up()
+    {
+        Assert.Equal(("unknown", null), Move(50, null));
     }
 
     [Fact]
