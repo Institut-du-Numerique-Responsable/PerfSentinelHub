@@ -149,6 +149,37 @@ public sealed class DisclosureRendererTests : IDisposable
     }
 
     [Fact]
+    public void A_v19_envelope_carries_its_carbon_bounds()
+    {
+        var v19 = Report
+            .Replace("/v1.7", "/v1.9", StringComparison.Ordinal)
+            .Replace("\"total_carbon_kgco2eq\":1.91,",
+                "\"total_carbon_kgco2eq\":1.91,\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":11.9,",
+                StringComparison.Ordinal);
+
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(v19), out var envelope));
+
+        Assert.Contains("\"carbon_kgco2eq\":1.91,\"carbon_low_kgco2eq\":0.18,\"carbon_high_kgco2eq\":11.9,",
+            envelope.FiguresJson, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"total_carbon_kgco2eq_low\":0.18,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":2.5,\"total_carbon_kgco2eq_high\":11.9,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":0.18,\"total_carbon_kgco2eq_high\":1.5,")]
+    [InlineData("\"total_carbon_kgco2eq_low\":-1,\"total_carbon_kgco2eq_high\":11.9,")]
+    public void An_envelope_drops_bounds_that_are_partial_or_do_not_frame_the_figure(string bounds)
+    {
+        var report = Report.Replace("\"total_carbon_kgco2eq\":1.91,", "\"total_carbon_kgco2eq\":1.91," + bounds,
+            StringComparison.Ordinal);
+
+        Assert.True(DisclosureEnvelope.TryParse(Encoding.UTF8.GetBytes(report), out var envelope));
+
+        Assert.DoesNotContain("carbon_low_kgco2eq", envelope.FiguresJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("carbon_high_kgco2eq", envelope.FiguresJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_envelope_reads_an_internal_report_and_refuses_one_without_a_uuid()
     {
         var internalReport = Report.Replace("\"public\"", "\"internal\"", StringComparison.Ordinal);

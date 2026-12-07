@@ -936,6 +936,9 @@ export interface CardAttachment {
 export interface DisclosureFigures {
     energy_kwh: number | null;
     carbon_kgco2eq: number | null;
+    /** Schema v1.9's bounds of the total, present only when the report publishes both. */
+    carbon_low_kgco2eq?: number;
+    carbon_high_kgco2eq?: number;
     avoidable_ratio: number | null;
     coverage: number | null;
     applications_declared: number | null;
@@ -1029,8 +1032,20 @@ export interface DisclosureReport {
         conformance?: string;
         enabled_patterns?: string[];
         calibration_inputs?: { carbon_intensity_source?: string };
+        /** v1.9: the model that derived the carbon bounds, and its factor table. */
+        uncertainty_model?: string;
+        uncertainty_factors?: UncertaintyFactor[];
     };
     notes?: { disclaimers?: string[] };
+}
+
+/** One row of a v1.9 report's `methodology.uncertainty_factors`. */
+export interface UncertaintyFactor {
+    term?: string;
+    low_factor?: number;
+    high_factor?: number;
+    basis?: string;
+    source?: string;
 }
 
 /** A sign-in group, `AccessGroup`. Origin is provider or internal. */

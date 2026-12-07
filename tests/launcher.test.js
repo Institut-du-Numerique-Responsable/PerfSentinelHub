@@ -1975,6 +1975,24 @@ test("coverage is drawn against the 75 % official notch", () => {
     assert.equal(PSL.coverageNotch(null), null);
 });
 
+test("logShare places a value on the log scale between its bounds", () => {
+    assert.equal(PSL.logShare(0.5, 1, 2), 0.5);
+    assert.equal(PSL.logShare(1, 1, 10), 0);
+    assert.ok(Math.abs(PSL.logShare(0.1, 1, 6.2) - Math.log(10) / Math.log(62)) < 1e-12);
+    assert.equal(PSL.logShare(1, 5, 1), 0.5);
+    assert.equal(PSL.logShare(1, 50, 10), 1);
+});
+
+test("the carbon band is the report's own bounds, never one the Hub makes up", () => {
+    assert.deepEqual(PSL.carbonBand({carbon_kgco2eq: 1, carbon_low_kgco2eq: 0.5, carbon_high_kgco2eq: 2}),
+        {low: 0.5, value: 1, high: 2, share: 0.5});
+    // A report before v1.9, or a v1.9 one that omitted them: no band at all, not a nominal ~2×.
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 1}), null);
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 1, carbon_low_kgco2eq: 0.5, carbon_high_kgco2eq: null}), null);
+    assert.equal(PSL.carbonBand({carbon_kgco2eq: 0, carbon_low_kgco2eq: 0, carbon_high_kgco2eq: 0}), null);
+    assert.equal(PSL.carbonBand(null), null);
+});
+
 test("who checked what never says the Hub checked a signature", () => {
     const rows = PSL.checkRows({
         disclosure: {integrity_level: "signed-with-attestation"},
@@ -4359,6 +4377,7 @@ const DISCLOSURE = {
     published_at_ms: 0, signature_added_at_ms: null, withdrawn: null
 };
 const publicItem = (over) => Object.assign({}, DISCLOSURE, over);
+const BOUNDED = Object.assign({}, DISCLOSURE.figures, {carbon_low_kgco2eq: 0.2, carbon_high_kgco2eq: 12});
 const disclosureDetail = (item, over) => Object.assign({
     disclosure: publicItem(item), checks: {content_hash: "checked", binding: "checked", signature: "declared", engine_version: "0.43.2"},
     share_links: [], deliveries: [], expected_identity: null, expected_issuer: null, can_manage: false
@@ -4379,12 +4398,12 @@ const HOSTS = {aggregate: {total_energy_kwh: 10, database_waste: {in_totals_wind
 
 const PUBLIC_SAYS = {
     fr: {
-        bracket: "de la moitié au double du chiffre", official: "au moins 75 %", withdrawn: "le bandeau dit par qui",
+        bracket: "bornes que publie son rapport", noBounds: "ne publie aucune borne de carbone", official: "au moins 75 %", withdrawn: "le bandeau dit par qui",
         unsigned: "n'est pas signé", refused: "a trouvé un problème", notChecked: "pour la raison du bandeau",
         internal: "« Jamais partagée »", rendered: "a recalculé son empreinte", kept: "n'en a pas produit le PDF",
         pdf: "« Télécharger le PDF »", newLink: "« Nouveau lien de partage »", render: "« Rendre à nouveau »",
         withdraw: "« Retirer » demande une raison", noWithdraw: "n'offre plus ni lien", neverLink: "n'a jamais de lien",
-        carbonBar: "La barre du carbone", measured: "2 des 3 applications déclarées", both: "« Hôtes de broker »",
+        carbonBar: "La barre du carbone", noBar: "aucune barre n'est tracée", measured: "2 des 3 applications déclarées", both: "« Hôtes de broker »",
         database: "La ligne « Hôtes de base de données »", broker: "La ligne « Hôtes de broker »", excluded: "par l'opérateur", hashChecked: "n'ont pas changé depuis",
         hashNot: "n'a pas vérifié l'empreinte", hashMismatch: "ne correspond plus", signature: "sur votre ordinateur", audited: "Le niveau audité",
         neverShared: "n'est jamais partagé", locked: "votre accès ne comprend pas", groupChange: "prochaine connexion",
@@ -4394,12 +4413,12 @@ const PUBLIC_SAYS = {
         backend: "Un backend de traces", none: "Aucun."
     },
     en: {
-        bracket: "from half to twice the figure", official: "at least 75%", withdrawn: "the banner says by whom",
+        bracket: "the bounds its report publishes", noBounds: "publishes no carbon bounds", official: "at least 75%", withdrawn: "the banner says by whom",
         unsigned: "is not signed", refused: "found a problem", notChecked: "for the reason in the banner",
         internal: "\"Never shared\"", rendered: "recomputed its content hash", kept: "did not produce its PDF",
         pdf: "\"Download the PDF\"", newLink: "\"New share link\"", render: "\"Render again\"",
         withdraw: "\"Withdraw\" asks for a reason", noWithdraw: "offers neither a share link", neverLink: "never has a share link",
-        carbonBar: "The carbon bar", measured: "2 of the 3 declared applications", both: "\"Broker hosts\"",
+        carbonBar: "The carbon bar", noBar: "no bar is drawn", measured: "2 of the 3 declared applications", both: "\"Broker hosts\"",
         database: "The \"Database hosts\" row", broker: "The \"Broker hosts\" row", excluded: "by the operator", hashChecked: "have not changed since",
         hashNot: "did not check the content hash", hashMismatch: "no longer matches", signature: "on your computer", audited: "The audited level",
         neverShared: "is never shared", locked: "your access does not include", groupChange: "next sign-in",
@@ -4434,9 +4453,11 @@ test("a disclosure's notes follow the order of its banners, then its chip", () =
     assert.deepEqual(PSL.disclosureNotes(publicItem({pdf: "not_rendered", render_reason: "engine_missing"})), ["not_checked"]);
 });
 
-publicTest("the card of Disclosures quotes the carbon with its bracket and reads the first report's banners", (says) => {
+publicTest("the card of Disclosures quotes the carbon with its published bounds and reads the first report's banners", (says) => {
     const plain = text(disclosuresBy().card);
-    assert.ok(plain.includes(says.bracket) && plain.includes(says.official));
+    assert.ok(plain.includes(says.noBounds) && !plain.includes(says.bracket) && plain.includes(says.official));
+    const bounded = text(disclosuresBy(publicItem({figures: BOUNDED})).card);
+    assert.ok(bounded.includes(says.bracket) && !bounded.includes(says.noBounds));
     for (const note of ["withdrawn", "unsigned", "refused", "notChecked", "internal"]) assert.ok(!plain.includes(says[note]), note);
     assert.ok(text(disclosuresBy(publicItem({withdrawn: WITHDRAWN})).card).includes(says.withdrawn));
     assert.ok(text(disclosuresBy(publicItem({integrity_level: "hash-only"})).card).includes(says.unsigned));
@@ -4475,8 +4496,12 @@ publicTest("the actions of a disclosure name each button the screen shows, and n
 });
 
 publicTest("a disclosure's figures, applications and integrity say what the screen shows", (says) => {
-    assert.ok(text(disclosureBy().glance).includes(says.carbonBar));
-    assert.ok(!text(disclosureBy({figures: Object.assign({}, DISCLOSURE.figures, {carbon_kgco2eq: 0})}).glance).includes(says.carbonBar));
+    const bounded = text(disclosureBy({figures: BOUNDED}).glance);
+    assert.ok(bounded.includes(says.carbonBar) && !bounded.includes(says.noBar));
+    const unbounded = text(disclosureBy().glance);
+    assert.ok(unbounded.includes(says.noBar) && !unbounded.includes(says.carbonBar));
+    const zero = text(disclosureBy({figures: Object.assign({}, DISCLOSURE.figures, {carbon_kgco2eq: 0})}).glance);
+    assert.ok(!zero.includes(says.carbonBar) && !zero.includes(says.noBar));
     const plain = text(disclosureBy().apps);
     for (const variant of ["measured", "both", "database", "broker", "excluded"]) assert.ok(!plain.includes(says[variant]), variant);
     const figures = Object.assign({}, DISCLOSURE.figures, {applications_declared: 3, applications_measured: 2});

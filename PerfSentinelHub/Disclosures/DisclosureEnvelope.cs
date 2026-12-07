@@ -80,7 +80,18 @@ public sealed record DisclosureEnvelope(
         {
             writer.WriteStartObject();
             WriteNumber(writer, "energy_kwh", Number(aggregate, "total_energy_kwh"));
-            WriteNumber(writer, "carbon_kgco2eq", Number(aggregate, "total_carbon_kgco2eq"));
+            var carbon = Number(aggregate, "total_carbon_kgco2eq");
+            WriteNumber(writer, "carbon_kgco2eq", carbon);
+            // Schema v1.9's bounds, only when both frame the figure: a v1.8 report's figures stay
+            // byte-identical, and a band the report does not publish is never drawn.
+            if (Number(aggregate, "total_carbon_kgco2eq_low") is { } low &&
+                Number(aggregate, "total_carbon_kgco2eq_high") is { } high &&
+                0 <= low && low <= carbon && carbon <= high)
+            {
+                writer.WriteNumber("carbon_low_kgco2eq", low);
+                writer.WriteNumber("carbon_high_kgco2eq", high);
+            }
+
             WriteNumber(writer, "avoidable_ratio",
                 Number(Child(aggregate, "canonical_waste"), "waste_ratio") ??
                 Number(aggregate, "aggregate_waste_ratio"));

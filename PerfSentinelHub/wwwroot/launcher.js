@@ -2311,6 +2311,30 @@
     }
 
     /**
+     * Where `value` sits between `low` and `high` on a log scale, in [0, 1]; 0.5 when the band is flat.
+     * @param {number} low
+     * @param {number} value
+     * @param {number} high
+     */
+    function logShare(low, value, high) {
+        if (!(high > low)) return 0.5;
+        const share = Math.log(value / low) / Math.log(high / low);
+        // A zero low bound has no place on a log scale: NaN, drawn mid-band.
+        return Number.isNaN(share) ? 0.5 : Math.min(1, Math.max(0, share));
+    }
+
+    /**
+     * The carbon band a disclosure publishes (schema v1.9 bounds), or null: the Hub never draws one it would make up.
+     * @param {Partial<import('../types').DisclosureFigures> | null | undefined} figures
+     */
+    function carbonBand(figures) {
+        const f = figures || {};
+        const value = f.carbon_kgco2eq, low = f.carbon_low_kgco2eq, high = f.carbon_high_kgco2eq;
+        if (typeof value !== 'number' || !(value > 0) || typeof low !== 'number' || typeof high !== 'number') return null;
+        return {low, value, high, share: logShare(low, value, high)};
+    }
+
+    /**
      * Who checked what. The Hub checks the content hash and the attestation's binding with
      * its engine. The signature and the audit are only ever declared: whoever runs
      * verify-hash checks the first, nobody here checks the second.
@@ -4651,7 +4675,8 @@
         ];
         if (ctx.first) {
             steps.push(guideStep('card', ['disc.card'], {
-                body: [text('card.body'), text('card.bracket'), text('card.coverage')].concat(disclosureNoteTexts(ctx.first))
+                body: [text('card.body'), text(carbonBand(ctx.first.figures) ? 'card.bracket' : 'card.no_bounds'), text('card.coverage')]
+                    .concat(disclosureNoteTexts(ctx.first))
             }, text));
         }
         steps.push(guideStep('publish', ['disc.publish'], undefined, text), guideStep('end', [], undefined, text));
@@ -4679,7 +4704,8 @@
         if (actions.length) steps.push(guideStep('actions', ['disc.actions'], {body: actions}, text));
         steps.push(
             guideStep('glance', ['disc.glance'], {
-                body: carbon > 0 ? [text('glance.body'), text('glance.bracket')] : [text('glance.body')]
+                body: carbon > 0 ? [text('glance.body'), text(carbonBand(item.figures) ? 'glance.bracket' : 'glance.no_bounds')]
+                    : [text('glance.body')]
             }, text),
             guideStep('apps', ['disc.apps'], {body: disclosureAppTexts(item, ctx.report, text)}, text),
             guideStep('integrity', ['disc.integrity'], {body: disclosureIntegrityTexts(ctx.detail, text)}, text),
@@ -5784,6 +5810,8 @@
         periodLabel,
         monthName,
         coverageNotch,
+        logShare,
+        carbonBand,
         checkRows,
         hostRows,
         hostKwh,
