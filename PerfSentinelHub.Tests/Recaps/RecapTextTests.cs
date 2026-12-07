@@ -211,7 +211,8 @@ public sealed class RecapTextTests
         Assert.DoesNotContain(RecapText.NamingHelp, tech[5].Text, StringComparison.Ordinal);
         Assert.Equal("Avoidable I/O", tech[1].Term);
         Assert.Equal("Unnecessary operations", pilotage[1].Term);
-        Assert.EndsWith("summed over findings that can overlap.", HubText.Get(HubLang.En, "recap.help.tech.io"));
+        Assert.EndsWith("summed over findings that can overlap.", HubText.Get(HubLang.En, "recap.help.tech.io"),
+            StringComparison.Ordinal);
     }
 
     // The French twins of the facts above: each expected string is what launcher.js returns with the shown
@@ -297,6 +298,6 @@ public sealed class RecapTextTests
             RecapText.NamingHelpIn(HubLang.Fr));
         Assert.Equal(RecapText.NamingHelp, RecapText.NamingHelpIn(HubLang.En));
         Assert.StartsWith("Les problèmes qui font le plus d'opérations inutiles",
-            HubText.Get(HubLang.Fr, "recap.help.pilotage.prio"));
+            HubText.Get(HubLang.Fr, "recap.help.pilotage.prio"), StringComparison.Ordinal);
     }
 }

@@ -66,7 +66,7 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "A week runs Monday to Sunday, counted in UTC days. While it is not over, comparisons only use the days already finished. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.pilotage.io"] =
-            "Work the application did for nothing on this period, counted by Perf Sentinel. Counted, not modelled: some of it is missed when not every request is observed, and one call can count in two problems.",
+            "Work the application did for nothing on this period. Counted by Perf Sentinel, not modelled: some of it is missed when not all the traffic is observed, and one operation can count in two problems.",
         ["recap.help.pilotage.co2"] =
             "A rough estimate of the carbon this unnecessary work cost. It gives a scale, not an exact figure.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
@@ -371,7 +371,7 @@ public static class HubText
         ["recap.help.pilotage.period"] =
             "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, les comparaisons n'utilisent que les jours déjà terminés. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.pilotage.io"] =
-            "Le travail que l'application a fait pour rien sur cette période, compté par Perf Sentinel. Compté, pas modélisé\u00a0: une partie échappe au comptage quand tout le trafic n'est pas observé, et un même appel peut compter dans deux problèmes.",
+            "Le travail que l'application a fait pour rien sur cette période. Compté par Perf Sentinel, pas modélisé\u00a0: une partie échappe au comptage quand le trafic n'est pas observé en entier, et une même opération peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
             "Une estimation grossière du carbone que ce travail inutile a coûté. Elle donne un ordre de grandeur, pas un chiffre exact.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",

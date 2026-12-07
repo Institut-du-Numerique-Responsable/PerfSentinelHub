@@ -209,7 +209,7 @@ test("every problem code has its sentence", () => {
 
 test("no screen text claims a measurement for the avoidable volume", () => {
     const claims = ["en", "fr"].flatMap(lang => Object.entries(TEXT[lang])
-        .filter(([, value]) => /Measured, not estimated|Mesuré, pas estimé/.test(value))
+        .filter(([, value]) => /measured, not estimated|mesuré, pas estimé/i.test(value))
         .map(([key]) => lang + " " + key));
     assert.deepEqual(claims, []);
 });
