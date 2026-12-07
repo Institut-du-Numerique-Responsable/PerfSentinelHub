@@ -54,7 +54,7 @@ public static class JiraFacts
             endpointLabels.GetValueOrDefault((finding.Service, finding.Endpoint)),
             finding.Template,
             windowed?.Volume?.AvoidableIoOps ?? 0,
-            RecapCo2.Estimate([.. carbon.Select(row => row.Day)]).Grams,
+            RecapCo2.Estimate([.. carbon.Select(row => row.Day)]),
             finding.Suggestion,
             finding.SuggestedFix?.Recommendation,
             Location(finding.CodeLocation),

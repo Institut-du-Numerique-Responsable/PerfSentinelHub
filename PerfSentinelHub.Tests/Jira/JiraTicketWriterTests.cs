@@ -1,4 +1,5 @@
 using PerfSentinelHub.Jira;
+using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Tests.Jira;
 
@@ -124,7 +125,7 @@ public sealed class JiraTicketWriterTests
         {
             ServiceLabel = "Orders",
             EndpointLabel = "Order list",
-            Co2Grams = 40,
+            Co2 = new Co2Estimate(40, 0, null),
             Suggestion = "Batch the lookups",
             SuggestedFix = "Use a join",
             CodeLocation = "OrderRepo.load (OrderRepo.cs:42)",
@@ -155,7 +156,7 @@ public sealed class JiraTicketWriterTests
     [Fact]
     public void Absent_facts_leave_their_lines_out()
     {
-        var facts = Base with { Endpoint = null, Template = null, Co2Grams = null };
+        var facts = Base with { Endpoint = null, Template = null, Co2 = null };
 
         var plain = Plain(JiraTicketWriter.Description(facts));
 
@@ -182,15 +183,15 @@ public sealed class JiraTicketWriterTests
         Assert.True(signature.Code);
     }
 
+    // The estimate arrives rounded by RecapCo2.Estimate, the line only words it.
     [Theory]
     [InlineData(0.4, "Carbon: < 1 g CO2e, estimate")]
-    [InlineData(0.04, "Carbon: < 1 g CO2e, estimate")]
     [InlineData(4.0, "Carbon: ~4 g CO2e, estimate")]
-    [InlineData(12.0, "Carbon: ~10 g CO2e, estimate")]
-    [InlineData(2400.0, "Carbon: ~2 kg CO2e, estimate")]
+    [InlineData(10.0, "Carbon: ~10 g CO2e, estimate")]
+    [InlineData(2000.0, "Carbon: ~2 kg CO2e, estimate")]
     public void The_carbon_line_follows_the_recap_rounding(double grams, string expected)
     {
-        var plain = Plain(JiraTicketWriter.Description(Base with { Co2Grams = grams }));
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = new Co2Estimate(grams, 0, null) }));
 
         Assert.Contains(expected, plain);
     }
@@ -198,9 +199,87 @@ public sealed class JiraTicketWriterTests
     [Fact]
     public void A_zero_carbon_estimate_leaves_the_line_out()
     {
-        var plain = Plain(JiraTicketWriter.Description(Base with { Co2Grams = 0 }));
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = new Co2Estimate(0, 0, null) }));
 
         Assert.DoesNotContain(plain, line => line.StartsWith("Carbon", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_carbon_line_says_at_least_when_a_source_lacks_a_coefficient()
+    {
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = new Co2Estimate(2000, 1, null) }));
+
+        Assert.Contains("Carbon: at least ~2 kg CO2e, estimate, 1 source without a coefficient", plain);
+    }
+
+    [Fact]
+    public void The_carbon_line_counts_the_days_without_a_coefficient()
+    {
+        var estimate = new Co2Estimate(2000, 2, null, 3);
+
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = estimate }));
+
+        Assert.Contains("Carbon: at least ~2 kg CO2e, estimate, 2 sources without a coefficient on 3 days", plain);
+    }
+
+    [Fact]
+    public void The_carbon_line_says_partial_estimate_under_a_gram_with_a_source_missing()
+    {
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = new Co2Estimate(0.4, 1, null) }));
+
+        Assert.Contains("Carbon: < 1 g CO2e, partial estimate, 1 source without a coefficient", plain);
+    }
+
+    [Fact]
+    public void The_carbon_line_shows_the_range_and_the_proxy_basis()
+    {
+        var estimate = new Co2Estimate(500, 0, null, LowGrams: 100, HighGrams: 5000, Basis: RecapCo2.ProxyBasis);
+
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = estimate }));
+
+        Assert.Contains("Carbon: 100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10", plain);
+    }
+
+    [Fact]
+    public void The_carbon_line_puts_the_basis_before_the_missing_sources()
+    {
+        var estimate = new Co2Estimate(500, 1, null, LowGrams: 100, HighGrams: 5000, Basis: RecapCo2.MixedBasis);
+
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = estimate }));
+
+        Assert.Contains(
+            "Carbon: at least 100 g to 5 kg CO2e, estimate, energy from mixed sources, 1 source without a coefficient",
+            plain);
+    }
+
+    [Fact]
+    public void The_carbon_line_leaves_the_basis_out_without_a_range()
+    {
+        var estimate = new Co2Estimate(500, 0, null, Basis: RecapCo2.ProxyBasis);
+
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = estimate }));
+
+        Assert.Contains("Carbon: ~500 g CO2e, estimate", plain);
+    }
+
+    [Fact]
+    public void The_french_carbon_line_says_au_moins_the_range_and_its_basis()
+    {
+        var estimate = new Co2Estimate(500, 1, null, LowGrams: 100, HighGrams: 5000, Basis: RecapCo2.ProxyBasis);
+
+        var plain = Plain(JiraTicketWriter.Description(Base with { Co2 = estimate, Language = "fr" }));
+
+        Assert.Contains("Carbone : au moins 100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient", plain);
+    }
+
+    [Theory]
+    [InlineData(2000.0, "Carbone : au moins ~2 kg CO2e, estimation, 1 source sans coefficient")]
+    [InlineData(0.4, "Carbone : < 1 g CO2e, estimation partielle, 1 source sans coefficient")]
+    public void The_french_carbon_line_says_au_moins_or_estimation_partielle(double grams, string expected)
+    {
+        var facts = Base with { Co2 = new Co2Estimate(grams, 1, null), Language = "fr" };
+
+        Assert.Contains(expected, Plain(JiraTicketWriter.Description(facts)));
     }
 
     [Fact]
@@ -210,7 +289,7 @@ public sealed class JiraTicketWriterTests
         {
             Language = "fr",
             ServiceLabel = "Commandes",
-            Co2Grams = 0.4,
+            Co2 = new Co2Estimate(0.4, 0, null),
             Suggestion = "Grouper les lectures",
             Resume = new JiraResumeFacts("PERF-7", Day("2026-11-01"), 1)
         };
