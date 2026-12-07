@@ -2657,9 +2657,9 @@ test("Management_text_matches_the_launcher_helpers", () => {
     // A basis qualifies a range, so the tail drops it when no range is shown.
     assert.equal(PSL.co2Tail(0, "tech", undefined, null, null, "mixed"), "");
     assert.equal(PSL.co2Tail(1, "pilotage", undefined, 100, 5000, "proxy"),
-        ", from operation counts, could be ten times lower or higher, part of the activity has no CO2 estimate");
+        ", from operation counts, hence the wide range, part of the activity has no CO2 estimate");
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
-        "at least 400 g to 20 kg CO2e, estimate, from operation counts, could be ten times lower or higher, "
+        "at least 400 g to 20 kg CO2e, estimate, from operation counts, hence the wide range, "
         + "part of the activity has no CO2 estimate");
     // The previous period: its own range, then the unrounded comparison when both totals are whole.
     assert.equal(PSL.co2Previous(null, null, null, "flat", 0.01), null);

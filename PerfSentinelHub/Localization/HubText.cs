@@ -123,7 +123,7 @@ public static class HubText
         ["recap.co2.days.other"] = "{count} days",
         ["recap.co2.range"] = "{low} to {high}",
         ["recap.co2.basis.proxy.tech"] = ", from the I/O proxy, uncertainty ×/÷10",
-        ["recap.co2.basis.proxy.pilotage"] = ", from operation counts, could be ten times lower or higher",
+        ["recap.co2.basis.proxy.pilotage"] = ", from operation counts, hence the wide range",
         ["recap.co2.basis.mixed.tech"] = ", energy from mixed sources",
         ["recap.co2.basis.mixed.pilotage"] = ", combines figures obtained in different ways",
         ["recap.trend.new"] = "new",
@@ -438,7 +438,7 @@ public static class HubText
         ["recap.co2.range"] = "{low} à {high}",
         ["recap.co2.basis.proxy.tech"] = ", calculée au proxy d'E/S, incertitude ×/÷10",
         ["recap.co2.basis.proxy.pilotage"] =
-            ", calculée à partir du nombre d'opérations, peut être dix fois plus basse ou plus haute",
+            ", calculée à partir du nombre d'opérations, d'où l'écart entre les deux bornes",
         ["recap.co2.basis.mixed.tech"] = ", énergie de sources mélangées",
         ["recap.co2.basis.mixed.pilotage"] = ", combine des chiffres obtenus de façons différentes",
         ["recap.trend.new"] = "nouveau",
