@@ -110,7 +110,7 @@
           <rect x="52" y="292" width="936" height="72" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
           <text x="68" y="317.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">PerfSentinelHub</text>
           <text x="68" y="333.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">un service NativeAOT, un seul fichier SQLite : findings, registre de détections, incidents, runs, récaps, divulgations</text>
-          <text x="68" y="349.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">le récap lit le registre : le volume évitable compté et une fourchette de CO2, de la borne basse à la borne haute</text>
+          <text x="68" y="349.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">le récap lit le registre : le volume évitable compté et une plage de CO2, de la borne basse à la borne haute</text>
           <rect x="52" y="484" width="424" height="140" rx="6" fill="#141a17"/>
           <rect x="52" y="484" width="424" height="140" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
           <text x="68" y="510.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Daemons perf-sentinel</text>

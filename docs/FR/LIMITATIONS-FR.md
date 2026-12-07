@@ -226,7 +226,9 @@ E/S en trop au nombre de grammes par E/S évitable propre à chaque jour, et ce 
 vient du palier opérationnel du modèle carbone du daemon. Le coefficient du jour valorise
 aussi les E/S des lots dont le daemon n'a pas pu résoudre la région. Le chiffre est arrondi
 à un chiffre significatif pour cette raison, et une source qui n'envoie aucun coefficient le
-laisse en minimum partiel, jamais extrapolé.
+laisse en minimum partiel, jamais extrapolé. Comme les chiffres évitables du moteur, c'est une part du
+carbone opérationnel attribuée aux opérations évitables au prorata de leur nombre, pas une prévision de ce
+qu'une correction économise (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#lénergie-évitable-est-une-part-attributionnelle)).
 
 Depuis perf-sentinel 0.51.0, le daemon envoie aussi, pour chaque jour, un coefficient bas et
 un coefficient haut en grammes par E/S évitable, que son modèle `ghg_lognormal_bounds_v1`

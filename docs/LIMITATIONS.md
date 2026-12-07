@@ -210,7 +210,9 @@ that extra I/O at each day's own grams per avoidable I/O, and that coefficient c
 the operational tier of the daemon's carbon model. The day's coefficient also prices the
 I/O of the batches whose region the daemon could not resolve. The figure is rounded to one
 significant figure for that reason, and a source that sends no coefficient leaves it a
-partial minimum, never extrapolated.
+partial minimum, never extrapolated. Like the engine's avoidable figures, it is a share of the
+operational carbon attributed to the avoidable operations in proportion to their count, not a forecast of what
+a fix saves (see the [engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#avoidable-energy-is-an-attributional-share)).
 
 From perf-sentinel 0.51.0 the daemon also sends a low and a high grams per avoidable I/O
 for each day, which its `ghg_lognormal_bounds_v1` model derives term by term (see the

@@ -359,9 +359,10 @@ offers Try again, and what is ticked is kept.
 
 The page reads like an agenda. Under the period line, the notes (sampled traces, traces shed under
 memory pressure) and, when a daemon restarted or a day is not sealed yet, a banner saying the
-comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estimate (an order of
-magnitude, "at least" when a source sends no coefficient, never a ranking key), the active findings
-with the acknowledged ones counted apart, and the actions with what the engine confirmed. While the
+comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estimate (the share
+attributed to the avoidable I/O in proportion to its count, an order of magnitude, "at least" when a
+source sends no coefficient, never a ranking key), the active findings with the acknowledged ones
+counted apart, and the actions with what the engine confirmed. While the
 period is in progress the first two say so, and trends compare only its closed days with the same
 days of the previous period. Seven "?" explain the period, the tiles, the ranking and what moved.
 
@@ -435,7 +436,7 @@ address in that address's own language, see [the configuration](CONFIGURATION.md
 ## Share cards
 
 Under the reports, when the Hub signs cards (`Hub:Cards:Organisation` is set and you may create cards),
-Share a result turns a measured result into an image or a carousel to post. As in the recap, no
+Share a result turns the result of a closed period into an image or a carousel to post. As in the recap, no
 language model writes a card: the Hub computes every figure and the engine prints fixed wording. It
 reads and writes
 `/api/cards/*` ([the API](API.md#share-cards)). The section stays closed behind Create a card. When

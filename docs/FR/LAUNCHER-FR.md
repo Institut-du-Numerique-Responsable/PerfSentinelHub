@@ -389,9 +389,10 @@ conservé.
 La page se lit comme un ordre du jour. Sous la ligne de période, les notes (traces échantillonnées,
 traces délestées sous pression mémoire) et, quand un daemon a redémarré ou qu'un jour n'est pas encore
 scellé, un bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les I/O évitables,
-l'estimation carbone (un ordre de grandeur, "at least" quand une source n'envoie pas de coefficient, jamais
-une clé de tri), les findings actifs avec les acquittés comptés à part, et les actions avec ce que le moteur
-a confirmé. Tant que la période est en cours, les deux premières le disent, et les tendances ne comparent
+l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de
+grandeur, "at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings
+actifs avec les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la
+période est en cours, les deux premières le disent, et les tendances ne comparent
 que ses jours clos aux mêmes jours de la période précédente. Sept "?" expliquent la période, les tuiles, le
 classement et ce qui a bougé.
 
@@ -470,7 +471,7 @@ envoyé par mail arrive à chaque adresse dans la langue de cette adresse, voir
 ## Cartes à partager
 
 Sous les rapports, quand le Hub signe des cartes (`Hub:Cards:Organisation` est réglé et vous pouvez en
-créer), Share a result fait d'un résultat mesuré une image ou un carrousel à publier. Comme pour le
+créer), Share a result fait du résultat d'une période close une image ou un carrousel à publier. Comme pour le
 récapitulatif, aucun modèle de langage ne rédige une carte : le Hub calcule chaque chiffre et le moteur
 imprime des phrases fixées à l'avance. La section lit et écrit `/api/cards/*` ([l'API](API-FR.md#cartes-à-partager)). Elle reste fermée derrière Create a card.
 Quand le moteur du Hub n'a pas la sous-commande `card`, un bandeau le dit à la place de la section.

@@ -75,7 +75,7 @@ FR = {
         "un service NativeAOT, un seul fichier SQLite : findings, registre de détections, incidents, runs, récaps, "
         "divulgations",
     "the recap reads the ledger: the counted avoidable volume and a low to high CO2 range":
-        "le récap lit le registre : le volume évitable compté et une fourchette de CO2, de la borne basse à la "
+        "le récap lit le registre : le volume évitable compté et une plage de CO2, de la borne basse à la "
         "borne haute",
     "The fleet": "La flotte",
     "only configured `Sources`": "uniquement les `Sources` configurées",

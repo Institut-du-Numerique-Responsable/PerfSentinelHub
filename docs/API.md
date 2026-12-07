@@ -632,8 +632,9 @@ logged.
 ## Recap
 
 `GET /api/recap` answers a review recap of one period: the findings worth a look first, what
-moved since the period before, what the teams did about them, and what the avoidable I/O
-may cost in carbon. It is computed from the same reads as `/api/findings`, so the scope,
+moved since the period before, what the teams did about them, and the carbon attributed
+to the avoidable I/O in proportion to its count. It is computed from the same reads as
+`/api/findings`, so the scope,
 the filters, access control and the detection volume are the ones of that list. It is never
 open: under `Hub:Auth` it needs a session or a token, and a caller with `findings.read`
 nowhere gets the `403` the findings list gives.
