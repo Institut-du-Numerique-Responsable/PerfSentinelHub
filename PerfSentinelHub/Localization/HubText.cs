@@ -68,7 +68,7 @@ public static class HubText
         ["recap.help.pilotage.io"] =
             "Work the application did for nothing on this period. Counted by Perf Sentinel, not modelled: some of it is missed when not all the traffic is observed, and one operation can count in two problems.",
         ["recap.help.pilotage.co2"] =
-            "A rough estimate of the carbon this unnecessary work cost. It gives a scale, not an exact figure.",
+            "A rough estimate of the share of carbon that falls to this unnecessary work, in proportion to its operations. It gives a scale, not an exact figure or what a fix would cut.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
         ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the measurements confirm it.",
         ["recap.help.pilotage.prio"] =
@@ -380,7 +380,7 @@ public static class HubText
         ["recap.help.pilotage.io"] =
             "Le travail que l'application a fait pour rien sur cette période. Compté par Perf Sentinel, pas modélisé\u00a0: une partie échappe au comptage quand le trafic n'est pas observé en entier, et une même opération peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
-            "Une estimation grossière du carbone que ce travail inutile a coûté. Elle donne un ordre de grandeur, pas un chiffre exact.",
+            "Une estimation grossière de la part du carbone qui revient à ce travail inutile, au prorata de ses opérations. Elle donne un ordre de grandeur, pas un chiffre exact ni ce qu'une correction retirerait.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
         ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si les mesures le confirment.",
         ["recap.help.pilotage.prio"] =

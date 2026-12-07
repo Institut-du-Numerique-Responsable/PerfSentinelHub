@@ -207,11 +207,111 @@ test("every problem code has its sentence", () => {
     assert.deepEqual(missing, []);
 });
 
-test("no screen text claims a measurement for the avoidable volume", () => {
-    const claims = ["en", "fr"].flatMap(lang => Object.entries(TEXT[lang])
-        .filter(([, value]) => /measured, not estimated|mesuré, pas estimé/i.test(value))
-        .map(([key]) => lang + " " + key));
-    assert.deepEqual(claims, []);
+/** A pattern matched as whole words, accented letters included. */
+function words(pattern) {
+    return new RegExp("(?<![\\p{L}\\d])(?:" + pattern + ")(?![\\p{L}\\d])", "giu");
+}
+
+// Phrasings that say more than the Hub computes, in the engine's vocabulary (METHODOLOGY.md, "Avoidable
+// energy is an attributional share" and "Carbon bounds"): the avoidable carbon is a share attributed in
+// proportion to the operations, its bounds come term by term from ghg_lognormal_bounds_v1.
+const OVERCLAIMS = [
+    {
+        what: "the avoidable share as a saving or a cause",
+        en: words("sav(?:e|es|ed|ing|ings)|caused by|due to|upper bound|costs? in carbon|carbon [^.]{0,40}costs?"),
+        fr: words("économi\\p{L}*|gagn(?:é|ée|és|ées|er|e|ent)|d[ûu]e?s? à|borne supérieure|coûtée? en carbone"
+            + "|carbone [^.]{0,40}coûtée?")
+    },
+    {
+        what: "the old band of half to twice the figure",
+        en: words("[×x] ?2(?![.,]\\d)|2 ?×|(?<!/)÷ ?2(?![.,]\\d)|half (?:and|to) (?:twice|double)|factor of (?:two|2)"
+            + "|bracket\\p{L}*|double[ds]?(?!-click)"),
+        fr: words("[×x] ?2(?![.,]\\d)|2 ?×|(?<!/)÷ ?2(?![.,]\\d)|moitié (?:et|à) (?:le )?double|le double"
+            + "|facteur (?:deux|2)|fourchette\\p{L}*")
+    },
+    {
+        what: "a measurement or an accuracy for a counted or modelled figure",
+        en: words("measured,? not (?:estimated|modell?ed)|measured (?:results?|figures?|carbon|co2|energy|volumes?"
+            + "|avoidable)|figures? (?:\\p{L}+ ){0,3}measured|accura(?:te|tely|cy)"
+            + "|(?:real|actual|true) (?:energy|consumption|carbon|co2|emissions?|power)"),
+        fr: words("mesurée?s?,? pas (?:estimée?s?|modélisée?s?)|(?:résultat|chiffre|carbone|co2|énergie|volume)s? "
+            + "mesurée?s?|chiffres? (?:[\\p{L}']+ ){0,4}mesurée?s?|(?:chiffre|estimation|valeur|calcul)s? précise?s?"
+            + "|(?:énergie|consommation|carbone|co2|émissions?|puissance) (?:réelle?s?|vraie?s?)")
+    },
+    {
+        what: "a statistical or calibration claim no code backs",
+        en: words("unbiased|significant(?:ly)?(?! figures?)|statistically|runtime-calibrated|tamper-?proof"),
+        fr: words("non[- ]biaisée?s?|non manipulable|(?<!chiffres? )significati(?:f|fs|ve|ves|vement)"
+            + "|statistiquement|calibrée?s? à l'exécution|infalsifiable")
+    }
+];
+
+// Each kept occurrence: the table, the key and the phrase around the match, never a whole word.
+const OVERCLAIM_EXCEPTIONS = [
+    {table: "screen", lang: "en", key: "recap.name.save", phrase: "Save",
+        why: "the button that stores a recap's display name, not a carbon saving"}
+];
+
+/** The frozen texts of HubText.cs, read as the C# source writes them, one table per language. */
+function hubTextTables() {
+    const source = require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "..", "PerfSentinelHub", "Localization", "HubText.cs"), "utf8");
+    const [english, french] = source.split("FrozenDictionary<string, string> French");
+    const table = part => Object.fromEntries([...part.matchAll(/\["([^"]+)"\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)]
+        .map(match => [match[1], match[2].replace(/\\(.)/g, "$1")]));
+    return {en: table(english), fr: table(french)};
+}
+
+/** Every overclaim in `tables`, as "table lang key: match", and the exceptions none of them used. */
+function overclaims(tables, exceptions) {
+    const found = [];
+    const used = new Set();
+    for (const [name, byLang] of Object.entries(tables)) {
+        for (const lang of ["en", "fr"]) {
+            for (const [key, value] of Object.entries(byLang[lang])) {
+                for (const claim of OVERCLAIMS) {
+                    for (const match of value.matchAll(claim[lang])) {
+                        const kept = exceptions.find(entry => entry.table === name && entry.lang === lang
+                            && entry.key === key && covers(value, entry.phrase, match));
+                        if (kept) used.add(kept);
+                        else found.push(name + " " + lang + " " + key + ": " + match[0]);
+                    }
+                }
+            }
+        }
+    }
+    return {found, unused: exceptions.filter(entry => !used.has(entry))};
+}
+
+/** Whether one occurrence of `phrase` in `value` holds the whole of `match`. */
+function covers(value, phrase, match) {
+    for (let at = value.indexOf(phrase); at >= 0; at = value.indexOf(phrase, at + 1)) {
+        if (at <= match.index && match.index + match[0].length <= at + phrase.length) return true;
+    }
+    return false;
+}
+
+test("no screen or frozen text claims more than the Hub computes", () => {
+    const frozen = hubTextTables();
+    assert.ok(Object.keys(frozen.en).length > 200, "read " + Object.keys(frozen.en).length + " frozen keys");
+    assert.deepEqual(Object.keys(frozen.fr).sort(), Object.keys(frozen.en).sort());
+    for (const entry of OVERCLAIM_EXCEPTIONS) assert.ok(entry.why.length > 10, "no reason for " + entry.key);
+    const result = overclaims({screen: TEXT, frozen}, OVERCLAIM_EXCEPTIONS);
+    assert.deepEqual(result.found, []);
+    // An exception no text needs any more is dropped, not kept as a blank cheque.
+    assert.deepEqual(result.unused, []);
+    // The check itself catches each kind, and an exception covers only its own phrase.
+    const sample = {
+        en: {a: "What a fix saved", b: "half to twice the figure", c: "measured, not estimated", d: "a significant drop",
+            e: "Save", f: "Save the saving"},
+        fr: {a: "ce que la correction a économisé", b: "une fourchette", c: "un résultat mesuré", d: "non biaisé",
+            e: "un chiffre significatif"}
+    };
+    const exceptions = [{table: "t", lang: "en", key: "e", phrase: "Save", why: "x"},
+        {table: "t", lang: "en", key: "f", phrase: "Save", why: "x"}];
+    assert.deepEqual(overclaims({t: sample}, exceptions).found, ["t en a: saved", "t en b: half to twice",
+        "t en c: measured, not estimated", "t en d: significant", "t en f: saving", "t fr a: économisé",
+        "t fr b: fourchette", "t fr c: résultat mesuré", "t fr d: non biaisé"]);
 });
 
 test("an unknown code falls back to the detail", () => {

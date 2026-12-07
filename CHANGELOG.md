@@ -16,6 +16,7 @@ All notable changes to PerfSentinelHub are recorded here.
 - The recap describes the avoidable volume as counted from traces, not modelled, and the management view says the problems with the most unnecessary operations come first.
 - The recap's CO2 tile shows the low to high range, says when the figure comes from the I/O proxy (uncertainty ×/÷10) or mixes energy models, and compares with the previous period before rounding. The guide's CO2 step reads the same range, so it explains "at least" only when the tile shows it. A partial figure that starts under a gram, where "at least" would contradict "< 1 g", reads "partial estimate" instead.
 - A disclosure on schema v1.9 shows the carbon bounds its report publishes, with the model that derived them and its factor table under method and limits. A report without bounds, from before v1.9 or a v1.9 report that omitted them, shows none and says which of the two it is: the Hub no longer draws a ~2× band of its own.
+- The management view's CO2 help and guide step describe the figure as the share of carbon that falls to the unnecessary work, in proportion to its operations, not as what that work cost or what a fix would cut. The share card texts say the Hub counted or estimated its figures over a closed period, no longer that it measured them. A test refuses, in every screen and frozen text in English and French, a saving or a cause, the old half-to-twice band, a measurement or an accuracy claimed for a counted or modelled figure, and a statistical claim.
 
 ### Fixed
 

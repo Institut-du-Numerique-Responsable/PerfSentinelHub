@@ -3475,7 +3475,7 @@ function allVariantsText() {
 const SAYS = {
     fr: {
         notOver: "pas finie", closedDays: "déjà terminés", inexact: "pas exacte", wholePeriod: "toute la période",
-        filtered: "que les filtres retiennent", cite: "ne la citez pas", atLeast: "Au moins", noCoefficient: "de quoi estimer",
+        filtered: "que les filtres retiennent", cite: "ne la citez ni", atLeast: "Au moins", noCoefficient: "de quoi estimer",
         noIo: "Aucune opération inutile", nothingCounted: "Rien n'a été compté", confirmed: "correctif est confirmé",
         nothingMoved: "Rien n'a bougé", noClosedDay: "Aucun jour de cette période", nobody: "personne n'a encore pris",
         nothingToFix: "Rien à corriger", dash: "Un tiret", ioNone: "Opérations inutiles", ioOne: "1 opération inutile",
