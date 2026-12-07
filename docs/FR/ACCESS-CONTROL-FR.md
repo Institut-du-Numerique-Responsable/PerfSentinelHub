@@ -47,6 +47,11 @@ Vérifiez aussi ces points, qu'aucune validation ne peut contrôler :
 
 ## Le modèle
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/access-decision_fr_dark.svg">
+  <img alt="Comment une requête obtient ce qu'elle demande : le justificatif, qui demande, ce qu'il peut faire, la réponse" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/access-decision_fr.svg">
+</picture>
+
 ### Sujet et identité
 
 Chaque appelant a deux chaînes. Le **sujet** est la clé d'autorisation : `Admins` et les

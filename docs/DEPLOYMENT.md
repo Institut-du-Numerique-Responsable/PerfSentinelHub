@@ -29,6 +29,11 @@ is drawn in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Three shapes, and what each one costs
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/deployment-shapes_dark.svg">
+  <img alt="The three places for the Hub and which flows cross the cluster's edge in each" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/deployment-shapes.svg">
+</picture>
+
 | Shape                       | Network to open       | What works                                                                                           | URL for machine clients |
 |-----------------------------|-----------------------|------------------------------------------------------------------------------------------------------|-------------------------|
 | one Hub per cluster         | nothing               | everything                                                                                           | one per environment     |
@@ -68,7 +73,10 @@ in the fleet screen. Raise `[daemon] max_retained_findings`, shorten
 
 Five things need the Hub to reach the daemon rather than the reverse.
 Reachability is written by the poll and by nothing else, so a push-only source
-reports no last success. Unfolding a daemon row in the fleet screen reads that
+reports no last success, and two judgements that rest on reachability never
+happen for it: a finding reads `likely_resolved` only on the heartbeat of a
+reachable source, and a fix is confirmed by observation only on a reachable
+source's sealed days. Unfolding a daemon row in the fleet screen reads that
 source on demand. Launching a run against a daemon source starts by fetching
 `api/export/report` from it. Relaying an ack or a revoke writes to the daemon,
 whatever ack credential the source carries. And a finding that stopped

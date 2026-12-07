@@ -488,6 +488,11 @@ France, United Kingdom or United States, starting from `Hub:Cards:Country`, Fran
 Another country sends France and says so under the choice, since Perf Sentinel has no table for other
 countries yet. The country is not remembered: a reload starts again from the Hub's.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_dark.svg">
+  <img alt="A share card prepared by the Hub, signed by the engine, its key published and the card checked" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card.svg">
+</picture>
+
 Administrators also get Signing key and organisation, folded and reachable while the section is
 closed: the record name and each key's DNS line, the `.well-known` file indented for reading and
 copied as served, Rotate key, and per key a Revoke that asks inline for the first day it may have

@@ -29,6 +29,11 @@ est dessinée dans [ARCHITECTURE-FR.md](ARCHITECTURE-FR.md).
 
 ## Trois formes, et le prix de chacune
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/deployment-shapes_fr_dark.svg">
+  <img alt="Les trois places du Hub et les flux qui franchissent la frontière du cluster dans chacune" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/deployment-shapes_fr.svg">
+</picture>
+
 | Forme                  | Réseau à ouvrir       | Ce qui fonctionne                                                                                                    | URL pour les clients machine |
 |------------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------|------------------------------|
 | un Hub par cluster     | rien                  | tout                                                                                                                 | une par environnement        |
@@ -71,7 +76,11 @@ daemon. Voir [LIMITATIONS-FR.md](LIMITATIONS-FR.md).
 
 Cinq choses exigent que le Hub joigne le daemon, et non l'inverse. La
 joignabilité est écrite par le poll et par rien d'autre, donc une source en
-push seul n'affiche aucun dernier succès. Déplier une rangée daemon dans
+push seul n'affiche aucun dernier succès, et deux jugements qui reposent sur la
+joignabilité ne se font jamais pour elle : un finding ne passe à
+`likely_resolved` que sur le heartbeat d'une source joignable, et une
+correction n'est confirmée par l'observation que sur les jours scellés d'une
+source joignable. Déplier une rangée daemon dans
 l'écran de flotte lit cette source à la demande. Lancer un run sur une source
 daemon commence par lui demander `api/export/report`. Relayer un acquittement
 ou une révocation écrit sur le daemon, quel que soit l'identifiant

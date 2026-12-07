@@ -405,6 +405,11 @@ report and delivers it, see [CONFIGURATION.md](CONFIGURATION.md#recap-reports) f
 [API.md](API.md#recap-reports) for the routes. A Hub with no subscription generates nothing and
 sends nothing.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_dark.svg">
+  <img alt="What the recap reads, what it computes, and where it goes: the screen, a frozen report, webhooks and e-mail, Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow.svg">
+</picture>
+
 **When a report is generated.** A pass runs every 15 seconds. For each subscription and each of
 its cadences it looks at the last closed period only: yesterday, last week or last month, in UTC.
 The report is due once every source that read a ledger during the period holds a sealed row for
@@ -544,6 +549,11 @@ findings they name.
 A share card is signed with a key the engine makes the first time someone creates a card
 (`perf-sentinel card keygen`); see [CONFIGURATION.md](CONFIGURATION.md#share-cards) for the keys
 that turn cards on and [API.md](API.md#share-cards) for the routes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_dark.svg">
+  <img alt="A share card prepared by the Hub, signed by the engine, its key published and the card checked" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card.svg">
+</picture>
 
 **Where the key lives.** The private key is a file, `card-keys/<fingerprint>.pk8`, in the
 directory that holds `Hub:DatabasePath` (`/data/card-keys/` with the chart). The directory is

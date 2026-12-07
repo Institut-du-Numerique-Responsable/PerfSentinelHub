@@ -289,6 +289,11 @@ volume, puis les autres par sévérité, puis par détections, et le carbone n'e
 le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
 apparus, disparus, revenus ou détectés après que leur action a été terminée.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">
+  <img alt="Quand une correction terminée se lit confirmée, toujours détectée, revenue ou en attente, avec et sans ticket Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr.svg">
+</picture>
+
 Une action est globale à la signature, comme un acquittement, quelle que soit la source qui
 porte le finding. Sa confirmation est jugée dans les filtres de la requête : une même action
 peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Un seul jour

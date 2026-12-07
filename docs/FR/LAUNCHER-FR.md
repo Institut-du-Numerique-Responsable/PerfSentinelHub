@@ -525,6 +525,11 @@ l'équivalent du quotidien de la carte : France, Royaume-Uni ou États-Unis, à 
 sous le choix, puisque Perf Sentinel n'a pas encore de table pour les autres pays. Le pays n'est pas
 retenu : un rechargement repart de celui du Hub.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr_dark.svg">
+  <img alt="Une carte à partager préparée par le Hub, signée par le moteur, sa clé publiée et la carte vérifiée" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr.svg">
+</picture>
+
 Les administrateurs ont aussi Signing key and organisation, replié et accessible même section fermée :
 le nom de l'enregistrement et la ligne DNS de chaque clé, le fichier `.well-known` indenté pour la
 lecture et copié tel que servi, Rotate key, et par clé un Revoke qui demande sur place le premier jour

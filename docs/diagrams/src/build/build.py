@@ -29,6 +29,11 @@ MODULES = {
     "analysis-run": "d_analysis_run",
     "retention-clocks": "d_retention",
     "run-states": "d_run_states",
+    "recap-flow": "d_recap_flow",
+    "action-confirmation": "d_action_confirmation",
+    "share-card": "d_share_card",
+    "access-decision": "d_access",
+    "deployment-shapes": "d_deployment",
 }
 FACES = {("DM Sans", "400"), ("DM Sans", "600"), ("JetBrains Mono", "400"), ("JetBrains Mono", "500")}
 # Language -> file suffix and the source page's two section headings.
@@ -145,6 +150,9 @@ CS_TYPE = re.compile(r"\b(?:class|record|struct)\s+([A-Z]\w*)")
 CS_CONST = re.compile(r"\bconst\s+(?:int|long|double)\s+(\w+)\s*=\s*([^;]+);")
 CS_STRING = re.compile(r"\bconst\s+string\s+(\w+)\s*=\s*\"([^\"]*)\"\s*;")
 CS_TIMESPAN = re.compile(r"\bstatic\s+readonly\s+TimeSpan\s+(\w+)\s*=\s*(TimeSpan\.From\w+\([^)]*\))\s*;")
+# A version a feature gate compares with: `static readonly Version X = new(0, 51, 0);`, read as "0.51.0".
+CS_VERSION = re.compile(r"\bstatic\s+readonly\s+Version\s+(\w+)\s*=\s*new(?:\s+Version)?\(\s*(\d+)\s*,\s*(\d+)\s*"
+                        r"(?:,\s*(\d+)\s*)?\)\s*;")
 CS_PROPERTY = re.compile(r"\bpublic\s+(?:int|long|double|TimeSpan)\s+(\w+)\s*\{\s*get;\s*set;\s*\}\s*=\s*([^;]+);")
 TIMESPAN = re.compile(r"TimeSpan\.From(Milliseconds|Seconds|Minutes|Hours|Days)\(([^)]*)\)")
 SECONDS = {"Milliseconds": 0.001, "Seconds": 1, "Minutes": 60, "Hours": 3600, "Days": 86400}
@@ -168,7 +176,7 @@ def cs_value(expr: str) -> float | None:
 
 def cs_constants(rel: str) -> dict[str, object]:
     """The constants of a C# file as `Type.NAME`: numbers as floats (a TimeSpan
-    in seconds), strings as themselves, and `Type.*` the sorted list of a type's
+    in seconds), strings and versions as text, and `Type.*` the sorted list of a type's
     string constants, so a figure listing them all notices a new one.
     shortcut: a member belongs to the last type declared above it, which holds
     for the flat files the figures read; a nested type needs brace tracking."""
@@ -185,6 +193,8 @@ def cs_constants(rel: str) -> dict[str, object]:
             value = cs_value(m.group(2))
             if value is not None:
                 out[f"{owner(m.start())}.{m.group(1)}"] = value
+    for m in CS_VERSION.finditer(src):
+        out[f"{owner(m.start())}.{m.group(1)}"] = ".".join(g for g in m.groups()[1:] if g is not None)
     for m in CS_STRING.finditer(src):
         key = owner(m.start())
         out[f"{key}.{m.group(1)}"] = m.group(2)

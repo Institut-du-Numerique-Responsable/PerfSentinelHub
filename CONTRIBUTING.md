@@ -58,7 +58,7 @@ Do not report vulnerabilities in a public issue or pull request. Follow `SECURIT
 Two chains, both run by hand. Neither is required to merge, and CI only checks
 the values the diagrams draw against the code.
 
-**Diagrams.** The five figures under `docs/diagrams/svg/` are drawn by the Python
+**Diagrams.** The ten figures under `docs/diagrams/svg/` are drawn by the Python
 build in `docs/diagrams/src/build/`, one module per figure, never edited by hand. A
 change to a figure, or to the C# value it draws, means changing its module and
 running `python3 docs/diagrams/src/build/build.py` with `DIAGRAM_DESIGN_SKILL` set

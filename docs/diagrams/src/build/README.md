@@ -1,13 +1,13 @@
 # Documentation diagrams: build
 
-`build.py` draws the Hub's five figures in light and dark, in English and in French: `hub-integration`, `push-and-poll`, `analysis-run`, `retention-clocks` and `run-states`. It writes:
+`build.py` draws the Hub's ten figures in light and dark, in English and in French: `hub-integration`, `push-and-poll`, `analysis-run`, `retention-clocks`, `run-states`, `recap-flow`, `action-confirmation`, `share-card`, `access-decision` and `deployment-shapes`. It writes:
 
 - the working sources to `docs/diagrams/src/<name>.html` and `<name>_fr.html`;
 - the four SVGs of each figure to `docs/diagrams/svg/<name>.svg`, `<name>_dark.svg`, `<name>_fr.svg` and `<name>_fr_dark.svg`.
 
 ```bash
 DIAGRAM_DESIGN_SKILL=/path/to/diagram-design/skills/diagram-design \
-  python3 docs/diagrams/src/build/build.py                 # all five
+  python3 docs/diagrams/src/build/build.py                 # all ten
   python3 docs/diagrams/src/build/build.py run-states      # one
 ```
 
@@ -19,9 +19,9 @@ Dependencies:
 - The `diagram-design` skill, pinned at version 2.6.193, from [github.com/cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design). Installed as a Claude Code plugin, it sits under `~/.claude/plugins/cache/diagram-design/diagram-design/2.6.193/skills/diagram-design`. The build runs its `scripts/`: `self_check.py` and `verify_geometry.py` check each figure, and `export_svg.py --system-fonts` exports it. `DIAGRAM_DESIGN_SKILL` points at the directory holding `scripts/`. Another version can change the checks or the export bytes.
 - The fonts come from `PerfSentinelHub/wwwroot/fonts.css`, the OFL subsets the launcher already embeds (the same file as the engine's report). The build injects DM Sans 400 and 600 and JetBrains Mono 400 and 500 into each SVG, so GitHub renders them through an `<img>` without fetching anything. The subsets lack `→`, `≥`, `≤`, `√` and `Σ`: a label with one of them would fall back to a system face, so the figures spell those out.
 
-Each figure lives in one module: `d_integration.py`, `d_push_poll.py`, `d_analysis_run.py`, `d_retention.py`, `d_run_states.py`. `lib.py` holds the palette (the dashboard tokens of `PerfSentinelHub/wwwroot/tokens.css`), the type ramp and the node and connector helpers. Each module names the C# code it follows in its docstring: a change there means checking the module.
+Each figure lives in one module: `d_integration.py`, `d_push_poll.py`, `d_analysis_run.py`, `d_retention.py`, `d_run_states.py`, `d_recap_flow.py`, `d_action_confirmation.py`, `d_share_card.py`, `d_access.py`, `d_deployment.py`. `lib.py` holds the palette (the dashboard tokens of `PerfSentinelHub/wwwroot/tokens.css`), the type ramp and the node and connector helpers. Each module names the C# code it follows in its docstring: a change there means checking the module.
 
-Every figure draws constants of the Hub. Each module lists them in `CS_INPUTS`, by C# file, as `Type.NAME` with the value it draws. `build.py` reads them from the C# sources and fails when one differs or is gone. It reads three forms: a `const` of a numeric type (`const int MaxImports = 4;`, products and shifts of literals included) or of `string`, a `static readonly TimeSpan` (`TimeSpan.FromMinutes(1)`, in seconds), and a property default (`public TimeSpan Retention { get; set; } = TimeSpan.FromDays(180);`, in seconds too). `Type.*` is the sorted list of a type's string constants, so a figure that lists every failure code or run status notices a new one. Change the module's value, then rebuild.
+Every figure draws constants of the Hub. Each module lists them in `CS_INPUTS`, by C# file, as `Type.NAME` with the value it draws. `build.py` reads them from the C# sources and fails when one differs or is gone. It reads four forms: a `const` of a numeric type (`const int MaxImports = 4;`, products and shifts of literals included) or of `string`, a `static readonly TimeSpan` (`TimeSpan.FromMinutes(1)`, in seconds), a `static readonly Version` (`new(0, 51, 0)`, as the text `0.51.0`), and a property default (`public TimeSpan Retention { get; set; } = TimeSpan.FromDays(180);`, in seconds too). `Type.*` is the sorted list of a type's string constants, so a figure that lists every failure code or run status notices a new one. Change the module's value, then rebuild.
 
 `python3 docs/diagrams/src/build/build.py --check-constants` runs that check alone, for every figure, on the standard library: it needs no skill and writes nothing. The `Diagram constants` workflow (`.github/workflows/diagram-constants.yml`) runs it on every pull request and push to `main` that touches `docs/diagrams/src/build/` or a C# file under `PerfSentinelHub/`, since `ci.yml` runs no such check and does not run on `main`.
 
@@ -33,4 +33,4 @@ Both languages share one geometry. Each module maps every English label to its F
 
 The build is deterministic: a second run rewrites the same bytes. It exits non-zero when a skill check, an export, a fit check or a C# constant check fails.
 
-These figures were redrawn from the Mermaid sources `docs/diagrams/mmd/` used to hold, against the code rather than copied: the module docstrings name what changed.
+The first five figures were redrawn from the Mermaid sources `docs/diagrams/mmd/` used to hold, against the code rather than copied; the other five were drawn from the code alone. Each module's docstring names the code it follows and, where one applies, a value it draws that `--check-constants` cannot read.

@@ -434,6 +434,11 @@ stocké et le livre, voir [CONFIGURATION-FR.md](CONFIGURATION-FR.md#rapports-de-
 clés et [API-FR.md](API-FR.md#rapports-de-récap) pour les routes. Un Hub sans abonnement ne
 génère rien et n'envoie rien.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_fr_dark.svg">
+  <img alt="Ce que lit le récap, ce qu'il calcule, et ce qu'il devient : l'écran, un rapport figé, les webhooks et l'e-mail, Jira" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/recap-flow_fr.svg">
+</picture>
+
 **Quand un rapport est généré.** Un passage tourne toutes les 15 secondes. Pour chaque abonnement
 et chacune de ses cadences, il ne regarde que la dernière période close : hier, la semaine
 dernière ou le mois dernier, en UTC. Le rapport est dû une fois que chaque source qui a lu un
@@ -585,6 +590,11 @@ Une carte à partager est signée avec une clé que le moteur fabrique la premi�
 quelqu'un crée une carte (`perf-sentinel card keygen`) ; voir
 [CONFIGURATION-FR.md](CONFIGURATION-FR.md#cartes-à-partager) pour les clés qui activent les cartes
 et [API-FR.md](API-FR.md#cartes-à-partager) pour les routes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr_dark.svg">
+  <img alt="Une carte à partager préparée par le Hub, signée par le moteur, sa clé publiée et la carte vérifiée" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr.svg">
+</picture>
 
 **Où vit la clé.** La clé privée est un fichier, `card-keys/<empreinte>.pk8`, dans le répertoire
 qui contient `Hub:DatabasePath` (`/data/card-keys/` avec le chart). Le répertoire n'est lisible

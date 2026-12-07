@@ -271,6 +271,11 @@ detections, and carbon never enters the ranking. "Nothing moved" looks at the fi
 priorities only, together with the findings that appeared, left, came back or were detected
 after their action was done.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">
+  <img alt="When a fix marked done reads confirmed, still detected, came back or waiting, with and without a Jira ticket" src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation.svg">
+</picture>
+
 An action is global to the signature, as an ack is, whichever source holds the finding.
 Its confirmation is judged within the request's filters, so the same action can read
 differently in a filtered and in an unfiltered recap. A single sealed day without a
