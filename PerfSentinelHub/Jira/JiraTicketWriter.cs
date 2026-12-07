@@ -148,7 +148,7 @@ public static class JiraTicketWriter
     private static string Carbon(Co2Estimate co2, string lang)
     {
         return RecapText.Co2(co2.Grams, co2.SourcesWithoutCoefficient, co2.MissingReason, RecapViewNames.Tech, lang,
-            co2.DaysWithoutCoefficient, co2.LowGrams, co2.HighGrams, co2.Basis);
+            co2.DaysWithoutCoefficient, new Co2Range(co2.LowGrams, co2.HighGrams, co2.Basis));
     }
 
     private static string Resumed(JiraResumeFacts resume, string lang)

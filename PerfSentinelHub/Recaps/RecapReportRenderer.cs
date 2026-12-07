@@ -237,7 +237,7 @@ public static partial class RecapReportRenderer
             PreviousText(page, KeepUnits(RecapText.Co2Previous(tiles.PreviousCo2Grams, tiles.PreviousCo2LowGrams,
                 tiles.PreviousCo2HighGrams, tiles.Co2Trend, tiles.Co2Change, lang)))
         ], true, RecapText.Co2(tiles.Co2Grams, without, tiles.Co2MissingReason, snapshot.View, lang,
-            tiles.Co2DaysWithoutCoefficient, low, high, basis));
+            tiles.Co2DaysWithoutCoefficient, new Co2Range(low, high, basis)));
     }
 
     // A range's two bounds, the connector set small between them as the lead is, so they read as a pair. The

@@ -7,6 +7,12 @@ using PerfSentinelHub.Localization;
 namespace PerfSentinelHub.Recaps;
 
 /// <summary>
+///     A carbon estimate's range and how it was obtained. The <see cref="Basis" /> qualifies a range, so it shows
+///     only with both <see cref="Low" /> and <see cref="High" />.
+/// </summary>
+public readonly record struct Co2Range(double? Low, double? High, string? Basis);
+
+/// <summary>
 ///     The recap page's copy, in C#. Each method returns exactly the string the launcher.js helper of the
 ///     same role returns for the same input (PSL.co2Text, trendText, ...), so a frozen report and the
 ///     #/recap screen cannot read differently: keep this class in step with launcher.js, and
@@ -98,19 +104,20 @@ public static class RecapText
     }
 
     /// <summary>
-    ///     The carbon estimate as one sentence, as <c>co2Text</c> writes it. The <paramref name="basis" /> qualifies
-    ///     a range, so it shows only with <paramref name="low" /> and <paramref name="high" />.
+    ///     The carbon estimate as one sentence, as <c>co2Text</c> writes it, with the <paramref name="range" />
+    ///     when the estimate has one.
     /// </summary>
     public static string Co2(double? grams, int sourcesWithoutCoefficient, string? missingReason, string view = "tech",
-        string lang = HubLang.En, int days = 0, double? low = null, double? high = null, string? basis = null)
+        string lang = HubLang.En, int days = 0, Co2Range range = default)
     {
-        var (lead, figure, unit) = Co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, lang, low, high);
+        var (lead, figure, unit) =
+            Co2Parts(grams, sourcesWithoutCoefficient, missingReason, view, lang, range.Low, range.High);
         if (grams is null)
             return figure + " " + unit;
         // Without its "at least", a partial figure under a gram would read as whole: the word says it instead.
         var key = sourcesWithoutCoefficient > 0 && lead.Length == 0 ? "recap.co2.text.partial" : "recap.co2.text";
         return T(lang, key, ("value", (lead.Length > 0 ? lead + " " : "") + figure + " " + unit),
-            ("tail", Co2Tail(sourcesWithoutCoefficient, view, lang, days, low, high, basis)));
+            ("tail", Co2Tail(sourcesWithoutCoefficient, view, lang, days, range.Low, range.High, range.Basis)));
     }
 
     /// <summary>

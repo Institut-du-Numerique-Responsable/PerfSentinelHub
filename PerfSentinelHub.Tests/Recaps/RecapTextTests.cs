@@ -50,7 +50,7 @@ public sealed class RecapTextTests
     public void Co2_matches_the_launcher(double? grams, int without, string? reason, double? low, double? high,
         string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason, low: low, high: high, basis: basis));
+        Assert.Equal(expected, RecapText.Co2(grams, without, reason, range: new Co2Range(low, high, basis)));
     }
 
     [Theory]
@@ -139,7 +139,8 @@ public sealed class RecapTextTests
         Assert.Equal("< 1 g CO2e, partial estimate, part of the activity has no CO2 estimate",
             RecapText.Co2(0.4, 2, null, "pilotage"));
         Assert.Equal("< 1 g to 50 g CO2e, partial estimate, combines figures obtained in different ways, part of the "
-                     + "activity has no CO2 estimate", RecapText.Co2(5, 1, null, "pilotage", low: 0.5, high: 50, basis: "mixed"));
+                     + "activity has no CO2 estimate",
+            RecapText.Co2(5, 1, null, "pilotage", range: new Co2Range(0.5, 50, "mixed")));
         Assert.Equal("~300 g CO2e, estimate", RecapText.Co2(300, 0, null, "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_coefficient", "pilotage"));
         Assert.Equal("— not available", RecapText.Co2(null, 0, "no_avoidable_io", "pilotage"));
@@ -299,8 +300,8 @@ public sealed class RecapTextTests
     public void Co2_matches_the_launcher_in_french(double? grams, int without, string? reason, string view,
         double? low, double? high, string? basis, string expected)
     {
-        Assert.Equal(expected, RecapText.Co2(grams, without, reason, view, HubLang.Fr, low: low, high: high,
-            basis: basis));
+        Assert.Equal(expected,
+            RecapText.Co2(grams, without, reason, view, HubLang.Fr, range: new Co2Range(low, high, basis)));
     }
 
     [Theory]
