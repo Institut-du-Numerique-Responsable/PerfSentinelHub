@@ -41,9 +41,9 @@
     <section>
       <h2>Light figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 980" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hub-integration-title hub-integration-desc">
+        <svg viewBox="0 0 1040 1036" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hub-integration-title hub-integration-desc">
           <title id="hub-integration-title">How the Hub fits with its readers, its fleet and the engine</title>
-          <desc id="hub-integration-desc">People reach the launcher's screens in a browser; a developer's terminal signs in with perf-sentinel login and reads findings with a terminal token; an IDE plugin or a CI job reads GET /api/findings; a CI job pushes disclosures. The Hub, one service over one SQLite file, collects from the perf-sentinel daemons by push and by poll, spawns the engine for runs, share cards and disclosure PDFs, and keeps rendered reports 24 hours. It calls out to api.github.com once a day by default, and to Jira, an SMTP relay, webhooks and a DNS service only once configured or asked.</desc>
+          <desc id="hub-integration-desc">People reach the launcher's screens in a browser; a developer's terminal signs in with perf-sentinel login and reads findings with a terminal token; an IDE plugin or a CI job reads GET /api/findings; a CI job pushes disclosures. The Hub, one service over one SQLite file, collects from the perf-sentinel daemons by push and by poll, spawns the engine for runs, share cards, card checks and disclosure PDFs, and keeps rendered reports 24 hours. It calls out to api.github.com once a day by default, and to Jira, an SMTP relay, webhooks and a DNS service only once configured or asked.</desc>
           <defs><marker id="hub-integration-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f6357"/></marker><marker id="hub-integration-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#107a56"/></marker></defs>
           <rect width="100%" height="100%" fill="#ffffff"/>
           <!-- zones -->
@@ -56,17 +56,17 @@
           <rect x="282.02" y="56.89" width="74" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="286.02" y="68.17" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Access</text>
           <text x="356.02" y="68" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> decide who may</text>
-          <rect x="32" y="408" width="464" height="320" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <rect x="32" y="408" width="464" height="376" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
           <text x="52" y="434" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">THE FLEET</text>
           <text x="52" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">only configured </text>
           <rect x="138.17" y="440.89" width="54.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="142.17" y="452.23" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Sources</text>
-          <rect x="544" y="408" width="464" height="320" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <rect x="544" y="408" width="464" height="376" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
           <text x="564" y="434" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">THE ENGINE, SPAWNED</text>
           <text x="564" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">the perf-sentinel binary shipped in the image</text>
-          <rect x="32" y="776" width="976" height="180" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
-          <text x="52" y="802" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">OUTBOUND, BESIDES THE SOURCES</text>
-          <text x="52" y="820" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">dashed: off until configured or asked</text>
+          <rect x="32" y="832" width="976" height="180" rx="8" fill="#f4f7f5" stroke="#dfe6e1" stroke-width="1"/>
+          <text x="52" y="858" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">OUTBOUND, BESIDES THE SOURCES</text>
+          <text x="52" y="876" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">dashed: off until configured or asked</text>
           <!-- wires -->
           <path d="M160,240 L160,280" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
           <path d="M400,240 L400,280" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
@@ -75,8 +75,8 @@
           <path d="M200,408 L200,352" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
           <path d="M328,352 L328,408" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
           <path d="M776,352 L776,408" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
-          <path d="M776,600 L776,620" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
-          <path d="M520,352 L520,776" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
+          <path d="M776,668 L776,688" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
+          <path d="M520,352 L520,832" fill="none" stroke="#4f6357" stroke-width="1.2" marker-end="url(#hub-integration-arrow)"/>
           <!-- labels -->
           <rect x="153.6" y="372" width="36.4" height="16" rx="2" fill="#ffffff"/>
           <text x="171.8" y="383.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">PUSH</text>
@@ -84,10 +84,10 @@
           <text x="356.2" y="383.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">POLL</text>
           <rect x="786" y="372" width="49.6" height="16" rx="2" fill="#ffffff"/>
           <text x="810.8" y="383.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">SPAWNS</text>
-          <rect x="786" y="602" width="49.6" height="16" rx="2" fill="#f4f7f5"/>
-          <text x="810.8" y="613.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">WRITES</text>
-          <rect x="530" y="744" width="69.4" height="16" rx="2" fill="#ffffff"/>
-          <text x="564.7" y="755.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">CALLS OUT</text>
+          <rect x="786" y="670" width="49.6" height="16" rx="2" fill="#f4f7f5"/>
+          <text x="810.8" y="681.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">WRITES</text>
+          <rect x="530" y="800" width="69.4" height="16" rx="2" fill="#ffffff"/>
+          <text x="564.7" y="811.6" fill="#5f6b64" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">CALLS OUT</text>
           <!-- nodes -->
           <rect x="52" y="88" width="216" height="128" rx="6" fill="#ffffff"/>
           <rect x="52" y="88" width="216" height="128" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
@@ -158,77 +158,99 @@
           <text x="68" y="657.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Trace backends</text>
           <text x="68" y="673.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Tempo, Jaeger query; read by the</text>
           <text x="68" y="689.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">engine during a run, never otherwise</text>
-          <rect x="564" y="472" width="424" height="128" rx="6" fill="#ffffff"/>
-          <rect x="564" y="472" width="424" height="128" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="564" y="472" width="424" height="196" rx="6" fill="#ffffff"/>
+          <rect x="564" y="472" width="424" height="196" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
           <text x="580" y="497.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">perf-sentinel</text>
-          <text x="580" y="513.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a subprocess, never resident</text>
+          <text x="580" y="513.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a subprocess, never resident; every spawn:</text>
           <text x="580" y="531.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a backend run: </text>
           <rect x="661.37" y="520.39" width="41" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="665.37" y="530.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">tempo</text>
           <text x="702.37" y="531.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> or </text>
           <rect x="719.57" y="520.39" width="87.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
           <text x="723.57" y="530.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">jaeger-query</text>
-          <text x="806.77" y="531.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <text x="580" y="549.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">then </text>
-          <rect x="607.31" y="538.39" width="47.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="611.31" y="548.59" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
-          <text x="654.91" y="549.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">; a daemon run: </text>
-          <rect x="739.45" y="538.39" width="47.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="743.45" y="548.59" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
-          <text x="580" y="567.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a share card: </text>
-          <rect x="651.48" y="556.39" width="80.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="655.48" y="567.66" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card render</text>
-          <text x="580" y="585.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a disclosure PDF: </text>
-          <rect x="673.35" y="574.39" width="87.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="677.35" y="584.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">disclose-pdf</text>
-          <rect x="564" y="620" width="424" height="72" rx="6" fill="#ffffff"/>
-          <rect x="564" y="620" width="424" height="72" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <rect x="576" y="634.39" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="580" y="645.66" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">{id}.html</text>
-          <text x="580" y="661.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">kept 24 hours, then deleted</text>
-          <text x="580" y="677.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">served to the launcher's iframe</text>
-          <rect x="52" y="840" width="216" height="92" rx="6" fill="#ffffff"/>
-          <rect x="52" y="840" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="68" y="865" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">api.github.com</text>
-          <text x="68" y="881" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">once a day, the newest</text>
-          <text x="68" y="897" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">releases; on by default,</text>
-          <rect x="64" y="901.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="68" y="912.28" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:UpdateCheck</text>
-          <rect x="292" y="840" width="216" height="92" rx="6" fill="#ffffff"/>
-          <rect x="292" y="840" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="308" y="865" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Jira</text>
-          <rect x="304" y="869.89" width="60.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="308" y="881.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Jira</text>
-          <text x="364.8" y="881" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: the tickets</text>
-          <text x="308" y="897" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">of the recap's actions</text>
-          <rect x="532" y="840" width="216" height="92" rx="6" fill="#ffffff"/>
-          <rect x="532" y="840" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="548" y="865" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">SMTP relay, webhooks</text>
-          <rect x="544" y="869.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="548" y="880.29" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Smtp</text>
-          <text x="651" y="881" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <rect x="544" y="887.89" width="133.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="548" y="898.23" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Webhooks</text>
-          <text x="677.4" y="899" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <rect x="544" y="905.89" width="166.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="548" y="917.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Disclosures:Webhooks</text>
-          <rect x="772" y="840" width="216" height="92" rx="6" fill="#ffffff"/>
-          <rect x="772" y="840" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="788" y="865" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Card attachment check</text>
-          <rect x="784" y="869.89" width="126.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="881.16" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
-          <text x="910.8" y="881" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and the</text>
-          <text x="788" y="897" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">card's domain, on an</text>
-          <text x="788" y="913" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">admin's request</text>
+          <text x="806.77" y="531.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, then </text>
+          <rect x="839.23" y="520.39" width="47.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="843.23" y="530.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
+          <text x="580" y="549.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a daemon run: </text>
+          <rect x="658.87" y="538.39" width="47.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="662.87" y="548.59" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
+          <text x="580" y="567.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a render the </text>
+          <rect x="648.47" y="556.39" width="54.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="652.47" y="566.73" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">pg-stat</text>
+          <text x="702.67" y="567.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> or </text>
+          <rect x="719.86" y="556.39" width="74" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="723.86" y="566.73" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">mysql-stat</text>
+          <text x="793.86" y="567.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> tab fails</text>
+          <text x="580" y="583.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">runs once more without those tabs</text>
+          <text x="580" y="599.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">share cards: </text>
+          <rect x="647.94" y="588.39" width="80.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="651.94" y="598.73" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card keygen</text>
+          <text x="728.54" y="599.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, </text>
+          <rect x="733.69" y="588.39" width="80.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="737.69" y="598.73" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card render</text>
+          <rect x="576" y="606.39" width="140" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="580" y="616.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">verify-card --online</text>
+          <text x="716" y="617.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: asks </text>
+          <rect x="748.04" y="606.39" width="126.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="752.04" y="616.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
+          <text x="580" y="635.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a disclosure PDF: </text>
+          <rect x="673.35" y="624.39" width="87.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="677.35" y="634.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">disclose-pdf</text>
+          <text x="580" y="653.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">at startup: </text>
+          <rect x="638.29" y="642.39" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="642.29" y="652.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">--version</text>
+          <text x="705.69" y="653.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and </text>
+          <rect x="731.88" y="642.39" width="47.6" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="735.88" y="652.99" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">--help</text>
+          <text x="779.48" y="653.5" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> probes</text>
+          <rect x="564" y="688" width="424" height="72" rx="6" fill="#ffffff"/>
+          <rect x="564" y="688" width="424" height="72" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="576" y="702.39" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="580" y="713.66" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">{id}.html</text>
+          <text x="580" y="729.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">kept 24 hours, then deleted</text>
+          <text x="580" y="745.5" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">served to the launcher's iframe</text>
+          <rect x="52" y="896" width="216" height="92" rx="6" fill="#ffffff"/>
+          <rect x="52" y="896" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="68" y="921" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">api.github.com</text>
+          <text x="68" y="937" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">once a day, the newest</text>
+          <text x="68" y="953" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">releases; on by default,</text>
+          <rect x="64" y="957.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="68" y="968.28" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:UpdateCheck</text>
+          <rect x="292" y="896" width="216" height="92" rx="6" fill="#ffffff"/>
+          <rect x="292" y="896" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="308" y="921" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Jira</text>
+          <rect x="304" y="925.89" width="60.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="308" y="937.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Jira</text>
+          <text x="364.8" y="937" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: the tickets</text>
+          <text x="308" y="953" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">of the recap's actions</text>
+          <rect x="532" y="896" width="216" height="92" rx="6" fill="#ffffff"/>
+          <rect x="532" y="896" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="548" y="921" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">SMTP relay, webhooks</text>
+          <rect x="544" y="925.89" width="107" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="548" y="936.29" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Smtp</text>
+          <text x="651" y="937" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
+          <rect x="544" y="943.89" width="133.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="548" y="954.23" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Webhooks</text>
+          <text x="677.4" y="955" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
+          <rect x="544" y="961.89" width="166.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="548" y="973.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Disclosures:Webhooks</text>
+          <rect x="772" y="896" width="216" height="92" rx="6" fill="#ffffff"/>
+          <rect x="772" y="896" width="216" height="92" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="788" y="921" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Card attachment check</text>
+          <rect x="784" y="925.89" width="126.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="788" y="937.16" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
+          <text x="910.8" y="937" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and the</text>
+          <text x="788" y="953" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">card's domain, on an</text>
+          <text x="788" y="969" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">admin's request</text>
         </svg>
       </div>
     </section>
     <section>
       <h2>Dark figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 980" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hub-integration-dark-title hub-integration-dark-desc">
+        <svg viewBox="0 0 1040 1036" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hub-integration-dark-title hub-integration-dark-desc">
           <title id="hub-integration-dark-title">How the Hub fits with its readers, its fleet and the engine</title>
-          <desc id="hub-integration-dark-desc">People reach the launcher's screens in a browser; a developer's terminal signs in with perf-sentinel login and reads findings with a terminal token; an IDE plugin or a CI job reads GET /api/findings; a CI job pushes disclosures. The Hub, one service over one SQLite file, collects from the perf-sentinel daemons by push and by poll, spawns the engine for runs, share cards and disclosure PDFs, and keeps rendered reports 24 hours. It calls out to api.github.com once a day by default, and to Jira, an SMTP relay, webhooks and a DNS service only once configured or asked.</desc>
+          <desc id="hub-integration-dark-desc">People reach the launcher's screens in a browser; a developer's terminal signs in with perf-sentinel login and reads findings with a terminal token; an IDE plugin or a CI job reads GET /api/findings; a CI job pushes disclosures. The Hub, one service over one SQLite file, collects from the perf-sentinel daemons by push and by poll, spawns the engine for runs, share cards, card checks and disclosure PDFs, and keeps rendered reports 24 hours. It calls out to api.github.com once a day by default, and to Jira, an SMTP relay, webhooks and a DNS service only once configured or asked.</desc>
           <defs><marker id="hub-integration-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a9b9b0"/></marker><marker id="hub-integration-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3ecf9d"/></marker></defs>
           <rect width="100%" height="100%" fill="#141a17"/>
           <!-- zones -->
@@ -241,17 +263,17 @@
           <rect x="282.02" y="56.89" width="74" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="286.02" y="68.17" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Access</text>
           <text x="356.02" y="68" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> decide who may</text>
-          <rect x="32" y="408" width="464" height="320" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <rect x="32" y="408" width="464" height="376" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
           <text x="52" y="434" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">THE FLEET</text>
           <text x="52" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">only configured </text>
           <rect x="138.17" y="440.89" width="54.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="142.17" y="452.23" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Sources</text>
-          <rect x="544" y="408" width="464" height="320" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <rect x="544" y="408" width="464" height="376" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
           <text x="564" y="434" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">THE ENGINE, SPAWNED</text>
           <text x="564" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">the perf-sentinel binary shipped in the image</text>
-          <rect x="32" y="776" width="976" height="180" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
-          <text x="52" y="802" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">OUTBOUND, BESIDES THE SOURCES</text>
-          <text x="52" y="820" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">dashed: off until configured or asked</text>
+          <rect x="32" y="832" width="976" height="180" rx="8" fill="#1a211d" stroke="#2b352e" stroke-width="1"/>
+          <text x="52" y="858" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="500" letter-spacing="0.14em">OUTBOUND, BESIDES THE SOURCES</text>
+          <text x="52" y="876" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">dashed: off until configured or asked</text>
           <!-- wires -->
           <path d="M160,240 L160,280" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
           <path d="M400,240 L400,280" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
@@ -260,8 +282,8 @@
           <path d="M200,408 L200,352" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
           <path d="M328,352 L328,408" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
           <path d="M776,352 L776,408" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
-          <path d="M776,600 L776,620" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
-          <path d="M520,352 L520,776" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
+          <path d="M776,668 L776,688" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
+          <path d="M520,352 L520,832" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#hub-integration-dark-arrow)"/>
           <!-- labels -->
           <rect x="153.6" y="372" width="36.4" height="16" rx="2" fill="#141a17"/>
           <text x="171.8" y="383.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">PUSH</text>
@@ -269,10 +291,10 @@
           <text x="356.2" y="383.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">POLL</text>
           <rect x="786" y="372" width="49.6" height="16" rx="2" fill="#141a17"/>
           <text x="810.8" y="383.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">SPAWNS</text>
-          <rect x="786" y="602" width="49.6" height="16" rx="2" fill="#1a211d"/>
-          <text x="810.8" y="613.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">WRITES</text>
-          <rect x="530" y="744" width="69.4" height="16" rx="2" fill="#141a17"/>
-          <text x="564.7" y="755.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">CALLS OUT</text>
+          <rect x="786" y="670" width="49.6" height="16" rx="2" fill="#1a211d"/>
+          <text x="810.8" y="681.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">WRITES</text>
+          <rect x="530" y="800" width="69.4" height="16" rx="2" fill="#141a17"/>
+          <text x="564.7" y="811.6" fill="#97a59d" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.06em" text-anchor="middle">CALLS OUT</text>
           <!-- nodes -->
           <rect x="52" y="88" width="216" height="128" rx="6" fill="#141a17"/>
           <rect x="52" y="88" width="216" height="128" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
@@ -343,68 +365,90 @@
           <text x="68" y="657.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Trace backends</text>
           <text x="68" y="673.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Tempo, Jaeger query; read by the</text>
           <text x="68" y="689.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">engine during a run, never otherwise</text>
-          <rect x="564" y="472" width="424" height="128" rx="6" fill="#141a17"/>
-          <rect x="564" y="472" width="424" height="128" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="564" y="472" width="424" height="196" rx="6" fill="#141a17"/>
+          <rect x="564" y="472" width="424" height="196" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
           <text x="580" y="497.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">perf-sentinel</text>
-          <text x="580" y="513.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a subprocess, never resident</text>
+          <text x="580" y="513.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a subprocess, never resident; every spawn:</text>
           <text x="580" y="531.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a backend run: </text>
           <rect x="661.37" y="520.39" width="41" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="665.37" y="530.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">tempo</text>
           <text x="702.37" y="531.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> or </text>
           <rect x="719.57" y="520.39" width="87.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="723.57" y="530.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">jaeger-query</text>
-          <text x="806.77" y="531.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <text x="580" y="549.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">then </text>
-          <rect x="607.31" y="538.39" width="47.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="611.31" y="548.59" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
-          <text x="654.91" y="549.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">; a daemon run: </text>
-          <rect x="739.45" y="538.39" width="47.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="743.45" y="548.59" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
-          <text x="580" y="567.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a share card: </text>
-          <rect x="651.48" y="556.39" width="80.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="655.48" y="567.66" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card render</text>
-          <text x="580" y="585.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a disclosure PDF: </text>
-          <rect x="673.35" y="574.39" width="87.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="677.35" y="584.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">disclose-pdf</text>
-          <rect x="564" y="620" width="424" height="72" rx="6" fill="#141a17"/>
-          <rect x="564" y="620" width="424" height="72" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <rect x="576" y="634.39" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="580" y="645.66" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">{id}.html</text>
-          <text x="580" y="661.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">kept 24 hours, then deleted</text>
-          <text x="580" y="677.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">served to the launcher's iframe</text>
-          <rect x="52" y="840" width="216" height="92" rx="6" fill="#141a17"/>
-          <rect x="52" y="840" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="68" y="865" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">api.github.com</text>
-          <text x="68" y="881" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">once a day, the newest</text>
-          <text x="68" y="897" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">releases; on by default,</text>
-          <rect x="64" y="901.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="68" y="912.28" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:UpdateCheck</text>
-          <rect x="292" y="840" width="216" height="92" rx="6" fill="#141a17"/>
-          <rect x="292" y="840" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="308" y="865" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Jira</text>
-          <rect x="304" y="869.89" width="60.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="308" y="881.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Jira</text>
-          <text x="364.8" y="881" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: the tickets</text>
-          <text x="308" y="897" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">of the recap's actions</text>
-          <rect x="532" y="840" width="216" height="92" rx="6" fill="#141a17"/>
-          <rect x="532" y="840" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="548" y="865" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">SMTP relay, webhooks</text>
-          <rect x="544" y="869.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="548" y="880.29" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Smtp</text>
-          <text x="651" y="881" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <rect x="544" y="887.89" width="133.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="548" y="898.23" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Webhooks</text>
-          <text x="677.4" y="899" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
-          <rect x="544" y="905.89" width="166.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="548" y="917.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Disclosures:Webhooks</text>
-          <rect x="772" y="840" width="216" height="92" rx="6" fill="#141a17"/>
-          <rect x="772" y="840" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="788" y="865" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Card attachment check</text>
-          <rect x="784" y="869.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="881.16" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
-          <text x="910.8" y="881" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and the</text>
-          <text x="788" y="897" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">card's domain, on an</text>
-          <text x="788" y="913" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">admin's request</text>
+          <text x="806.77" y="531.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, then </text>
+          <rect x="839.23" y="520.39" width="47.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="843.23" y="530.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
+          <text x="580" y="549.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a daemon run: </text>
+          <rect x="658.87" y="538.39" width="47.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="662.87" y="548.59" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report</text>
+          <text x="580" y="567.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a render the </text>
+          <rect x="648.47" y="556.39" width="54.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="652.47" y="566.73" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">pg-stat</text>
+          <text x="702.67" y="567.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> or </text>
+          <rect x="719.86" y="556.39" width="74" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="723.86" y="566.73" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">mysql-stat</text>
+          <text x="793.86" y="567.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> tab fails</text>
+          <text x="580" y="583.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">runs once more without those tabs</text>
+          <text x="580" y="599.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">share cards: </text>
+          <rect x="647.94" y="588.39" width="80.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="651.94" y="598.73" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card keygen</text>
+          <text x="728.54" y="599.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, </text>
+          <rect x="733.69" y="588.39" width="80.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="737.69" y="598.73" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">card render</text>
+          <rect x="576" y="606.39" width="140" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="580" y="616.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">verify-card --online</text>
+          <text x="716" y="617.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: asks </text>
+          <rect x="748.04" y="606.39" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="752.04" y="616.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
+          <text x="580" y="635.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">a disclosure PDF: </text>
+          <rect x="673.35" y="624.39" width="87.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="677.35" y="634.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">disclose-pdf</text>
+          <text x="580" y="653.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">at startup: </text>
+          <rect x="638.29" y="642.39" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="642.29" y="652.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">--version</text>
+          <text x="705.69" y="653.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and </text>
+          <rect x="731.88" y="642.39" width="47.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="735.88" y="652.99" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">--help</text>
+          <text x="779.48" y="653.5" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> probes</text>
+          <rect x="564" y="688" width="424" height="72" rx="6" fill="#141a17"/>
+          <rect x="564" y="688" width="424" height="72" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="576" y="702.39" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="580" y="713.66" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">{id}.html</text>
+          <text x="580" y="729.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">kept 24 hours, then deleted</text>
+          <text x="580" y="745.5" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">served to the launcher's iframe</text>
+          <rect x="52" y="896" width="216" height="92" rx="6" fill="#141a17"/>
+          <rect x="52" y="896" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="68" y="921" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">api.github.com</text>
+          <text x="68" y="937" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">once a day, the newest</text>
+          <text x="68" y="953" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">releases; on by default,</text>
+          <rect x="64" y="957.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="68" y="968.28" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:UpdateCheck</text>
+          <rect x="292" y="896" width="216" height="92" rx="6" fill="#141a17"/>
+          <rect x="292" y="896" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="308" y="921" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Jira</text>
+          <rect x="304" y="925.89" width="60.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="308" y="937.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Jira</text>
+          <text x="364.8" y="937" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">: the tickets</text>
+          <text x="308" y="953" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">of the recap's actions</text>
+          <rect x="532" y="896" width="216" height="92" rx="6" fill="#141a17"/>
+          <rect x="532" y="896" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="548" y="921" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">SMTP relay, webhooks</text>
+          <rect x="544" y="925.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="548" y="936.29" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Smtp</text>
+          <text x="651" y="937" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
+          <rect x="544" y="943.89" width="133.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="548" y="954.23" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Recaps:Webhooks</text>
+          <text x="677.4" y="955" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">,</text>
+          <rect x="544" y="961.89" width="166.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="548" y="973.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Hub:Disclosures:Webhooks</text>
+          <rect x="772" y="896" width="216" height="92" rx="6" fill="#141a17"/>
+          <rect x="772" y="896" width="216" height="92" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="788" y="921" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">Card attachment check</text>
+          <rect x="784" y="925.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="788" y="937.16" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">cloudflare-dns.com</text>
+          <text x="910.8" y="937" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> and the</text>
+          <text x="788" y="953" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">card's domain, on an</text>
+          <text x="788" y="969" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">admin's request</text>
         </svg>
       </div>
     </section>

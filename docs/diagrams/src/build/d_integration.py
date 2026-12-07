@@ -18,7 +18,8 @@ TITLE = "How the Hub fits with its readers, its fleet and the engine"
 DESC = ("People reach the launcher's screens in a browser; a developer's terminal signs in with perf-sentinel login "
         "and reads findings with a terminal token; an IDE plugin or a CI job reads GET /api/findings; a CI job pushes "
         "disclosures. The Hub, one service over one SQLite file, collects from the perf-sentinel daemons by push and "
-        "by poll, spawns the engine for runs, share cards and disclosure PDFs, and keeps rendered reports 24 hours. "
+        "by poll, spawns the engine for runs, share cards, card checks and disclosure PDFs, and keeps rendered reports "
+        "24 hours. "
         "It calls out to api.github.com once a day by default, and to Jira, an SMTP relay, webhooks and a DNS "
         "service only once configured or asked.")
 W = 1040
@@ -35,6 +36,8 @@ CS_INPUTS = {
     "PerfSentinelHub/Access/Models/TerminalAccess.cs": {"TerminalAccess.TokenPrefix": "pshub_"},
 }
 L_HTML = f"kept {REPORT_H} hours, then deleted"
+L_RETRY = "a render the `pg-stat` or `mysql-stat` tab fails\nruns once more without those tabs"
+L_VERIFY = f"`verify-card --online`: asks `{DOH}`"
 L_DOH = f"`{DOH}` and the\ncard's domain, on an\nadmin's request"
 L_LOGIN = "`/auth/device`, approved\non `/device` in a browser,\nthen a `pshub_` token on\n`/api/findings`"
 
@@ -42,7 +45,8 @@ TITLE_FR = "Comment le Hub s'articule avec ses lecteurs, sa flotte et le moteur"
 DESC_FR = ("Les utilisateurs ouvrent les écrans du lanceur dans un navigateur ; le terminal d'un développeur se connecte "
            "avec perf-sentinel login et lit les findings avec un jeton de terminal ; un plugin d'IDE ou un job de CI lit "
            "GET /api/findings ; un job de CI pousse les divulgations. Le Hub, un service sur un seul fichier SQLite, "
-           "collecte les daemons perf-sentinel par push et par poll, lance le moteur pour les runs, les cartes à "
+           "collecte les daemons perf-sentinel par push et par poll, lance le moteur pour les runs, la vérification et "
+           "le rendu des cartes à "
            "partager et les PDF de divulgation, et garde les rapports rendus 24 heures. Il appelle api.github.com une "
            "fois par jour par défaut, et Jira, un relais SMTP, des webhooks et un service DNS seulement une fois "
            "configurés ou sollicités.")
@@ -51,7 +55,7 @@ FR = {
     "Readers and clients": "Lecteurs et clients",
     "each asks for its own side; `Hub:Auth` and `Hub:Access` decide who may":
         "chacun demande sa part ; `Hub:Auth` et `Hub:Access` décident qui le peut",
-    "People in a browser": "Utilisateurs, navigateur",
+    "People in a browser": "Utilisateurs d'un\nnavigateur",
     "the launcher's screens:": "les écrans du lanceur :",
     "New analysis, Recent,\nSources, Incidents,\nCorrelations, Recap,\nDisclosures, Coverage":
         "Nouvelle analyse, Récents,\nSources, Incidents,\nCorrélations, Récap,\nDivulgations, Couverture",
@@ -71,7 +75,8 @@ FR = {
         "un service NativeAOT, un seul fichier SQLite : findings, registre de détections, incidents, runs, récaps, "
         "divulgations",
     "the recap reads the ledger: the counted avoidable volume and a low to high CO2 range":
-        "le récap lit le registre : le volume évitable compté et une plage de CO2 basse à haute",
+        "le récap lit le registre : le volume évitable compté et une fourchette de CO2, de la borne basse à la "
+        "borne haute",
     "The fleet": "La flotte",
     "only configured `Sources`": "uniquement les `Sources` configurées",
     "perf-sentinel daemons": "Daemons perf-sentinel",
@@ -87,11 +92,15 @@ FR = {
     "The engine, spawned": "Le moteur, lancé",
     "the perf-sentinel binary shipped in the image": "le binaire perf-sentinel livré dans l'image",
     "perf-sentinel": "perf-sentinel",
-    "a subprocess, never resident": "un sous-processus, jamais résident",
-    "a backend run: `tempo` or `jaeger-query`,": "un run sur backend : `tempo` ou `jaeger-query`,",
-    "then `report`; a daemon run: `report`": "puis `report` ; un run sur daemon : `report`",
-    "a share card: `card render`": "une carte à partager : `card render`",
+    "a subprocess, never resident; every spawn:": "un sous-processus, jamais résident ; chaque lancement :",
+    "a backend run: `tempo` or `jaeger-query`, then `report`":
+        "un run sur backend : `tempo` ou `jaeger-query`, puis `report`",
+    "a daemon run: `report`": "un run sur daemon : `report`",
+    L_RETRY: "un rendu que fait échouer l'onglet `pg-stat` ou\n`mysql-stat` est relancé une fois sans ces onglets",
+    "share cards: `card keygen`, `card render`": "les cartes à partager : `card keygen`, `card render`",
+    L_VERIFY: f"`verify-card --online` : interroge `{DOH}`",
     "a disclosure PDF: `disclose-pdf`": "un PDF de divulgation : `disclose-pdf`",
+    "at startup: `--version` and `--help` probes": "au démarrage : sondes `--version` et `--help`",
     L_HTML: f"gardé {REPORT_H} heures, puis supprimé",
     "served to the launcher's iframe": "servi à l'iframe du lanceur",
     "Outbound, besides the sources": "Appels sortants, hors sources",
@@ -105,7 +114,7 @@ FR = {
     "`Hub:Recaps:Smtp`,": "`Hub:Recaps:Smtp`,",
     "`Hub:Recaps:Webhooks`,": "`Hub:Recaps:Webhooks`,",
     "`Hub:Disclosures:Webhooks`": "`Hub:Disclosures:Webhooks`",
-    "Card attachment check": "Rattachement d'une carte",
+    "Card attachment check": "Vérification du\nrattachement d'une carte",
     L_DOH: f"`{DOH}` et le\ndomaine de la carte, à la\ndemande d'un admin",
     "push": "push",
     "poll": "poll",
@@ -164,11 +173,14 @@ def draw(theme, prefix, lang="en"):
     # The engine (AnalysisRunner, CardRenderer, DisclosureRenderer).
     ex = 564
     eng = f.node(ex, ny, 424, [
-        ("name", "perf-sentinel"), ("body", "a subprocess, never resident"), ("gap", 2),
-        ("bodyink", "a backend run: `tempo` or `jaeger-query`,"),
-        ("bodyink", "then `report`; a daemon run: `report`"),
-        ("bodyink", "a share card: `card render`"),
+        ("name", "perf-sentinel"), ("body", "a subprocess, never resident; every spawn:"), ("gap", 2),
+        ("bodyink", "a backend run: `tempo` or `jaeger-query`, then `report`"),
+        ("bodyink", "a daemon run: `report`"),
+        ("bodyink", L_RETRY),
+        ("bodyink", "share cards: `card keygen`, `card render`"),
+        ("bodyink", L_VERIFY),
         ("bodyink", "a disclosure PDF: `disclose-pdf`"),
+        ("bodyink", "at startup: `--version` and `--help` probes"),
     ])
     html = f.node(ex, eng[1] + eng[3] + 20, 424, [
         ("name", "`{id}.html`"), ("body", L_HTML), ("body", "served to the launcher's iframe"),

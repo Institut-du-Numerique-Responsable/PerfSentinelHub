@@ -437,9 +437,10 @@ public sealed record AnalysisOptions
 
 /// <summary>
 ///     Whether the Hub asks GitHub what the newest published release of each
-///     product is. This is the only outbound destination the Hub has that is not a
-///     configured source, so it is stated here rather than implied, and one key
-///     turns it off for a deployment with no egress.
+///     product is. This is the one outbound destination on by default that is not a
+///     configured source (Jira, the SMTP relay, the webhooks and the card check go
+///     out only once configured or asked), so it is stated here rather than implied,
+///     and one key turns it off for a deployment with no egress.
 /// </summary>
 public sealed record UpdateCheckOptions
 {

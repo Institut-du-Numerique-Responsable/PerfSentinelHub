@@ -484,10 +484,17 @@ correspond à un appel réel. Désigné par symbole plutôt que par ligne, un nu
 | Hub vers le daemon, le relais d'acquittement      | `Api/ApiEndpoints.Acks.cs`, `RelayAckAsync`, écrit par `AckRelay` via `SendAckAsync`                           |
 | La joignabilité, posée et effacée                 | `Collection/SourcePoller.cs`, les deux appels `MarkSource` et `UpsertBatchAsync`                               |
 | Hub vers SQLite                                   | `Storage/Schema.cs`                                                                                            |
-| Le Hub lance le moteur                            | `Analysis/AnalysisRunner.cs`, une fois pour un run sur daemon, deux pour un run sur backend de traces          |
+| Le Hub lance le moteur pour un run                | `Analysis/AnalysisRunner.cs`, une fois pour un run sur daemon, deux pour un backend de traces                  |
+| Un rendu relancé sans les onglets de base         | `Analysis/AnalysisRunner.cs`, `RenderWithDbStatAsync`, quand `pg-stat` ou `mysql-stat` le fait échouer         |
+| Le Hub lance le moteur pour cartes et PDF         | `Cards/CardKeys.cs`, `Cards/CardRenderer.cs`, `Disclosures/DisclosureRenderer.cs`                              |
+| Le Hub sonde le moteur au démarrage               | `Analysis/EngineProbe.cs`, `--version` et trois `--help`                                                       |
 | Le moteur écrit le rapport                        | `Analysis/AnalysisRunner.cs`                                                                                   |
 | Le rapport servi dans l'iframe                    | `Api/ApiEndpoints.Analysis.cs`, `GetReportAsync`                                                               |
 | Hub vers api.github.com                           | `Collection/UpdateChecker.cs`, `ReadAsync`, seul appel sortant actif par défaut qui ne vise pas une source     |
+| Hub vers Jira                                     | `Jira/JiraClient.cs`, seulement avec `Hub:Jira`                                                                |
+| Hub vers le relais SMTP                           | `Recaps/RecapMailer.cs`, `SendAsync`, seulement avec `Hub:Recaps:Smtp`                                         |
+| Hub vers les récepteurs de webhooks               | `Disclosures/WebhookDelivery.cs`, `PostAsync`, pour les récaps et les divulgations                             |
+| Moteur vers cloudflare-dns.com                    | `Cards/CardRenderer.cs`, `VerifyAsync`, `verify-card --online`, vérification du rattachement d'une carte       |
 | CLI vers le Hub, la connexion du terminal         | `Api/ApiEndpoints.Terminal.cs`, `StartDeviceAsync`, `PollDeviceAsync`, `RevokeTokenAsync`                      |
 | Navigateur vers le Hub, l'approbation             | `Api/ApiEndpoints.Terminal.cs`, `DevicePageAsync`, `VerifyDeviceAsync`, `ApproveDeviceAsync`                   |
 | CLI vers le Hub, avec un jeton de terminal        | `Access/HubTokenHandler.cs`, `TerminalAsync`, sur `FindTerminalTokenAsync`                                     |

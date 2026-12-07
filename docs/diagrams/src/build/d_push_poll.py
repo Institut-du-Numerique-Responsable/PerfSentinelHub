@@ -74,6 +74,7 @@ L_STEP5 = f"5 · `GET api/detections`, {LEDGER_PAGE:,} rows a page,"
 L_STEP5B = f"{LEDGER_PAGES} pages at most"
 L_BACKOFF = (f"retries after {BACKOFF_FIRST_S} s, doubling up to {BACKOFF_MAX_S} s,\n"
              "back to `PollInterval` once it succeeds")
+L_STATE = "set and cleared by poll\nreads 1 and 2, never by\nthe push, which only\nrefreshes `producer_version`"
 L_SERVICES = f"go to `detection_day_services`, {SERVICES:,} services a day at most"
 NOTE = ("A push that lands while the poll fails leaves the source unreachable: reachability is a poll fact, not a "
         "data fact.",)
@@ -143,9 +144,7 @@ FR = {
     L_SERVICES: f"vont dans `detection_day_services`, {fr_int(SERVICES)} services par jour au plus",
     "a page with one value out of bounds is refused whole:": "une page avec une seule valeur hors bornes est refusée",
     "a maximum once stored never comes down": "en entier : un maximum stocké ne redescend jamais",
-    "set and cleared by poll": "posé et levé par les",
-    "reads 1 and 2; the push": "lectures 1 et 2 du poll ;",
-    "never touches it": "le push n'y touche jamais",
+    L_STATE: "posé et levé par les lectures\n1 et 2 du poll, jamais par le\npush, qui ne rafraîchit que\n`producer_version`",
 }
 
 
@@ -232,7 +231,7 @@ def draw(theme, prefix, lang="en"):
     ], kind="focal")
     state = f.node(772, ly, 216, [
         ("name", "`source_state`"), ("mono", "`unreachable_since_ms`"), ("gap", 2),
-        ("body", "set and cleared by poll"), ("body", "reads 1 and 2; the push"), ("body", "never touches it"),
+        ("body", L_STATE),
     ], h=ledger[3], valign="top")
     z2b = ly + ledger[3] + 24
     f.zone(32, z2, 976, z2b - z2, "SQLite, one file",

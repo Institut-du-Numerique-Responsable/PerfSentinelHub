@@ -133,6 +133,10 @@ class Fig:
         self.layers: dict[str, list[str]] = {k: [] for k in ("zones", "under", "wires", "labels", "nodes", "top")}
         # Right edges of free text (notes, wire labels), checked against the figure's width.
         self.rights: list[tuple[float, str]] = []
+        # Lifelines (x, top, bottom) and the boxes of the text placed over them,
+        # checked apart: a label's mask would hide a lifeline it sits on.
+        self.lifelines: list[tuple[float, float, float]] = []
+        self.boxes: list[tuple[float, float, float, float, str]] = []
 
     def c(self, key: str) -> str:
         return self.T.get(key, key)
@@ -392,6 +396,18 @@ class Fig:
         tx = rx + w / 2
         self.text(tx, y + 3.6, s, style, anchor="middle", layer="labels", translated=True)
         self.rights.append((rx + w, s))
+        self.boxes.append((rx, rx + w, y - h / 2, y + h / 2, s))
+
+    def lifeline(self, x, top, bottom):
+        """A sequence lifeline; no label may sit on it (checked in svg())."""
+        self.lifelines.append((x, top, bottom))
+        self.raw(f'<line x1="{x}" y1="{top}" x2="{x}" y2="{bottom}" stroke="{self.c("node_stroke")}" '
+                 f'stroke-width="1" stroke-dasharray="3,3"/>', layer="under")
+
+    def box(self, x, y, s, style):
+        """Record free text placed at (x, y), start-anchored, for the lifeline check."""
+        lh = STYLES[style]["lh"]
+        self.boxes.append((x, x + self.line_width(s, style), y - lh + 4, y + 4, s))
 
     def raw(self, s, layer="nodes"):
         self.layers[layer].append(s)
@@ -401,6 +417,11 @@ class Fig:
         for right, s in self.rights:
             if right > w - 16:
                 raise ValueError(f"{s!r} ends at {right:.0f}px, past the {w - 16}px margin")
+        # 6 px each side of a lifeline: the activation bars are 8 px wide on it.
+        for lx, top, bottom in self.lifelines:
+            for x0, x1, y0, y1, s in self.boxes:
+                if x0 < lx + 6 and x1 > lx - 6 and y0 < bottom and y1 > top:
+                    raise ValueError(f"{s!r} ({x0:.0f} to {x1:.0f}px) sits on the lifeline at {lx}px")
         p = self.p
         defs = (
             f'<marker id="{p}-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">'

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="1040" height="948" viewBox="0 0 1040 948" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="analysis-run-fr-dark-title analysis-run-fr-dark-desc" id="analysis-run-fr-dark-root">
+<svg width="1040" height="960" viewBox="0 0 1040 960" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="analysis-run-fr-dark-title analysis-run-fr-dark-desc" id="analysis-run-fr-dark-root">
           <title id="analysis-run-fr-dark-title">Ce que fait vraiment une analyse lancée</title>
           <desc id="analysis-run-fr-dark-desc">Le lanceur envoie la demande, que le Hub valide contre la source avant de la mettre en file, et reçoit un 202 avec l'adresse du run. Un worker d'analyse, au repos, essaie chaque seconde de prendre le plus ancien run pending. Pour une source daemon, il lit l'export de rapport du daemon ; pour un backend de traces, il lance tempo ou jaeger-query, qui interroge le backend et renvoie le JSON du rapport. Un second lancement, report, écrit le HTML. Le lanceur interroge le run jusqu'à lire succeeded et affiche le rapport dans une iframe.</desc>
           <defs>
@@ -19,11 +19,11 @@
           <!-- under -->
           <rect x="328" y="344" width="400" height="272" rx="4" fill="none" stroke="#7f9187" stroke-width="1"/>
           <line x1="336" y1="460" x2="720" y2="460" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
-          <line x1="88" y1="80" x2="88" y2="924" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
-          <line x1="240" y1="80" x2="240" y2="924" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
-          <line x1="392" y1="80" x2="392" y2="924" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
-          <line x1="544" y1="80" x2="544" y2="924" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
-          <line x1="696" y1="80" x2="696" y2="924" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="88" y1="80" x2="88" y2="936" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="240" y1="80" x2="240" y2="936" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="392" y1="80" x2="392" y2="936" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="544" y1="80" x2="544" y2="936" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="696" y1="80" x2="696" y2="936" stroke="#7f9187" stroke-width="1" stroke-dasharray="3,3"/>
           <!-- wires -->
           <path d="M92,136 L234,136" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
           <path d="M236,208 L94,208" fill="none" stroke="#a9b9b0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
@@ -35,13 +35,13 @@
           <path d="M540,596 L398,596" fill="none" stroke="#a9b9b0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
           <path d="M396,664 L538,664" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
           <path d="M540,716 L398,716" fill="none" stroke="#a9b9b0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
-          <path d="M92,828 L234,828" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
-          <path d="M236,892 L94,892" fill="none" stroke="#3ecf9d" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow-accent)"/>
+          <path d="M92,840 L234,840" fill="none" stroke="#a9b9b0" stroke-width="1.2" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow)"/>
+          <path d="M236,904 L94,904" fill="none" stroke="#3ecf9d" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#analysis-run-fr-dark-analysis-run-fr-dark-arrow-accent)"/>
           <rect x="236" y="128" width="8" height="88" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
           <rect x="388" y="260" width="8" height="472" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
           <rect x="540" y="500" width="8" height="104" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
           <rect x="540" y="656" width="8" height="68" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
-          <rect x="236" y="820" width="8" height="80" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
+          <rect x="236" y="832" width="8" height="80" fill="#2d3730" stroke="#a9b9b0" stroke-width="0.8"/>
           <!-- labels -->
           <rect x="95.6" y="116" width="136.8" height="16" rx="2" fill="#141a17"/>
           <rect x="100.6" y="116.49" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
@@ -49,11 +49,13 @@
           <rect x="145.1" y="188" width="37.8" height="16" rx="2" fill="#141a17"/>
           <rect x="150.1" y="188.49" width="27.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="154.1" y="199.82" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">202</text>
-          <rect x="231.57" y="252" width="148.43" height="16" rx="2" fill="#141a17"/>
-          <text x="305.79" y="263.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">chaque seconde au repos</text>
-          <rect x="404" y="372" width="156.6" height="16" rx="2" fill="#141a17"/>
-          <rect x="409" y="372.49" width="146.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="413" y="383.38" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GET api/export/report</text>
+          <rect x="281.12" y="244" width="98.88" height="16" rx="2" fill="#141a17"/>
+          <text x="330.56" y="255.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">chaque seconde</text>
+          <rect x="323.52" y="262" width="56.48" height="16" rx="2" fill="#141a17"/>
+          <text x="351.76" y="273.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">au repos</text>
+          <rect x="404" y="372" width="130.2" height="16" rx="2" fill="#141a17"/>
+          <rect x="409" y="372.49" width="120.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="413" y="383.38" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">api/export/report</text>
           <rect x="404" y="416" width="99.69" height="16" rx="2" fill="#141a17"/>
           <text x="453.84" y="427.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">JSON du rapport</text>
           <rect x="404" y="488" width="95.63" height="16" rx="2" fill="#141a17"/>
@@ -74,11 +76,11 @@
           <rect x="409" y="696.49" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="413" y="707.76" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">{id}.html</text>
           <text x="476.4" y="707.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve"> écrit</text>
-          <rect x="134.66" y="808" width="58.68" height="16" rx="2" fill="#141a17"/>
-          <text x="164" y="819.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">interroge</text>
-          <rect x="125.3" y="872" width="77.4" height="16" rx="2" fill="#141a17"/>
-          <rect x="130.3" y="872.49" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="134.3" y="883.76" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">succeeded</text>
+          <rect x="134.66" y="820" width="58.68" height="16" rx="2" fill="#141a17"/>
+          <text x="164" y="831.6" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">interroge</text>
+          <rect x="125.3" y="884" width="77.4" height="16" rx="2" fill="#141a17"/>
+          <rect x="130.3" y="884.49" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="134.3" y="895.76" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">succeeded</text>
           <!-- nodes -->
           <rect x="16" y="24" width="144" height="56" rx="6" fill="#141a17"/>
           <rect x="16" y="24" width="144" height="56" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
@@ -124,6 +126,10 @@
           <rect x="748" y="298.89" width="54.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="752" y="310.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">Timeout</text>
           <text x="802.2" y="310" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> démarre.</text>
+          <rect x="748" y="368.89" width="146.6" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="752" y="379.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GET api/export/report</text>
+          <text x="894.6" y="380" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> : le daemon tient</text>
+          <text x="752" y="396" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">déjà le JSON du rapport, rien n'est requêté.</text>
           <rect x="748" y="484.89" width="41" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="752" y="495.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">tempo</text>
           <text x="789" y="496" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> ou </text>
@@ -135,22 +141,27 @@
           <text x="752" y="544" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">arrive sur stdout, 256 Mio au plus.</text>
           <rect x="748" y="640.89" width="159.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
           <text x="752" y="651.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">report --input --output</text>
-          <text x="907.8" y="652" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, la seule</text>
-          <text x="752" y="668" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">commande qui écrit du HTML, lancée dans</text>
-          <text x="752" y="684" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">le dossier des rapports ; une source</text>
-          <text x="752" y="700" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">daemon n'a besoin que d'elle.</text>
-          <text x="752" y="748" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Le run est </text>
-          <rect x="808.03" y="736.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="812.03" y="748.16" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">succeeded</text>
-          <text x="875.43" y="748" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, son html gardé</text>
-          <rect x="748" y="754.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="752" y="765.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">ReportRetention</text>
-          <text x="855" y="766" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
-          <rect x="748" y="804.89" width="153.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="752" y="815.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GET /api/analyses/{id}</text>
-          <text x="901.2" y="816" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> jusqu'à la fin du run ;</text>
-          <text x="752" y="834" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">le lanceur affiche alors </text>
-          <rect x="874.93" y="822.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="878.93" y="833.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">/reports/{id}.html</text>
-          <text x="752" y="850" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">dans une iframe.</text>
+          <text x="907.8" y="652" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, la seule commande</text>
+          <text x="752" y="668" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">qui écrit du HTML, dans le dossier des rapports ;</text>
+          <text x="752" y="684" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">relancée une fois sans les onglets </text>
+          <rect x="933.68" y="672.89" width="54.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="937.68" y="683.09" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">pg-stat</text>
+          <text x="987.88" y="684" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> et</text>
+          <rect x="748" y="690.89" width="74" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="752" y="701.23" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">mysql-stat</text>
+          <text x="822" y="702" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> quand ils la font échouer.</text>
+          <text x="752" y="760" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">Le run est </text>
+          <rect x="808.03" y="748.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="812.03" y="760.16" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">succeeded</text>
+          <text x="875.43" y="760" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">, son html gardé</text>
+          <rect x="748" y="766.89" width="107" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="752" y="777.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">ReportRetention</text>
+          <text x="855" y="778" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">.</text>
+          <rect x="748" y="816.89" width="153.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="752" y="827.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GET /api/analyses/{id}</text>
+          <text x="901.2" y="828" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve"> jusqu'à la fin du run ;</text>
+          <text x="752" y="846" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic" xml:space="preserve">le lanceur affiche alors </text>
+          <rect x="874.93" y="834.89" width="126.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="878.93" y="845.78" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">/reports/{id}.html</text>
+          <text x="752" y="862" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">dans une iframe.</text>
         </svg>

@@ -36,6 +36,8 @@ N_SUBMIT = ("Validated against the source kind before",
             "refused while the form is still open.",
             f"{PER_WORKER} pending runs per worker, then `503`.")
 N_ACCEPT = ("with `Location: /api/analyses/{id}`",)
+N_EXPORT = ("`GET api/export/report`: the daemon already",
+            "holds the report JSON, so nothing queries.")
 N_CLAIM = ("`TryClaimNextRunAsync`: the oldest `pending`",
            "run becomes `running`. The source is read",
            "again, the free memory checked, and",
@@ -44,10 +46,10 @@ N_SPAWN = ("`tempo` or `jaeger-query`. The auth header",
            "travels in an environment variable, never",
            f"on argv; the JSON comes on stdout, {JSON_MIB} MiB",
            "at most.")
-N_RENDER = ("`report --input --output`, the only",
-            "command that writes HTML, run in the",
-            "report directory; a daemon source needs",
-            "this spawn alone.")
+N_RENDER = ("`report --input --output`, the only command",
+            "that writes HTML, in the report directory;",
+            "run once more without the `pg-stat` and",
+            "`mysql-stat` tabs when they make it fail.")
 N_DONE = ("The run is `succeeded`, its html kept",
           "`ReportRetention`.")
 N_SHOW = ("`GET /api/analyses/{id}` until the run ends;",
@@ -67,6 +69,8 @@ NOTES_FR = {
                "refusée pendant que le formulaire est ouvert.",
                f"{PER_WORKER} runs en attente par worker, puis `503`."),
     N_ACCEPT: ("avec `Location: /api/analyses/{id}`",),
+    N_EXPORT: ("`GET api/export/report` : le daemon tient",
+               "déjà le JSON du rapport, rien n'est requêté."),
     N_CLAIM: ("`TryClaimNextRunAsync` : le plus ancien run",
               "`pending` passe à `running`. La source est",
               "relue, la mémoire libre vérifiée, et le",
@@ -75,10 +79,10 @@ NOTES_FR = {
               "d'authentification passe par une variable",
               "d'environnement, jamais par argv ; le JSON",
               f"arrive sur stdout, {JSON_MIB} Mio au plus."),
-    N_RENDER: ("`report --input --output`, la seule",
-               "commande qui écrit du HTML, lancée dans",
-               "le dossier des rapports ; une source",
-               "daemon n'a besoin que d'elle."),
+    N_RENDER: ("`report --input --output`, la seule commande",
+               "qui écrit du HTML, dans le dossier des rapports ;",
+               "relancée une fois sans les onglets `pg-stat` et",
+               "`mysql-stat` quand ils la font échouer."),
     N_DONE: ("Le run est `succeeded`, son html gardé",
              "`ReportRetention`."),
     N_SHOW: ("`GET /api/analyses/{id}` jusqu'à la fin du run ;",
@@ -95,7 +99,8 @@ FR = {
     "a subprocess": "un sous-processus",
     "Source": "Source",
     "daemon or backend": "daemon ou backend",
-    "each second while idle": "chaque seconde au repos",
+    "each second": "chaque seconde",
+    "while idle": "au repos",
     "daemon source": "source daemon",
     "trace backend": "backend de traces",
     "report JSON": "JSON du rapport",
@@ -151,7 +156,9 @@ def draw(theme, prefix, lang="en"):
     claim_y = y
     loop_r = worker + 40
     f.wire([(worker + 4, y - 12), (loop_r, y - 12), (loop_r, y + 8), (worker + 6, y + 8)])
-    f.label(worker - 12, y - 20, "each second while idle", anchor="end", style="body")
+    # Two lines: one would reach the Hub API lifeline in French.
+    f.label(worker - 12, y - 28, "each second", anchor="end", style="body")
+    f.label(worker - 12, y - 10, "while idle", anchor="end", style="body")
     note(y - 20, N_CLAIM)
     y += 72
 
@@ -159,7 +166,8 @@ def draw(theme, prefix, lang="en"):
     fx0, fx1 = worker - 64, source + 32
     frame_top = y - 8
     y += 40
-    msg(y, worker, source, "`GET api/export/report`", anchor="start")
+    msg(y, worker, source, "`api/export/report`", anchor="start")
+    note(y - 12, N_EXPORT)
     y += 44
     msg(y, source, worker, "report JSON", ret=True, anchor="start")
     div_y = y + 24
@@ -180,8 +188,9 @@ def draw(theme, prefix, lang="en"):
     f.raw(f'<rect x="{fx0}" y="{frame_top}" width="40" height="18" rx="2" fill="{f.c("paper")}" '
           f'stroke="{f.c("node_stroke")}" stroke-width="1"/>', layer="labels")
     f.text(fx0 + 20, frame_top + 13, "alt", "tag", anchor="middle", layer="labels", translated=True)
-    f.text(worker + 16, frame_top + 13, "[" + f.t("daemon source") + "]", "alabel", layer="labels", translated=True)
-    f.text(worker + 16, div_y + 18, "[" + f.t("trace backend") + "]", "alabel", layer="labels", translated=True)
+    for gy, guard in ((frame_top + 13, "daemon source"), (div_y + 18, "trace backend")):
+        f.text(worker + 16, gy, "[" + f.t(guard) + "]", "alabel", layer="labels", translated=True)
+        f.box(worker + 16, gy, "[" + f.t(guard) + "]", "alabel")
     y = frame_bot + 48
 
     # The render (RenderWithDbStatAsync, RenderAsync).
@@ -191,9 +200,9 @@ def draw(theme, prefix, lang="en"):
     y += 52
     msg(y, engine, worker, "`{id}.html` written", ret=True, anchor="start")
     render_end = y
-    note(y + 32, N_DONE)
+    note(y + 44, N_DONE)
     work_end = y + 16
-    y += 112
+    y += 124
 
     # The launcher's poll (GetAnalysisAsync) and the report (GetReportAsync).
     poll_top = y
@@ -206,8 +215,7 @@ def draw(theme, prefix, lang="en"):
 
     # Lifelines, then the activation bars over them.
     for cx in XS:
-        f.raw(f'<line x1="{cx}" y1="{top}" x2="{cx}" y2="{bottom}" stroke="{f.c("node_stroke")}" '
-              f'stroke-width="1" stroke-dasharray="3,3"/>', layer="under")
+        f.lifeline(cx, top, bottom)
 
     def bar(cx, y0, y1):
         f.raw(f'<rect x="{cx - 4}" y="{y0}" width="8" height="{y1 - y0}" fill="{f.c("chip")}" '

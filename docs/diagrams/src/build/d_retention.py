@@ -12,7 +12,7 @@ from lib import Fig, fr_int
 
 SLUG = "retention-clocks"
 TITLE = "Three retention mechanisms, none derivable from the others"
-DESC = ("A daily worker deletes rows in chunks on four clocks: findings and what hangs on them after 180 days, the "
+DESC = ("A daily worker deletes rows on four clocks, in chunks on the first three: findings and what hangs on them after 180 days, the "
         "detection ledger after 1,100 days and never sooner than the findings, finished runs after 30 days and recap "
         "reports after 365. The status window is no worker but a CASE evaluated at read time over 7 days. Rendered "
         "reports are deleted by a sweep that runs every minute, 24 hours after the run. A poll that omits a finding "
@@ -41,26 +41,27 @@ CS_INPUTS = {
     "PerfSentinelHub/Storage/HubDatabase.cs": {"HubDatabase.PurgeChunkSize": CHUNK},
     "PerfSentinelHub/Analysis/AnalysisWorker.cs": {"AnalysisWorker.ExpirySweepInterval": SWEEP_S},
 }
-L_DAILY_SUB = f"`RetentionWorker`, once a day, in chunks of {CHUNK:,} rows: a long purge never holds the write lock throughout"
+L_DAILY_SUB = (f"`RetentionWorker`, once a day; `PurgeAsync` deletes in chunks of {CHUNK:,} rows, so its long purges "
+               "never hold the write lock throughout")
 L_SWEEP = f"`AnalysisWorker` sweep, every {SWEEP_S} s"
 NOTE = ("A poll that omits a finding does not resolve it: the daemon's ring may have evicted it, and missing is not "
         "resolved.",
         "Only retention removes a row.")
 
 TITLE_FR = "Trois mécanismes de rétention, aucun ne se déduit des autres"
-DESC_FR = ("Un worker quotidien supprime les lignes par lots selon quatre horloges : les findings et ce qui s'y rattache "
+DESC_FR = ("Un worker quotidien supprime les lignes selon quatre horloges, par lots pour les trois premières : les findings et ce qui s'y rattache "
            "après 180 jours, le registre de détections après 1 100 jours et jamais avant les findings, les runs "
            "terminés après 30 jours et les récaps après 365. La fenêtre de statut n'est pas un worker mais un CASE "
            "évalué à la lecture sur 7 jours. Les rapports rendus sont supprimés par un balayage qui passe chaque "
            "minute, 24 heures après le run. Un poll qui omet un finding ne le résout pas.")
-NOTE_FR = ("Un poll qui omet un finding ne le résout pas : le buffer circulaire du daemon a pu l'évincer, et absent "
+NOTE_FR = ("Un poll qui omet un finding ne le résout pas : le tampon circulaire du daemon a pu l'évincer, et absent "
            "ne veut pas dire résolu.",
            "Seule la rétention supprime une ligne.")
 # English label -> French label; `code` spans are never translated.
 FR = {
     "Daily worker": "Worker quotidien",
-    L_DAILY_SUB: (f"`RetentionWorker`, une fois par jour, par lots de {fr_int(CHUNK)} lignes : une longue purge ne "
-                  "garde jamais le verrou d'écriture d'un bout à l'autre"),
+    L_DAILY_SUB: (f"`RetentionWorker`, une fois par jour ; `PurgeAsync` supprime par lots de {fr_int(CHUNK)} lignes, "
+                  "et ses longues purges ne gardent jamais le verrou d'écriture d'un bout à l'autre"),
     f"{RETENTION_D} days": f"{RETENTION_D} jours",
     f"{DETECTION_D:,} days": f"{fr_int(DETECTION_D)} jours",
     f"{RUN_D} days": f"{RUN_D} jours",
@@ -75,7 +76,8 @@ FR = {
         "les registres à\nleur dernière lecture",
     "never shorter than\n`Hub:Retention`": "jamais plus court que\n`Hub:Retention`",
     "finished run rows, with\ntheir parameters": "lignes des runs terminés,\navec leurs paramètres",
-    "recap reports and their\ndeliveries, on the time\nthey were generated": "récaps et leurs envois,\nà leur date de génération",
+    "recap reports and their\ndeliveries, on the time\nthey were generated; one\nstatement, no chunks":
+        "récaps et leurs envois,\nà leur date de génération ;\nune seule requête, sans lots",
     "At read time": "À la lecture",
     "`Hub:ResolutionGrace`, 7 days, a `CASE` in each read":
         "`Hub:ResolutionGrace`, 7 jours, un `CASE` à chaque lecture",
@@ -109,7 +111,7 @@ def draw(theme, prefix, lang="en"):
         [("name", "`Hub:Analysis:RunRetention`"), ("value", f"{RUN_D} days"), ("gap", 2),
          ("body", "finished run rows, with\ntheir parameters")],
         [("name", "`Hub:Recaps:Retention`"), ("value", f"{RECAP_D} days"), ("gap", 2),
-         ("body", "recap reports and their\ndeliveries, on the time\nthey were generated")],
+         ("body", "recap reports and their\ndeliveries, on the time\nthey were generated; one\nstatement, no chunks")],
     ]
     ch = max(f.height(lines) for lines in clocks)
     for x, lines in zip(xs, clocks):

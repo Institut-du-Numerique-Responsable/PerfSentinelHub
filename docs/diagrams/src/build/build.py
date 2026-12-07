@@ -149,7 +149,7 @@ CS_PROPERTY = re.compile(r"\bpublic\s+(?:int|long|double|TimeSpan)\s+(\w+)\s*\{\
 TIMESPAN = re.compile(r"TimeSpan\.From(Milliseconds|Seconds|Minutes|Hours|Days)\(([^)]*)\)")
 SECONDS = {"Milliseconds": 0.001, "Seconds": 1, "Minutes": 60, "Hours": 3600, "Days": 86400}
 # Numeric literals with digit separators and type suffixes, and the operators between them.
-ARITH = re.compile(r"[0-9.()+\-*/ <]+")
+ARITH = re.compile(r"(?:[0-9.()+\-*/ ]|<<)+")
 
 
 def cs_value(expr: str) -> float | None:
@@ -161,7 +161,7 @@ def cs_value(expr: str) -> float | None:
         return None if inner is None else inner * SECONDS[m.group(1)]
     plain = re.sub(r"(?<=\d)_(?=\d)", "", expr)
     plain = re.sub(r"(?<=[\d.])[LlDdMmFf]\b", "", plain)
-    if not ARITH.fullmatch(plain):
+    if not ARITH.fullmatch(plain) or "()" in plain.replace(" ", ""):
         return None
     return float(eval(plain, {"__builtins__": {}}, {}))  # digits and operators only, checked above
 
