@@ -548,7 +548,9 @@ findings they name.
 
 A share card is signed with a key the engine makes the first time someone creates a card
 (`perf-sentinel card keygen`); see [CONFIGURATION.md](CONFIGURATION.md#share-cards) for the keys
-that turn cards on and [API.md](API.md#share-cards) for the routes.
+that turn cards on and [API.md](API.md#share-cards) for the routes. Daemons before perf-sentinel
+0.51.0 send no high bound: until they are upgraded, share cards over their days carry no CO2 and
+the recap shows no range.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_dark.svg">

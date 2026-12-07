@@ -589,7 +589,9 @@ actions, ils ne sont pas purgés avec les findings qu'ils nomment.
 Une carte à partager est signée avec une clé que le moteur fabrique la première fois que
 quelqu'un crée une carte (`perf-sentinel card keygen`) ; voir
 [CONFIGURATION-FR.md](CONFIGURATION-FR.md#cartes-à-partager) pour les clés qui activent les cartes
-et [API-FR.md](API-FR.md#cartes-à-partager) pour les routes.
+et [API-FR.md](API-FR.md#cartes-à-partager) pour les routes. Les daemons antérieurs à
+perf-sentinel 0.51.0 n'envoient pas de borne haute : tant qu'ils ne sont pas mis à jour, les cartes
+à partager qui couvrent leurs jours ne portent aucun CO2 et le récap n'affiche aucune plage.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/share-card_fr_dark.svg">
