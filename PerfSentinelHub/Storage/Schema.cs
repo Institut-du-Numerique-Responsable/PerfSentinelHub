@@ -722,5 +722,6 @@ internal static class Schema
           traces INTEGER NOT NULL,
           PRIMARY KEY(source_id, ledger_id, day, service)
         );
+        CREATE INDEX IF NOT EXISTS ix_detection_day_services_day ON detection_day_services(day);
         """;
 }

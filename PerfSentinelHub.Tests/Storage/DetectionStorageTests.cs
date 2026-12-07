@@ -159,10 +159,24 @@ public sealed class DetectionStorageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Energy_models_of_equal_length_converge_whatever_the_order()
+    {
+        await PushAsync(ScoringPage(models: ["alumet_rapl"]));
+        await PushAsync(ScoringPage(models: ["kepler_rapl"]));
+        Assert.Equal("kepler_rapl", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+
+        await ScalarAsync("DELETE FROM detection_days;");
+        await PushAsync(ScoringPage(models: ["kepler_rapl"]));
+        await PushAsync(ScoringPage(models: ["alumet_rapl"]));
+        Assert.Equal("kepler_rapl", await ScalarAsync("SELECT energy_models FROM detection_days;"));
+    }
+
+    [Fact]
     public async Task Traces_by_service_merge_by_maximum_and_survive_an_absent_page()
     {
-        await PushAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 7000, ["_other"] = 12 }));
-        await PollAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 6000 }));
+        await PushAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 6000, ["_other"] = 12 }));
+        await PollAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 7000 }));
+        await PollAsync(ScoringPage(byService: new Dictionary<string, long> { ["orders"] = 6500 }));
         await PushAsync(ScoringPage());
 
         Assert.Equal("_other=12,orders=7000", await ScalarAsync("""
@@ -175,6 +189,7 @@ public sealed class DetectionStorageTests : IAsyncLifetime
     [Fact]
     public async Task The_n_plus_one_thresholds_merge_by_maximum()
     {
+        await PushAsync(ScoringPage(nPlusOneThreshold: 3, nPlusOneWindowMs: 400));
         await PushAsync(ScoringPage(nPlusOneThreshold: 5, nPlusOneWindowMs: 500));
         await PushAsync(ScoringPage(nPlusOneThreshold: 3));
 

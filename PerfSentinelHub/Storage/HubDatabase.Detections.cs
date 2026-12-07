@@ -26,11 +26,11 @@ public sealed partial class HubDatabase
                                                  """;
 
     // A day keeps the lowest sampling rate it was ever read at, and a sealed day stays sealed.
-    // The four carbon columns, the high bound and the analyzed traces merge by a null-tolerant maximum: NULL there means "not yet
-    // accumulated", unlike overflow_extra_io_ops where NULL means green off and stays sticky.
-    // The eight thresholds take the same maximum, written COALESCE(MAX(a, b), a, b): a day spanning
-    // two daemon configurations keeps the looser threshold, which every pass below either one is
-    // also below.
+    // The four carbon columns, the high bound and the analyzed traces merge by a null-tolerant
+    // maximum: NULL there means "not yet accumulated", unlike overflow_extra_io_ops where NULL
+    // means green off and stays sticky. The eight thresholds take the same maximum, written
+    // COALESCE(MAX(a, b), a, b): a day spanning two daemon configurations keeps the largest value
+    // seen for each, so the merge does not depend on the order the pages arrive in.
     private const string DetectionDayUpsert = """
                                               INSERT INTO detection_days(
                                                 source_id, ledger_id, day, sealed, gap, overflow_detections,
@@ -92,9 +92,12 @@ public sealed partial class HubDatabase
                                                 avoidable_gco2_high = CASE WHEN detection_days.avoidable_gco2_high IS NULL THEN excluded.avoidable_gco2_high
                                                                       WHEN excluded.avoidable_gco2_high IS NULL THEN detection_days.avoidable_gco2_high
                                                                       ELSE MAX(detection_days.avoidable_gco2_high, excluded.avoidable_gco2_high) END,
-                                                -- The engine never drops a model from a day under way, so the longer list is the union.
+                                                -- The engine never drops a model from a day under way, so the longer list is the union;
+                                                -- between two of the same length the greater string wins, whatever the order.
                                                 energy_models = CASE WHEN detection_days.energy_models IS NULL
-                                                                       OR length(excluded.energy_models) >= length(detection_days.energy_models)
+                                                                       OR length(excluded.energy_models) > length(detection_days.energy_models)
+                                                                       OR (length(excluded.energy_models) = length(detection_days.energy_models)
+                                                                           AND excluded.energy_models > detection_days.energy_models)
                                                                      THEN COALESCE(excluded.energy_models, detection_days.energy_models)
                                                                      ELSE detection_days.energy_models END,
                                                 traces_analyzed = CASE WHEN detection_days.traces_analyzed IS NULL THEN excluded.traces_analyzed

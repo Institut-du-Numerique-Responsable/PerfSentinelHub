@@ -500,11 +500,13 @@ public sealed class StorageTests
                                           || IFNULL(n_plus_one_window_ms, '-')
                                           FROM detection_days)
                              || ' | ' || (SELECT count(*) FROM detection_day_services)
-                             || ' | ' || (SELECT max(version) FROM schema_migrations);
+                             || ' | ' || (SELECT max(version) FROM schema_migrations)
+                             || ' | ' || (SELECT count(*) FROM sqlite_master
+                                          WHERE type = 'index' AND name = 'ix_detection_day_services_day');
                            """;
         Assert.Equal(
             "avoidable_gco2_high REAL,energy_models TEXT,traces_analyzed INTEGER,n_plus_one_threshold INTEGER,"
-            + "n_plus_one_window_ms INTEGER | ----- | 0 | 28",
+            + "n_plus_one_window_ms INTEGER | ----- | 0 | 28 | 1",
             (string)(await read.ExecuteScalarAsync(cancellationToken))!);
     }
 
