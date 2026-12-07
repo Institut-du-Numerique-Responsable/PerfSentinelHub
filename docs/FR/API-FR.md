@@ -72,8 +72,10 @@ caractère de contrôle, associé au nombre entier de traces où il apparaît), 
 clés entières `n_plus_one_threshold` et `n_plus_one_window_ms`. La borne haute, les traces
 analysées, les traces de chaque service et les deux seuils fusionnent par maximum, une valeur
 absente n'abaissant jamais une valeur stockée ; la liste de modèles d'énergie la plus longue
-l'emporte, puisque le moteur ne retire jamais un modèle d'un jour en cours. Ils sont absents des
-moteurs antérieurs à 0.51.0. Les refus se comptent sur
+l'emporte, puisque le moteur ne retire jamais un modèle d'un jour en cours. La longueur est celle
+du texte joint par des virgules, et de deux listes de même longueur l'emporte celle qui se classe
+la dernière octet par octet : la fusion ne dépend pas de l'ordre d'arrivée des pages. Ils sont
+absents des moteurs antérieurs à 0.51.0. Les refus se comptent sur
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 Une page enregistrée répond `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` étant le nombre
@@ -742,7 +744,7 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   relatif. La mesure est l'I/O évitable quand l'un des deux côtés en a, les détections sinon.
   `Hub:Recaps:MovementThreshold` (`0.2` par défaut, au-dessus de `0` et au plus `10`) est
   l'écart à partir duquel un finding vaut `up` ou `down`. Un finding que les données ne
-  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `down`.
+  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `up` ni `down`.
 - **Mouvements.** `new`, `up` et `down` suivent les tendances, dans l'ordre du classement.
   `gone` liste les findings non acquittés de la période précédente que la courante ne
   contient plus du tout, un finding acquitté n'étant pas parti, dans leur classement précédent,

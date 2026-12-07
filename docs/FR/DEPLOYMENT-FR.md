@@ -11,7 +11,7 @@ se lise avant de déployer quoi que ce soit.
 | Flux                       | Sens    | Ce qu'il porte                                                                                                  |
 |----------------------------|---------|-----------------------------------------------------------------------------------------------------------------|
 | daemon vers Hub            | entrant | le push, avec la `X-API-Key` de la source : findings, incidents et corrélations vers `POST /api/import/findings`, `/incidents` et `/correlations`, le registre de détections vers `/detections` et `/detections/by-grouping` |
-| Hub vers daemon            | sortant | le poll à chaque `Hub:PollInterval` : `api/status`, `api/config`, findings, incidents, la liste `api/acks` et le registre, qui fixent la joignabilité ; `api/export/report` au lancement d'un run, et la rangée qu'un écran de flotte déplie |
+| Hub vers daemon            | sortant | le poll à chaque `Hub:PollInterval` : `api/status`, `api/config`, findings, incidents, la liste `api/acks` et le registre, dont `api/status` et la lecture des findings fixent la joignabilité ; `api/export/report` au lancement d'un run, et la rangée qu'un écran de flotte déplie |
 | Hub vers daemon, relais    | sortant | un acquittement ou une révocation, envoyés avec l'`AckHeaderName/Value` de la source, jamais sans lui           |
 | Hub vers backend de traces | sortant | la requête du moteur pendant un run, et jamais autrement                                                        |
 | navigateur vers Hub        | entrant | le lanceur et les rapports qu'il ouvre                                                                          |
@@ -25,9 +25,9 @@ se lise avant de déployer quoi que ce soit.
 | Hub vers destinataires de récap | sortant | un `POST` signé par rapport de récap, vers chaque entrée de `Hub:Recaps:Webhooks` qu'un abonnement nomme |
 | Hub vers relais SMTP | sortant | les e-mails de récap, vers `Hub:Recaps:Smtp:Host` seulement, en STARTTLS sur le port 587 par défaut |
 | Hub vers Jira | sortant | avec `Hub:Jira` : les tickets des actions du récap, leur lecture à chaque `Hub:Jira:PollInterval` (5 minutes) et un commentaire portant le verdict d'une action terminée, vers `Hub:Jira:BaseUrl`, ou `api.atlassian.com` avec `Hub:Jira:CloudId` |
-| Hub vers `cloudflare-dns.com` et le domaine de la carte | sortant | la vérification du rattachement d'une carte à partager (`verify-card --online`, lancé par le moteur), à la demande : l'enregistrement DNS TXT par `cloudflare-dns.com` et le `/.well-known/perf-sentinel-key` du domaine |
+| Hub vers `cloudflare-dns.com` et le domaine de la carte | sortant | la vérification du rattachement d'une carte à partager (`verify-card --online`, lancé par le moteur), à la demande, avec `Hub:Cards:Domain` renseigné : l'enregistrement DNS TXT par `cloudflare-dns.com` et le `/.well-known/perf-sentinel-key` du domaine |
 | n'importe qui vers Hub, liens de partage | entrant | `GET /share/{token}/{name}`, les fichiers d'une divulgation sous un jeton qui expire |
-| Hub vers api.github.com    | sortant | la vérification de version, une fois par jour, que `Hub:UpdateCheck:Enabled` désactive                            |
+| Hub vers api.github.com    | sortant | la vérification de version, une fois par jour par défaut, que `Hub:UpdateCheck:Enabled` désactive                 |
 
 Le Hub n'initie jamais rien vers une CI. Un build lance le moteur en mode
 batch, il n'y a pas de daemon dedans, donc rien à interroger. La même topologie

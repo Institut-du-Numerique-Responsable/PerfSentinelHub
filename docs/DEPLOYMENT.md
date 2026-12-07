@@ -11,7 +11,7 @@ before any of it is deployed.
 | Flow                          | Direction | What it carries                                                                                                |
 |-------------------------------|-----------|----------------------------------------------------------------------------------------------------------------|
 | daemon to Hub                 | inbound   | the push, with the source's `X-API-Key`: findings, incidents and correlations to `POST /api/import/findings`, `/incidents` and `/correlations`, the detection ledger to `/detections` and `/detections/by-grouping` |
-| Hub to daemon                 | outbound  | the poll every `Hub:PollInterval`: `api/status`, `api/config`, findings, incidents, the `api/acks` listing and the ledger, which set reachability; `api/export/report` when a run starts, and the row a fleet screen unfolds |
+| Hub to daemon                 | outbound  | the poll every `Hub:PollInterval`: `api/status`, `api/config`, findings, incidents, the `api/acks` listing and the ledger, of which `api/status` and the findings read set reachability; `api/export/report` when a run starts, and the row a fleet screen unfolds |
 | Hub to daemon, ack relay      | outbound  | an ack or a revoke, sent with the source's `AckHeaderName/Value` and never when that credential is absent      |
 | Hub to trace backend          | outbound  | the engine's query during a run, and never otherwise                                                           |
 | browser to Hub                | inbound   | the launcher and the reports it opens                                                                          |
@@ -25,9 +25,9 @@ before any of it is deployed.
 | Hub to recap receivers        | outbound  | a signed `POST` per recap report, to each `Hub:Recaps:Webhooks` entry a subscription names                     |
 | Hub to SMTP relay             | outbound  | the recap e-mails, to `Hub:Recaps:Smtp:Host` only, with STARTTLS on port 587 by default                        |
 | Hub to Jira                   | outbound  | with `Hub:Jira`: the tickets of the recap's actions, their read every `Hub:Jira:PollInterval` (5 minutes) and a comment with the verdict on a done one, to `Hub:Jira:BaseUrl`, or `api.atlassian.com` with `Hub:Jira:CloudId` |
-| Hub to `cloudflare-dns.com` and the card's domain | outbound | a share card's attachment check (`verify-card --online`, run by the engine), when someone asks for it: the DNS TXT record through `cloudflare-dns.com` and the domain's `/.well-known/perf-sentinel-key` |
+| Hub to `cloudflare-dns.com` and the card's domain | outbound | a share card's attachment check (`verify-card --online`, run by the engine), when someone asks for it with `Hub:Cards:Domain` set: the DNS TXT record through `cloudflare-dns.com` and the domain's `/.well-known/perf-sentinel-key` |
 | anyone to Hub, share links    | inbound   | `GET /share/{token}/{name}`, a disclosure's files under an expiring token                                      |
-| Hub to api.github.com         | outbound  | the version check, once a day, which `Hub:UpdateCheck:Enabled` turns off                                       |
+| Hub to api.github.com         | outbound  | the version check, once a day by default, which `Hub:UpdateCheck:Enabled` turns off                            |
 
 The Hub never initiates anything toward a CI system. A build runs the engine in
 batch, there is no daemon in it, so there is nothing to poll. The same topology

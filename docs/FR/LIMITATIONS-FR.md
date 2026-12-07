@@ -190,7 +190,7 @@ plafond de défense qui lui est propre, au-dessus des 257 du moteur. Les pages s
 d'un jour se fusionnent en gardant le maximum, et de deux listes de modèles d'énergie le
 Hub garde celle dont les libellés, mis bout à bout, forment la chaîne la plus longue, ou
 celle qui se trie en dernier à longueur égale. Les modèles d'énergie et la borne haute
-alimentent la plage et la base du récap, plus bas. Le Hub stocke les traces, les comptes
+alimentent la plage et la base du récap, plus bas. Le Hub stocke les nombres de traces, les comptes
 par service ainsi que le seuil et la fenêtre N+1 pour pouvoir un jour lire un compte au
 regard du trafic et du seuil qui l'ont produit, et ne le fait pas encore : aucun chiffre
 qu'il sert n'est divisé par ces valeurs.
@@ -283,8 +283,8 @@ précédent (`Hub:Recaps:MovementThreshold`, 0,2 par défaut), et stable en deç
 n'est testé statistiquement. Le volume comparé est celui des E/S évitables quand l'une des
 deux périodes en a, celui des détections sinon. Un finding que la période précédente ne porte
 pas se lit nouveau. Celui dont le volume est inconnu d'un côté ou de l'autre, ou qui n'est
-vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et celui qui part de zéro se lit en hausse, sans
-pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
+vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et
+celui qui part de zéro se lit en hausse, sans pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
 volume, puis les autres par sévérité, puis par détections, et le carbone n'entre jamais dans
 le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
 apparus, disparus, revenus ou détectés après que leur action a été terminée.

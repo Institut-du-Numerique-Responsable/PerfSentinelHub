@@ -66,7 +66,9 @@ character, mapped to the integer count of traces it appears in), and `thresholds
 `n_plus_one_threshold` and `n_plus_one_window_ms`. The high bound, the analyzed traces, each
 service's traces and the two thresholds merge by maximum, an absent value never lowering a stored
 one; the longer list of energy models wins, since the engine never drops a model from a day under
-way. They are absent on engines before 0.51.0. Refusals count on
+way. The length is that of the comma-joined text, and of two lists of the same length the one that
+sorts last byte by byte wins, so the merge does not depend on the order pages arrive in. They are
+absent on engines before 0.51.0. Refusals count on
 `perf_sentinel_hub_detection_import_rejected_total`.
 
 A stored page answers `{"accepted":…,"rejected":0,"watch":[…]}`, `accepted` the number of count
@@ -687,7 +689,7 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   difference. The metric is the avoidable I/O when either side has it, the detections
   otherwise. `Hub:Recaps:MovementThreshold` (default `0.2`, above `0` and at most `10`)
   is the change past which a finding reads `up` or `down`. A finding the data cannot
-  compare, or seen today only, reads `unknown`, never `down`.
+  compare, or seen today only, reads `unknown`, never `up` or `down`.
 - **Movements.** `new`, `up` and `down` follow the trends, in ranking order. `gone` lists the
   unacknowledged findings of the previous period that the current period does not hold at
   all, an acknowledged finding not being gone, in their previous ranking, with the trend

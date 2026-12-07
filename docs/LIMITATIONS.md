@@ -177,7 +177,7 @@ with a day of more than 1,025 service keys, its own defence ceiling above the en
 257. Successive pages of a day merge by keeping the maximum, and of two lists of energy
 models the one whose labels, joined, make the longer string is kept, the one that sorts
 last when they are the same length. The energy models and the high bound feed the
-recap's range and basis, below. The Hub stores the traces, the per-service counts and the
+recap's range and basis, below. The Hub stores the trace counts, the per-service counts and the
 N+1 threshold and window so that a count can later be read against the traffic and the
 threshold behind it, and does not do so yet: no figure it serves is divided by them.
 
@@ -263,7 +263,7 @@ up or down when its volume moved by at least 20 % of the previous volume
 (`Hub:Recaps:MovementThreshold`, 0.2 by default), and stable within that, whatever the size of the counts
 or the traffic behind them: no movement is tested statistically. The volume compared is
 the avoidable I/O when either period has one, the detections otherwise. A finding the
-previous period does not hold reads new. One with no known volume on either side, or seen
+previous period does not hold reads new. One with no known volume on one side or the other, or seen
 only today, gets the trend `unknown` and shows none, never up, and one that rose from zero
 reads up with no percentage. The priorities rank the
 findings with avoidable I/O first, by that volume, then the others by severity, then by
