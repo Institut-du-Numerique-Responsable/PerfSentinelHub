@@ -24,6 +24,7 @@ All notable changes to PerfSentinelHub are recorded here.
 ### Fixed
 
 - A finding the previous period has no volume for now carries the trend `unknown`, which the recap shows as no trend, no longer up.
+- The recap's CO2 trend leaves today's open day out of the current side, as it is out of the previous one, so a period in progress no longer reads up for the hours already counted today.
 - A Jira ticket says the CO2 is a partial minimum when a source sends no coefficient, and shows the range and its basis.
 
 ## [0.25.1] - 2026-12-06

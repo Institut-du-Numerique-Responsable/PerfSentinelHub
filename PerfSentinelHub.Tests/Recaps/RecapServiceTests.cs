@@ -715,6 +715,27 @@ public sealed class RecapServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_open_day_stays_out_of_the_co2_trend()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 1.0, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2),
+                new DetectionDayRow(Thu, false, false, 0, null, 0, 0, 1.0, 1.0, 1),
+                Sealed(LastMon, gco2: 1.0, avoidable: 1), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(Thu, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal(200, tiles.Co2Grams);
+        Assert.Equal(100, tiles.PreviousCo2Grams);
+        Assert.Equal("flat", tiles.Co2Trend);
+        Assert.Equal(0, tiles.Co2Change);
+    }
+
+    [Fact]
     public async Task No_co2_trend_when_a_period_is_partial()
     {
         await SeedAsync("a", S, Thu);
