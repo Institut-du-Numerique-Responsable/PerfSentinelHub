@@ -123,6 +123,26 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal(3.0, day.AvoidableGco2Low);
     }
 
+    [Fact]
+    public async Task Carbon_days_read_the_high_coefficient_and_the_energy_models()
+    {
+        const string signature = "n_plus_one_sql:carbon-high:a";
+        await PageAsync("carbon-high", LedgerA,
+            new DetectionDayRow(Today - 1, true, false, 0, null, 0, 0, 1.0, 9.0, 1000, 3.0, 5000,
+                AvoidableGco2High: 130, EnergyModels: ["alumet_rapl", "io_proxy_v3"]),
+            new DetectionCountRow(Today - 1, signature, 2, 100));
+        await PageAsync("carbon-high", LedgerA,
+            new DetectionDayRow(Today - 2, true, false, 0, null, 0, 0, 1.0, 9.0, 1000, 3.0, 5000),
+            new DetectionCountRow(Today - 2, signature, 2, 100));
+
+        var days = (await Database.ReadCarbonDaysAsync([signature], ["carbon-high"], Today - 2, Today - 1, Token))
+            .Select(row => row.Day).OrderBy(day => day.Day).ToList();
+
+        Assert.Equal((null, null), (days[0].AvoidableGco2High, days[0].EnergyModels));
+        Assert.Equal(130, days[1].AvoidableGco2High);
+        Assert.Equal(["alumet_rapl", "io_proxy_v3"], days[1].EnergyModels!);
+    }
+
     // A split day of the grouped source: each count row in its own grouping, the passes on the empty one.
     private Task<DetectionMergeResult> SplitAsync(DetectionDayRow day, params (string Grouping, long Detections, long? Io, long? Passes)[] rows)
     {
