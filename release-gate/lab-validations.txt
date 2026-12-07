@@ -531,3 +531,15 @@ v0.24.0	d82dba7	2026-11-27	PASS
 # run: the cluster hub scenarios, no cluster was up, and the Jira link is off
 # unless Hub:Jira is set, so they see the 0.24.0 behavior.
 v0.25.0	42663f0	2026-11-29	PASS
+# v0.26.0 targeted pass, no cluster, the Hub built locally from release/0.26.0
+# (63bd30e6, Release) with perf-sentinel 0.51.1 built from its tag, lab at
+# origin/main (36107b6), which makes the four scenarios assert the release's new
+# contract. hub-recap (22 checks, R1 the CO2 tile's range and proxy basis from the
+# daemon's day bounds), hub-card (24, H4 the CO2 pair in the signed payload),
+# hub-jira (23 per flavor, Cloud then Data Center, J1 a ticket's carbon over the
+# seven UTC days with its range, basis and "at least") and hub-detection-volume
+# (H8 the day's traces, traces per service and N+1 threshold by poll and push).
+# All PASS, no skip. The image of 63bd30e6 builds and embeds engine 0.51.1. Not
+# run: hub-disclosures (v1.9 bounds, startup refresh) and the other cluster hub
+# scenarios, no cluster was up.
+v0.26.0	36107b6	2026-12-07	PASS
