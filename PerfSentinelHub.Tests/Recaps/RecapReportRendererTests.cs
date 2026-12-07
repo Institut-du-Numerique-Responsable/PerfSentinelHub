@@ -567,7 +567,7 @@ public sealed partial class RecapReportRendererTests
             RecapSentencesTests.AssertPlain(WebUtility.HtmlDecode(title.Groups[1].Value));
         var visible = Visible(html);
         Assert.Contains("Done, confirmed by observation", visible, StringComparison.Ordinal);
-        Assert.Contains("Done, waiting for a full day of measurements", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, waiting for a full day of observation", visible, StringComparison.Ordinal);
         Assert.Contains("order of magnitude, part of the activity has no CO2 estimate", visible,
             StringComparison.Ordinal);
         Assert.Contains("Incomplete: days with no data, a day not finished yet, a restart of the measuring tool, " +

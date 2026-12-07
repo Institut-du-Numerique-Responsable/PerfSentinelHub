@@ -2671,7 +2671,7 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by observation");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back", "pilotage"), "Came back");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of measurements");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of observation");
     assert.equal(PSL.confirmationLabel("later", "pilotage"), "");
     assert.equal(PSL.confirmationLabel("confirmed", "tech"), "Confirmed by the engine");
     assert.equal(PSL.recapTruncatedText("pilotage"),
@@ -3074,7 +3074,7 @@ test("the signed figures read in the label order, exact", () => {
     ]);
     assert.deepEqual(PSL.signedFigureLines(
         {angle: "collective", period: month, confirmed_fixes_count: 1200, services_count: 3}).slice(1), [
-        {label: "Fixes confirmed by measurement", value: "1,200"},
+        {label: "Fixes confirmed by observation", value: "1,200"},
         {label: "Services concerned", value: "3"}
     ]);
     assert.deepEqual(PSL.signedFigureLines(null), []);

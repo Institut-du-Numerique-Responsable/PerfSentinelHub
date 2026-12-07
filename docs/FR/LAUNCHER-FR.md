@@ -482,7 +482,7 @@ Quand le moteur du Hub n'a pas la sous-commande `card`, un bandeau le dit à la 
 
 Le formulaire suit l'ordre dans lequel on décide. Quoi raconter : une histoire (une correction
 confirmée, en mots de tous les jours), une courbe (la part du travail évitable, période après période)
-ou un collectif (combien de corrections la mesure a confirmées, et où). La période est une semaine, un
+ou un collectif (combien de corrections l'observation a confirmées, et où). La période est une semaine, un
 mois, un trimestre, un semestre ou une année, choisie avec des flèches qui s'arrêtent à la dernière
 période close : une période en cours ne peut pas être choisie. Elle part de la période du filtre du
 récapitulatif quand celle-ci est close. Dessous, l'écran dit ce que contient la période avant toute
@@ -492,7 +492,7 @@ services de cet environnement : les filtres de service et de namespace ne s'appl
 que la carte ne peut pas couvrir affiche la raison du Hub et désactive Preview et Download ; une courbe
 dont la période précédente n'est pas entière propose à la place une carte histoire ou collectif.
 
-Une histoire liste les corrections que la mesure a confirmées dans la période, celle au plus fort
+Une histoire liste les corrections que l'observation a confirmées dans la période, celle au plus fort
 volume avant la correction cochée d'abord, au-delà de cinq derrière Show all. Son nom de tous les
 jours est pré-rempli avec le nom retenu pour l'endpoint, et une case retient un nouveau nom pour tout
 le monde, quand votre accès porte `labels.write` ; sinon la case est grisée, une phrase dit pourquoi,

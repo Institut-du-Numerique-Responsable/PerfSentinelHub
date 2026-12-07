@@ -243,8 +243,9 @@ const OVERCLAIMS = [
         // an absence on the traffic observed, not a measurement.
         what: "a fix confirmed by a measurement",
         en: words("confirm(?:s|ed)? by (?:the )?measure(?:ment)?s?|measure(?:ment)?s? (?:\\p{L}+ )?"
-            + "(?:confirm(?:s|ed)?|back(?:s|ed)?|says?)"),
-        fr: words("confirmée?s? par (?:la|les) mesures?|mesures? (?:\\p{L}+ )?(?:confirm\\p{L}*|soutienn\\p{L}*|disent)")
+            + "(?:confirm(?:s|ed)?|back(?:s|ed)?|says?)|full days? of measurements?"),
+        fr: words("confirmée?s? par (?:la|les) mesures?|mesures? (?:\\p{L}+ )?(?:confirm\\p{L}*|soutienn\\p{L}*|disent)"
+            + "|journées? complètes? de mesures?")
     },
     {
         what: "a statistical or calibration claim no code backs",
@@ -255,22 +256,9 @@ const OVERCLAIMS = [
 ];
 
 // Each kept occurrence: the table, the key and the phrase around the match, never a whole word.
-const ENGINE_CARD = "mirrors the engine's card copy (copy.rs) until the engine rewords it";
 const OVERCLAIM_EXCEPTIONS = [
     {table: "screen", lang: "en", key: "recap.name.save", phrase: "Save",
-        why: "the button that stores a recap's display name, not a carbon saving"},
-    {table: "screen", lang: "en", key: "problem.no_confirmed_fix", phrase: "confirmed by the measure", why: ENGINE_CARD},
-    {table: "screen", lang: "fr", key: "problem.no_confirmed_fix", phrase: "confirmée par la mesure", why: ENGINE_CARD},
-    {table: "screen", lang: "en", key: "card.angle_line.collective", phrase: "the measure confirmed", why: ENGINE_CARD},
-    {table: "screen", lang: "fr", key: "card.angle_line.collective", phrase: "la mesure a confirmées", why: ENGINE_CARD},
-    {table: "screen", lang: "en", key: "card.copy.noFix", phrase: "confirmed by the measure", why: ENGINE_CARD},
-    {table: "screen", lang: "fr", key: "card.copy.noFix", phrase: "confirmée par la mesure", why: ENGINE_CARD},
-    {table: "screen", lang: "en", key: "card.figure.confirmed_fixes_count", phrase: "confirmed by measurement",
-        why: ENGINE_CARD},
-    {table: "screen", lang: "fr", key: "card.figure.confirmed_fixes_count", phrase: "confirmées par la mesure",
-        why: ENGINE_CARD},
-    {table: "screen", lang: "en", key: "card.legend.fix.small", phrase: "confirmed by the measure", why: ENGINE_CARD},
-    {table: "screen", lang: "fr", key: "card.legend.fix.small", phrase: "confirmées par la mesure", why: ENGINE_CARD}
+        why: "the button that stores a recap's display name, not a carbon saving"}
 ];
 
 /**
@@ -320,16 +308,19 @@ test("no screen or frozen text claims more than the Hub computes", () => {
     // The check itself catches each kind, and an exception covers only its own phrase.
     const sample = {
         en: {a: "What a fix saved", b: "half to twice the figure", c: "measured, not estimated", d: "a significant drop",
-            e: "Save", f: "Save the saving", g: "Confirmed by the measurements"},
+            e: "Save", f: "Save the saving", g: "Confirmed by the measurements",
+            h: "Waiting for a full day of measurements"},
         fr: {a: "ce que la correction a économisé", b: "une fourchette", c: "un résultat mesuré", d: "non biaisé",
-            e: "un chiffre significatif", f: "ce que ce travail coûte en carbone", g: "là, les mesures le soutiennent"}
+            e: "un chiffre significatif", f: "ce que ce travail coûte en carbone", g: "là, les mesures le soutiennent",
+            h: "En attente d'une journée complète de mesures"}
     };
     const exceptions = [{table: "t", lang: "en", key: "e", phrase: "Save", why: "x"},
         {table: "t", lang: "en", key: "f", phrase: "Save", why: "x"}];
     assert.deepEqual(overclaims({t: sample}, exceptions).found, ["t en a: saved", "t en b: half to twice",
         "t en c: measured, not estimated", "t en d: significant", "t en f: saving",
-        "t en g: Confirmed by the measurements", "t fr a: économisé", "t fr b: fourchette", "t fr c: résultat mesuré",
-        "t fr d: non biaisé", "t fr f: coûte en carbone", "t fr g: mesures le soutiennent"]);
+        "t en g: Confirmed by the measurements", "t en h: full day of measurements", "t fr a: économisé",
+        "t fr b: fourchette", "t fr c: résultat mesuré", "t fr d: non biaisé", "t fr f: coûte en carbone",
+        "t fr g: mesures le soutiennent", "t fr h: journée complète de mesures"]);
     // A frozen value keeps its escapes decoded: a no-break space glued to a word does not hide it.
     const cs = '["k"] = "a",\nFrozenDictionary<string, string> French\n["k"] =\n    "«\\u00A0économie\\u00A0» ici"\n}';
     const {lines: sampleLines, ...frozenSample} = frozenTables(cs);
@@ -962,7 +953,7 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.trendText("gone", null), "disparu");
     assert.equal(PSL.trendText("unknown", null), "");
     assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée par le moteur");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète de mesures");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète d'observation");
     assert.equal(PSL.periodText({kind: "week", from: "2026-10-26", to: "2026-11-01", in_progress: true}),
         "du 26 oct. 2026 au 1er nov. 2026, en cours");
     assert.equal(PSL.periodText({kind: "day", from: "2026-10-29", to: "2026-10-29", in_progress: false}),
@@ -1125,7 +1116,7 @@ const CARD_RULES_EN = {
     previous_uncovered_days: "No curve for October 2026. The curve compares with September 2026, and some of its days were not recorded. A story or a collective card still works for October 2026.",
     previous_open_day: "No curve for October 2026. The curve compares with September 2026, and some of its days are still being counted. A story or a collective card still works for October 2026.",
     previous_overflow: "No curve for October 2026. The curve compares with September 2026, and on some of its days there were too many different problems to count each one. A story or a collective card still works for October 2026.",
-    no_confirmed_fix: "No fix of this period is confirmed by the measure yet.",
+    no_confirmed_fix: "No fix of this period is confirmed by observation yet.",
     unknown_fix: "This fix is not among the confirmed fixes of the period. Pick one from the list.",
     unprintable_fix: "This fix's service or endpoint name is too long or holds a hidden character, so it cannot be printed on a card.",
     no_total_io: "The curve needs the total activity of each day, which this period or the one before does not hold yet.",

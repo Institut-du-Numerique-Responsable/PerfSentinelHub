@@ -188,8 +188,8 @@
         'problem.previous_overflow': 'Pas de courbe pour cette période. La courbe compare avec la période '
             + 'précédente, dont certains jours comptaient trop de problèmes différents pour les compter un '
             + 'par un. Une carte récit ou collective reste possible.',
-        'problem.no_confirmed_fix': 'Aucune correction de cette période n\'est encore confirmée par la '
-            + 'mesure.',
+        'problem.no_confirmed_fix': 'Aucune correction de cette période n\'est encore confirmée par '
+            + 'l\'observation.',
         'problem.unknown_fix': 'Cette correction ne fait pas partie des corrections confirmées de la '
             + 'période. Choisissez-en une dans la liste.',
         'problem.unprintable_fix': 'Le nom du service ou de l\'endpoint de cette correction est trop long ou '
@@ -1748,7 +1748,7 @@
         'recap.confirm.contradicted': 'Toujours détecté',
         'recap.confirm.came_back': 'Revenu',
         'recap.confirm.awaiting': 'En attente d\'un jour scellé',
-        'recap.confirm.awaiting.pilotage': 'En attente d\'une journée complète de mesures',
+        'recap.confirm.awaiting.pilotage': 'En attente d\'une journée complète d\'observation',
         'recap.incidents.overline': '// incidents',
         'recap.incidents.title': 'Incidents',
         'recap.incidents.tile': 'Sur la période',
@@ -2497,7 +2497,7 @@
         'card.angle.collective': 'Collective',
         'card.angle_line.story': 'Une correction, racontée avec des mots de tous les jours.',
         'card.angle_line.curve': 'La part du travail qui était évitable, période après période.',
-        'card.angle_line.collective': 'Combien de corrections la mesure a confirmées, et où.',
+        'card.angle_line.collective': 'Combien de corrections l\'observation a confirmées, et où.',
         'card.format.png': 'Image (PNG)',
         'card.format.svg': 'Image à imprimer ou agrandir (SVG)',
         'card.format.jxl': 'Image plus légère à archiver (JPEG XL)',
@@ -2511,7 +2511,7 @@
         'card.copy.intro': 'Choisissez quoi raconter et une période close. Le Hub écrit chaque chiffre et chaque phrase. Vous ajoutez un titre, un nom d\'équipe et, pour un récit, un nom de tous les jours pour l\'action. La carte est signée\u00A0: chacun peut vérifier que ses chiffres n\'ont pas changé.',
         'card.copy.engineOff': 'Le moteur de ce Hub ne sait pas encore faire de cartes. Un administrateur met le moteur à jour pour les activer.',
         'card.copy.optionsFailed': 'Le Hub n\'a pas dit ce que contient cette période. Réessayez dans un instant.',
-        'card.copy.noFix': 'Aucune correction de cette période n\'est encore confirmée par la mesure. Une correction compte quand son problème ne revient pas les jours qui suivent la date où elle est marquée faite.',
+        'card.copy.noFix': 'Aucune correction de cette période n\'est encore confirmée par l\'observation. Une correction compte quand son problème ne revient pas les jours qui suivent la date où elle est marquée faite.',
         'card.copy.fixesWait': 'La liste apparaît dès que la période peut faire une carte.',
         'card.copy.defaultPill': 'Plus gros volume avant la correction',
         'card.copy.labelHint': 'Ce que faisait une personne\u00A0: «\u00A0Afficher un panier\u00A0», «\u00A0Payer une commande\u00A0». Sans nom, la carte dit «\u00A0Pour une action de l\'application\u00A0».',
@@ -2560,7 +2560,7 @@
         'card.figure.threshold_ms': 'Seuil d\'alerte cité par la carte',
         'card.figure.last_waste_permille': 'Part du travail qui était évitable, période de la carte',
         'card.figure.previous_waste_permille': 'Part du travail qui était évitable, période précédente',
-        'card.figure.confirmed_fixes_count': 'Corrections confirmées par la mesure',
+        'card.figure.confirmed_fixes_count': 'Corrections confirmées par l\'observation',
         'card.figure.services_count': 'Services concernés',
         'card.figure_ms': '{n} millisecondes',
         'card.period_name.week': 'la semaine du {day}',
@@ -2632,7 +2632,7 @@
         'card.facts.sampled': 'Les chiffres couvrent {percent} du trafic. La carte le précise dans son périmètre, sous les chiffres.',
         'card.facts.aria': 'Ce que contient la période',
         'card.legend.fix': 'Quelle correction',
-        'card.legend.fix.small': 'confirmées par la mesure ({period})',
+        'card.legend.fix.small': 'confirmées par l\'observation ({period})',
         'card.fix.all': 'Tout afficher ({count})',
         'card.fix.in': 'dans {service}',
         'card.fix.done': 'corrigé le {day}',

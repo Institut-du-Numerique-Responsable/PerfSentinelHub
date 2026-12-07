@@ -162,7 +162,7 @@ public sealed class RecapTextTests
         Assert.Equal("Confirmed by observation", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
-        Assert.Equal("Waiting for a full day of measurements", RecapText.Confirmation("awaiting", "pilotage"));
+        Assert.Equal("Waiting for a full day of observation", RecapText.Confirmation("awaiting", "pilotage"));
         Assert.Equal("", RecapText.Confirmation("later", "pilotage"));
         Assert.Equal("The Hub read the first 50,000 problems and stopped there. Narrow the filters to see the others.",
             RecapText.Truncated("pilotage"));
@@ -333,7 +333,7 @@ public sealed class RecapTextTests
             "Note\u00a0: seule une partie du trafic a été examinée (taux 0,5), une partie de l'activité a été écartée sous la charge",
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage", fr));
         Assert.Equal("Confirmée par le moteur", RecapText.Confirmation("confirmed", "tech", fr));
-        Assert.Equal("En attente d'une journée complète de mesures",
+        Assert.Equal("En attente d'une journée complète d'observation",
             RecapText.Confirmation("awaiting", "pilotage", fr));
         Assert.Equal(
             "Le Hub a lu les 50\u202f000 premiers problèmes et s'est arrêté là. Resserrez les filtres pour voir les autres.",

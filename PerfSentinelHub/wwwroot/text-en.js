@@ -180,7 +180,7 @@
         'problem.previous_overflow': 'No curve for this period. The curve compares with the period before, '
             + 'and on some of its days there were too many different problems to count each one. A story or '
             + 'a collective card still works.',
-        'problem.no_confirmed_fix': 'No fix of this period is confirmed by the measure yet.',
+        'problem.no_confirmed_fix': 'No fix of this period is confirmed by observation yet.',
         'problem.unknown_fix': 'This fix is not among the confirmed fixes of the period. Pick one from the '
             + 'list.',
         'problem.unprintable_fix': 'This fix\'s service or endpoint name is too long or holds a hidden '
@@ -1674,7 +1674,7 @@
         'recap.confirm.contradicted': 'Still detected',
         'recap.confirm.came_back': 'Came back',
         'recap.confirm.awaiting': 'Waiting for a sealed day',
-        'recap.confirm.awaiting.pilotage': 'Waiting for a full day of measurements',
+        'recap.confirm.awaiting.pilotage': 'Waiting for a full day of observation',
         'recap.incidents.overline': '// incidents',
         'recap.incidents.title': 'Incidents',
         'recap.incidents.tile': 'This period',
@@ -2423,7 +2423,7 @@
         'card.angle.collective': 'Collective',
         'card.angle_line.story': 'One fix, told in everyday words.',
         'card.angle_line.curve': 'How much of the work was avoidable, period after period.',
-        'card.angle_line.collective': 'How many fixes the measure confirmed, and where.',
+        'card.angle_line.collective': 'How many fixes were confirmed by observation, and where.',
         'card.format.png': 'Image (PNG)',
         'card.format.svg': 'Image to print or scale (SVG)',
         'card.format.jxl': 'Smaller image to archive (JPEG XL)',
@@ -2437,7 +2437,7 @@
         'card.copy.intro': 'Pick what to tell and a closed period. The Hub writes every figure and sentence; you add a title, a team name and, for a story, an everyday name for the action. The card is signed, so anyone can check that its figures have not changed.',
         'card.copy.engineOff': 'This Hub\'s engine cannot make cards yet. An administrator updates the engine to turn them on.',
         'card.copy.optionsFailed': 'The Hub did not say what this period holds. Try again in a moment.',
-        'card.copy.noFix': 'No fix of this period is confirmed by the measure yet. A fix counts once its problem stays away on the days after it is marked done.',
+        'card.copy.noFix': 'No fix of this period is confirmed by observation yet. A fix counts once its problem stays away on the days after it is marked done.',
         'card.copy.fixesWait': 'The list appears once the period can make a card.',
         'card.copy.defaultPill': 'Largest volume before the fix',
         'card.copy.labelHint': 'What a person was doing: "Showing a cart", "Paying an order". Without one, the card says "For one action in the application".',
@@ -2486,7 +2486,7 @@
         'card.figure.threshold_ms': 'Alert threshold the card cites',
         'card.figure.last_waste_permille': 'Share of the work that was avoidable, period of the card',
         'card.figure.previous_waste_permille': 'Share of the work that was avoidable, period before',
-        'card.figure.confirmed_fixes_count': 'Fixes confirmed by measurement',
+        'card.figure.confirmed_fixes_count': 'Fixes confirmed by observation',
         'card.figure.services_count': 'Services concerned',
         'card.figure_ms': '{n} milliseconds',
         'card.period_name.week': 'the week of {day}',
@@ -2558,7 +2558,7 @@
         'card.facts.sampled': 'Figures cover {percent} of traffic. The card says so in its scope, under the figures.',
         'card.facts.aria': 'What the period holds',
         'card.legend.fix': 'Which fix',
-        'card.legend.fix.small': 'confirmed by the measure in {period}',
+        'card.legend.fix.small': 'confirmed by observation in {period}',
         'card.fix.all': 'Show all {count}',
         'card.fix.in': 'in {service}',
         'card.fix.done': 'fixed on {day}',

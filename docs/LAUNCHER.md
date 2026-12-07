@@ -449,7 +449,7 @@ the Hub's engine has no `card` subcommand, a banner says so in place of the sect
 
 The form reads in the order one decides. What to tell is a story (one confirmed fix, in everyday
 words), a curve (how much of the work was avoidable, period after period) or a collective (how many
-fixes the measure confirmed, and where). The period is a week, month, quarter, half-year or year,
+fixes were confirmed by observation, and where). The period is a week, month, quarter, half-year or year,
 picked with arrows that stop at the last closed one, so a period still running cannot be chosen. It
 starts on the recap filter's period when that one is closed. Under it the screen says what the period
 holds before anything is signed: the days recorded and the sources, the days with a restart, the share
@@ -458,7 +458,7 @@ service of that environment: the service and namespace filters do not apply. A p
 cover shows the Hub's reason and disables Preview and Download; a curve whose previous period is not
 whole offers a story or a collective card instead.
 
-A story lists the fixes the measure confirmed in the period, the one with the largest volume before
+A story lists the fixes confirmed by observation in the period, the one with the largest volume before
 the fix picked first, beyond five behind Show all. Its everyday name is pre-filled from the name
 remembered for the endpoint, and a box remembers a new one for everybody, when your access holds
 `labels.write`; otherwise the box is disabled and a sentence says why, and the card still prints the
