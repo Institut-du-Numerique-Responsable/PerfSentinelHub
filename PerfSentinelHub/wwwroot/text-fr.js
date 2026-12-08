@@ -1138,7 +1138,7 @@
         'incidents.link.reason.intensity': 'Il pesait {ratio} fois sa part habituelle dans ces findings.',
         'incidents.link.reason.intensity_no_number': 'Il pesait plus que sa part habituelle dans ces findings.',
         'incidents.link.reason.intensity_new': 'Il n\'a pas de part habituelle : il est nouveau.',
-        'incidents.link.reason.intensity_unknown': 'Sa part dans l\'incident n\'est pas connue.',
+        'incidents.link.reason.intensity_unknown': 'Sa part ne peut pas être comparée à sa part habituelle\u00a0: l\'une des deux n\'est pas connue.',
         'incidents.link.reason.intensity_alone': 'C\'est le seul finding connu ici\u00a0: il n\'y a pas de part à comparer.',
         'incidents.link.reason.intensity_rate': 'Il tournait à {ratio} fois son rythme habituel.',
         'incidents.link.reason.intensity_rate_no_number': 'Il tournait au-dessus de son rythme habituel.',

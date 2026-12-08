@@ -347,7 +347,7 @@ rule, so an action that read confirmed after one clean sealed day can now read `
 example when the finding is rare, when only one or two clean days follow the action, or when
 the week before it is missing (a source or a ledger added that week, or days already past the
 retention purge). A report frozen before this rule keeps the label its confirmation had then,
-and the glossary that went with it.
+and the actions line of its glossary; its other glossary lines read as today's.
 
 A day a ledger overflowed its signature cap counts in the confirmation, while trends leave it
 out. A detection hidden in that overflow after a fix is not seen, so it can let the fix

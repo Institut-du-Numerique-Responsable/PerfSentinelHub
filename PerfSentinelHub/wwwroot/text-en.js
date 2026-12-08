@@ -1076,7 +1076,7 @@
         'incidents.link.reason.intensity': 'It weighed {ratio} times its usual share of these findings.',
         'incidents.link.reason.intensity_no_number': 'It weighed more than its usual share of these findings.',
         'incidents.link.reason.intensity_new': 'It has no usual share: it is new.',
-        'incidents.link.reason.intensity_unknown': 'Its share of the incident is not known.',
+        'incidents.link.reason.intensity_unknown': 'Its share cannot be compared with its usual share: one of the two is not known.',
         'incidents.link.reason.intensity_alone': 'It is the only known finding here: there is no share to compare.',
         'incidents.link.reason.intensity_rate': 'It ran {ratio} times its usual rate.',
         'incidents.link.reason.intensity_rate_no_number': 'It ran above its usual rate.',
