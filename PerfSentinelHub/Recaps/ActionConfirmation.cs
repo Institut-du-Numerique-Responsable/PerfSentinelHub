@@ -36,10 +36,13 @@ public static class ActionConfirmation
         return pre.Count > 0 && post.Count > 0 && Drops(pre, post) ? "confirmed" : "awaiting";
     }
 
-    // Traffic is the exposure only when every compared day has it, sealed sources otherwise.
+    // Traffic is the exposure when every compared day counts it, sealed sources otherwise. A side that
+    // counted no trace at all saw no traffic, and an idle service proves no drop.
     private static bool Drops(List<ConfirmationDay> pre, List<ConfirmationDay> post)
     {
-        var traffic = pre.Concat(post).All(day => day.Traces > 0);
+        var traffic = pre.Concat(post).All(day => day.Traces is not null);
+        if (traffic && (pre.Sum(day => day.Traces) == 0 || post.Sum(day => day.Traces) == 0))
+            return false;
         List<DayCount> before = [.. pre.Select(day => Count(day, traffic))];
         List<DayCount> after = [.. post.Select(day => new DayCount(0, Count(day, traffic).Exposure))];
         var result = RateRatio.Compare(

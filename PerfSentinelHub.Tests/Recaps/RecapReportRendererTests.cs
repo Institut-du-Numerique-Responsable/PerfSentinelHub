@@ -594,6 +594,30 @@ public sealed partial class RecapReportRendererTests
         Assert.Contains("Sources without a detection volume: svc-quiet.", visible, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_report_frozen_before_the_rate_test_keeps_its_confirmed_label()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var old = snapshot with
+        {
+            Priorities = [.. snapshot.Priorities.Select(p => p with { Action = p.Action! with { RateTested = null } })]
+        };
+
+        string Label(RecapSnapshot frozen, string lang) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
+
+        Assert.Contains("Done, confirmed by the engine", Label(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation ", Label(RecapViews.Frozen(old), HubLang.En),
+            StringComparison.Ordinal);
+        Assert.Contains("confirmée par l'observation ", Label(RecapViews.Frozen(old), HubLang.Fr),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("dropped clearly", Label(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed: detections dropped clearly", Label(snapshot, HubLang.En),
+            StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation: detections dropped clearly",
+            Label(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+    }
+
     // Every gap, every action state, a partial carbon figure, a cut read and an unnamed row.
     private static RecapSnapshot Everything()
     {

@@ -314,14 +314,25 @@ differently in a filtered and in an unfiltered recap. It is confirmed when the s
 after the done day (plus `GraceDays` when a Jira ticket tracks the action) hold no detection
 and the drop against the 7 days before the done day is clear: the upper end of the 95 %
 interval of the rate ratio is below 1. A finding detected three times a day needs two clean
-sealed days, a rare one (once or twice a week) can stay `awaiting` for good, and that is
-intended: too few detections before cannot show a drop. The recap, the share cards and the Jira
-comment apply this one rule. Any detection after that day contradicts it (it reads `came_back`
-if a clean sealed day came first), a straggling trace or a slow
-deployment included, so mark it done again once the fix has actually shipped. Actions and their events are
-never purged, not with their finding and not by retention, so the tables only grow. Labels
-are Hub-wide as well, and are not purged either: an endpoint's name and a service's name both
-outlive the findings they named.
+sealed days. A finding seen once or twice in the week before can take weeks or months of
+clean sealed days to confirm, and reads `awaiting` until then: that is intended. A service
+that ran no traffic after the fix stays `awaiting` too. The recap, the share cards and the
+Jira comment apply this one rule. Any detection after that day contradicts it (it reads
+`came_back` if a clean sealed day came first), a straggling trace or a slow deployment
+included, so mark it done again once the fix has actually shipped. Actions and their events
+are never purged, not with their finding and not by retention, so the tables only grow.
+Labels are Hub-wide as well, and are not purged either: an endpoint's name and a service's
+name both outlive the findings they named.
+
+The live recap, the share cards and the Jira sync judge every done action again under this
+rule, so an action that read confirmed after one clean sealed day can now read `awaiting`.
+That happens most when the week before the action is missing: a source or a ledger added that
+week, or days already past the retention purge. A report frozen before this rule keeps the
+label its confirmation had then.
+
+A day a ledger overflowed its signature cap counts in the confirmation, while trends leave it
+out. A detection hidden in that overflow after a fix is not seen, so it can let the fix
+confirm.
 
 A recap reads the findings in up to four reads: the period with its acknowledged findings,
 the period without them, the closed days of a period in progress, and the previous window.

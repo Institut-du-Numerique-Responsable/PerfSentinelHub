@@ -963,6 +963,8 @@ public sealed class RecapServiceTests : IAsyncLifetime
         var snapshot = await RecapAsync();
 
         Assert.Equal("confirmed", Assert.Single(snapshot.Priorities).Action!.Confirmation);
+        Assert.True(snapshot.Priorities[0].Action!.RateTested);
+        Assert.True(Assert.Single(RecapViews.Pilotage(snapshot).Priorities).Action!.RateTested);
         Assert.Equal(1, snapshot.Tiles.Actions.Confirmed);
     }
 

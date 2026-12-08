@@ -338,16 +338,27 @@ confirmée quand les jours scellés après le jour où elle a été terminée (p
 quand un ticket Jira suit l'action) ne portent aucune détection et que la baisse par rapport
 aux 7 jours qui précèdent ce jour est nette : la limite haute de l'intervalle à 95 % du
 rapport de taux est inférieure à 1. Un finding détecté trois fois par jour demande deux jours
-scellés propres, un finding rare (une ou deux fois par semaine) peut rester `awaiting` pour
-toujours, et c'est voulu : trop peu de détections avant ne peuvent pas montrer une baisse. Le
-récap, les cartes à partager et le commentaire Jira appliquent cette même règle. Toute
-détection après ce jour la contredit (elle se lit `came_back` si un jour scellé sans détection
-l'a précédée), une trace
-retardataire ou un déploiement lent compris : marquez-la de nouveau terminée une fois le
-correctif réellement livré. Les actions et leurs événements ne sont jamais purgés, ni avec
-leur finding ni par la rétention, donc les tables ne font que grossir. Les libellés sont
-aussi communs à tout le Hub et jamais purgés : le nom d'un endpoint comme celui d'un service
-survit aux findings qu'il nommait.
+scellés propres. Un finding vu une ou deux fois dans la semaine d'avant peut demander des
+semaines ou des mois de jours scellés propres avant d'être confirmé, et se lit `awaiting`
+jusque-là : c'est voulu. Un service qui n'a eu aucun trafic après la correction reste aussi
+`awaiting`. Le récap, les cartes à partager et le commentaire Jira appliquent cette même
+règle. Toute détection après ce jour la contredit (elle se lit `came_back` si un jour scellé
+sans détection l'a précédée), une trace retardataire ou un déploiement lent compris :
+marquez-la de nouveau terminée une fois le correctif réellement livré. Les actions et leurs
+événements ne sont jamais purgés, ni avec leur finding ni par la rétention, donc les tables ne
+font que grossir. Les libellés sont aussi communs à tout le Hub et jamais purgés : le nom d'un
+endpoint comme celui d'un service survit aux findings qu'il nommait.
+
+Le récap en direct, les cartes à partager et la synchronisation Jira jugent de nouveau chaque
+action terminée avec cette règle : une action qui se lisait confirmée après un jour scellé
+propre peut maintenant se lire `awaiting`. C'est surtout le cas quand la semaine qui précède
+l'action manque : une source ou un registre ajouté cette semaine-là, ou des jours déjà passés
+sous la purge de rétention. Un rapport figé avant cette règle garde le libellé que sa
+confirmation avait alors.
+
+Un jour où un registre a dépassé son plafond de signatures compte dans la confirmation, alors
+que les tendances l'écartent. Une détection cachée dans ce dépassement après une correction
+n'est pas vue, et peut donc laisser la correction se confirmer.
 
 Un récap lit les findings en quatre lectures au plus : la période avec ses findings acquittés,
 la période sans eux, les jours clos d'une période en cours, et la fenêtre précédente. Les priorités

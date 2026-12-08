@@ -230,11 +230,17 @@ public static class RecapText
             CultureInfo.InvariantCulture);
     }
 
-    public static string Confirmation(string? state, string view = "tech", string lang = HubLang.En)
+    /// <summary>
+    ///     The label of a done action's verdict. A report frozen before the rate test keeps the label its
+    ///     confirmed had then, one clean sealed day: <paramref name="rateTested" /> is false for it.
+    /// </summary>
+    public static string Confirmation(
+        string? state, string view = "tech", string lang = HubLang.En, bool rateTested = true)
     {
         var pilotage = view == RecapViewNames.Pilotage ? ".pilotage" : "";
         return state switch
         {
+            "confirmed" when !rateTested => T(lang, "recap.confirm.confirmed.day" + pilotage),
             "confirmed" or "awaiting" => T(lang, "recap.confirm." + state + pilotage),
             "contradicted" or "came_back" => T(lang, "recap.confirm." + state),
             _ => ""

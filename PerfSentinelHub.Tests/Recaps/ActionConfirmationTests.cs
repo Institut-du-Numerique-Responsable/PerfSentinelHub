@@ -26,7 +26,7 @@ public sealed class ActionConfirmationTests
     }
 
     [Fact]
-    public void A_rare_finding_never_confirms_on_one_detection()
+    public void One_detection_in_the_week_before_does_not_confirm_after_30_clean_days()
     {
         ConfirmationDay[] before =
             [.. Enumerable.Range(Done - 7, 7).Select(day => Day(day, day == Done - 5 ? 1 : 0))];
@@ -67,6 +67,31 @@ public sealed class ActionConfirmationTests
         [
             .. ThreeADay.Select(day => day with { Traces = day.Day == Done - 7 ? null : 1000 }),
             Day(Done + 1, 0) with { Traces = 100 }, Day(Done + 2, 0) with { Traces = 100 }
+        ];
+
+        Assert.Equal("confirmed", Judge(days));
+    }
+
+    [Fact]
+    public void Idle_days_after_the_fix_do_not_confirm()
+    {
+        // The service ran no traffic after the fix: no detection proves nothing.
+        ConfirmationDay[] days =
+        [
+            .. ThreeADay.Select(day => day with { Traces = 1000 }),
+            Day(Done + 1, 0) with { Traces = 0 }, Day(Done + 2, 0) with { Traces = 0 }
+        ];
+
+        Assert.Equal("awaiting", Judge(days));
+    }
+
+    [Fact]
+    public void A_day_without_a_trace_count_after_the_fix_counts_sealed_sources()
+    {
+        ConfirmationDay[] days =
+        [
+            .. ThreeADay.Select(day => day with { Traces = 1000 }),
+            Day(Done + 1, 0), Day(Done + 2, 0) with { Traces = 100 }
         ];
 
         Assert.Equal("confirmed", Judge(days));

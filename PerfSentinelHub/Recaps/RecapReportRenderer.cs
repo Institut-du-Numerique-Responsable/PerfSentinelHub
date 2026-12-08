@@ -642,7 +642,7 @@ public static partial class RecapReportRenderer
         {
             "todo" => State("none", page.T("recap.state.todo")),
             InProgress => State(InProgress, page.T("recap.state.in_progress")),
-            _ => DoneState(page, action.Confirmation)
+            _ => DoneState(page, action)
         };
         var done = action is { Status: "done", DoneAtMs: not null };
         var at = TimeTag(page, done ? action.DoneAtMs!.Value : action.UpdatedAtMs);
@@ -689,9 +689,10 @@ public static partial class RecapReportRenderer
         return "<span class=\"owner\"" + title + ">" + E(owner.Text) + SpanEnd;
     }
 
-    private static string DoneState(Page page, string? confirmation)
+    private static string DoneState(Page page, RecapAction action)
     {
-        var label = RecapText.Confirmation(confirmation, page.Snapshot.View, page.Lang);
+        var confirmation = action.Confirmation;
+        var label = RecapText.Confirmation(confirmation, page.Snapshot.View, page.Lang, action.RateTested is true);
         return label.Length > 0
             ? State(confirmation!, page.T("recap.state.done_with", ("label", label.ToLowerInvariant())))
             : State("none", page.T("recap.state.done"));

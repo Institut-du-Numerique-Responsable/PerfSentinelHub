@@ -773,10 +773,13 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   done day before any clean sealed day, `came_back` that it is detected after one. With no
   detection since, the detections of the days sealed at a reachable source of the finding in the
   7 days before are compared with the sealed days after, as a rate ratio over the traces
-  analyzed, or over the sealed sources when one of those days has no trace count. `confirmed`
-  needs the upper end of the ratio's 95 % interval below 1. `awaiting` covers the rest: no day
-  sealed yet on either side, or not enough evidence yet. A source that is unreachable never
-  confirms. The judgment stays within the filters of the request. With
+  analyzed, or over the sealed sources when one of those days has no trace count. When every
+  day has one and either side analyzed no trace at all, the action reads `awaiting`. `confirmed`
+  needs the upper end of the ratio's 95 % interval below 1. `awaiting` covers the rest: no
+  sealed day in the 7 days before the action, none after it yet, or not enough evidence yet. A
+  source that is unreachable never confirms. `rate_tested: true` marks a confirmation from this
+  test; it is absent from a report frozen before it, whose `confirmed` meant one clean sealed day
+  and which keeps that label. The judgment stays within the filters of the request. With
   `Hub:Jira`, an action that follows a ticket also carries `jira`, the ticket as last read (see
   [The Jira link](#the-jira-link)), and its days count from the done day plus `Hub:Jira:GraceDays`,
   over its own signature and its members'. A finding that is a member shows that action, with

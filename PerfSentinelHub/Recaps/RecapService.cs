@@ -454,7 +454,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                     new RecapActionEvent(item.FromStatus, item.ToStatus, item.Owner, item.OwnerDisplay, item.By,
                         item.AtMs))
             ],
-            jira);
+            jira,
+            RateTested: confirmation is null ? null : true);
     }
 
     // ------------------------------------------------------------ labels

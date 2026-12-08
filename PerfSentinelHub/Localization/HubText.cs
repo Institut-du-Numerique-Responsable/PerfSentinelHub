@@ -70,7 +70,7 @@ public static class HubText
         ["recap.help.pilotage.co2"] =
             "A rough estimate of the share of carbon that falls to this unnecessary work, in proportion to its operations. It gives a scale, not an exact figure or what a fix would cut.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
-        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem went unseen for a full day after the action was marked done.",
+        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem clearly went down after the action was marked done, compared with the week before.",
         ["recap.help.pilotage.prio"] =
             "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
@@ -148,6 +148,9 @@ public static class HubText
         ["recap.trend.basis.days"] = "per day covered and per source, not normalised on traffic",
         ["recap.confirm.confirmed"] = "Confirmed: detections dropped clearly",
         ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation: detections dropped clearly",
+        // A report frozen before the rate test: its confirmed meant one clean sealed day.
+        ["recap.confirm.confirmed.day"] = "Confirmed by the engine",
+        ["recap.confirm.confirmed.day.pilotage"] = "Confirmed by observation",
         ["recap.confirm.contradicted"] = "Still detected",
         ["recap.confirm.came_back"] = "Came back",
         ["recap.confirm.awaiting"] = "No detection yet, not enough evidence",
@@ -397,7 +400,7 @@ public static class HubText
         ["recap.help.pilotage.co2"] =
             "Une estimation grossière de la part du carbone qui revient à ce travail inutile, au prorata de ses opérations. Elle donne un ordre de grandeur, pas un chiffre exact ni ce qu'une correction retirerait.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
-        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème n'a plus été vu pendant une journée complète une fois l'action passée à «\u00a0Terminée\u00a0».",
+        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème a nettement baissé une fois l'action passée à «\u00a0Terminée\u00a0», par rapport à la semaine d'avant.",
         ["recap.help.pilotage.prio"] =
             "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =
@@ -478,6 +481,8 @@ public static class HubText
         ["recap.trend.basis.days"] = "par jour couvert et par source, sans normalisation sur le trafic",
         ["recap.confirm.confirmed"] = "Confirmée\u00a0: les détections ont nettement baissé",
         ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation\u00a0: les détections ont nettement baissé",
+        ["recap.confirm.confirmed.day"] = "Confirmée par le moteur",
+        ["recap.confirm.confirmed.day.pilotage"] = "Confirmée par l'observation",
         ["recap.confirm.contradicted"] = "Toujours détecté",
         ["recap.confirm.came_back"] = "Revenu",
         ["recap.confirm.awaiting"] = "Pas de détection pour l'instant, pas encore assez de preuves",

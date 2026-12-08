@@ -33,7 +33,7 @@ public static class RecapSnapshots
                 [
                     new RecapActionEvent("todo", "done", "alice.martin@acme.com", null, "alice",
                         GeneratedAtMs - 3600000)
-                ]),
+                ], RateTested: true),
             $"sig-TECH-{rank}", Endpoint, template, $"{Suggestion} with `batch_size` set",
             new RecapFix($"{Fix} use a join", "ef", "https://example.test/ref"),
             new RecapCodeLocation("TechOnly.load", File, 42, null), Confidence);

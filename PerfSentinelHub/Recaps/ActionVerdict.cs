@@ -22,8 +22,6 @@ public sealed record ActionJudgement(
 /// </summary>
 public static class ActionVerdict
 {
-    private const long DayMs = 86_400_000;
-
     /// <summary>The first day the evidence of these bases is read from: the week before the earliest done day.</summary>
     public static int FromDay(IEnumerable<ActionBasis> bases)
     {
@@ -112,7 +110,8 @@ public static class ActionVerdict
 
     private static ActionBasis Basis(string signature, IEnumerable<string> members, long doneAtMs, int referenceDay)
     {
+        // The done day is the reference day of an action no ticket tracks.
         return new ActionBasis(new HashSet<string>([signature, .. members], StringComparer.Ordinal),
-            (int)(doneAtMs / DayMs), referenceDay);
+            ActionConfirmation.ReferenceDay(doneAtMs, false, 0), referenceDay);
     }
 }
