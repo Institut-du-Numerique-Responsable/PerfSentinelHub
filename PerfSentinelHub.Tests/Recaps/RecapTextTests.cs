@@ -87,20 +87,37 @@ public sealed class RecapTextTests
 
     [Theory]
     [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech", "en",
-        "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.31 to 0.8")]
+        "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.314 to 0.795")]
     [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage", "en",
         "against the previous period, per trace of the service")]
+    // No upper end: the interval reads "from {low}", never "to" a limit.
     [InlineData("up", 2.5, 1.4, null, "total", "tech", "en",
-        "Detections per trace, normalised on the total traffic, against the previous period: ×2.5, 95% interval 1.4 to no upper limit")]
+        "Detections per trace across all services, against the previous period: ×2.5, 95% interval from 1.4, no upper limit")]
     [InlineData("up", 2.0, 1.5, double.PositiveInfinity, "total", "tech", "en",
-        "Detections per trace, normalised on the total traffic, against the previous period: ×2, 95% interval 1.5 to no upper limit")]
+        "Detections per trace across all services, against the previous period: ×2, 95% interval from 1.5, no upper limit")]
     [InlineData("flat", 1.04, 0.9, 1.2, "days", "tech", "en",
-        "Detections per covered day, not normalised on traffic, against the previous period: ×1, 95% interval 0.9 to 1.2")]
+        "Detections per day covered and per source, not normalised on traffic, against the previous period: ×1.04, 95% interval 0.9 to 1.2")]
+    [InlineData("flat", 1.0, 0.9, 1.1, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1, 95% interval 0.9 to 1.1")]
     [InlineData("up", 12.34, 0.0, 1234.5, "service", "tech", "en",
-        "Detections per trace of the service, against the previous period: ×12, 95% interval 0 to 1,200")]
+        "Detections per trace of the service, against the previous period: ×12.3, 95% interval 0 to 1,230")]
+    // Three significant figures, one more while a bound would round to 1 and read as no change.
+    [InlineData("up", 1.04, 1.01, 1.07, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.04, 95% interval 1.01 to 1.07")]
+    [InlineData("up", 1.05, 1.0004, 1.1, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.05, 95% interval 1.0004 to 1.1")]
+    [InlineData("down", 0.97, 0.9, 0.9996, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.97, 95% interval 0.9 to 0.9996")]
+    // The ceiling of six figures: a bound that still rounds to 1 prints as 1.
+    [InlineData("up", 1.5, 1.0000004, 2.0, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.5, 95% interval 1 to 2")]
+    // A small rate ratio keeps its figures: no three-decimal cap.
+    [InlineData("down", 0.00042, 0.00031, 0.0006, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.00042, 95% interval 0.00031 to 0.0006")]
     // No ratio when nothing was detected before: the interval has nothing to say about a factor.
     [InlineData("up", null, 1.4, 9.0, "days", "tech", "en",
-        "against the previous period, per covered day, not normalised on traffic")]
+        "against the previous period, per day covered and per source, not normalised on traffic")]
+    [InlineData("up", 2.0, null, 3.0, "service", "tech", "en", "against the previous period, per trace of the service")]
     // A report frozen before the statistics carries no exposure.
     [InlineData("up", null, null, null, null, "tech", "en", "against the previous period")]
     [InlineData("new", null, null, null, null, "tech", "en", "against the previous period")]
@@ -115,13 +132,17 @@ public sealed class RecapTextTests
 
     [Theory]
     [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech",
-        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, intervalle à 95\u202f% de 0,31 à 0,8")]
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, intervalle à 95\u202f% de 0,314 à 0,795")]
     [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage",
         "par rapport à la période précédente, par trace du service")]
     [InlineData("up", 2.5, 1.4, null, "total", "tech",
-        "Détections par trace, normalisées sur le trafic total, par rapport à la période précédente\u00a0: ×2,5, intervalle à 95\u202f% de 1,4 à sans borne haute")]
+        "Détections par trace, tous services confondus, par rapport à la période précédente\u00a0: ×2,5, intervalle à 95\u202f% à partir de 1,4, sans borne haute")]
     [InlineData("up", 12.34, 0.0, 1234.5, "days", "tech",
-        "Détections par jour couvert, sans normalisation sur le trafic, par rapport à la période précédente\u00a0: ×12, intervalle à 95\u202f% de 0 à 1\u202f200")]
+        "Détections par jour couvert et par source, sans normalisation sur le trafic, par rapport à la période précédente\u00a0: ×12,3, intervalle à 95\u202f% de 0 à 1\u202f230")]
+    [InlineData("up", 1.04, 1.01, 1.07, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×1,04, intervalle à 95\u202f% de 1,01 à 1,07")]
+    [InlineData("down", 0.00042, 0.00031, 0.0006, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,00042, intervalle à 95\u202f% de 0,00031 à 0,0006")]
     [InlineData("up", null, null, null, null, "tech", "par rapport à la période précédente")]
     public void TrendTitle_matches_the_launcher_in_french(string trend, double? ratio, double? low, double? high,
         string? exposure, string view, string expected)

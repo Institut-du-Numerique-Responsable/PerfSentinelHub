@@ -815,12 +815,12 @@ public sealed partial class RecapReportRendererTests
     {
         var html = Decoded(Html(WithTestedTrend()));
 
-        const string title = "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.31 to 0.8";
+        const string title = "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.314 to 0.795";
         Assert.Contains("data-trend=\"down\" title=\"" + title + "\">-50%<span class=\"visually-hidden\"> " + title +
                         "</span></span>", html, StringComparison.Ordinal);
         // A move without an upper end says so, and never prints one.
-        Assert.Contains("Detections per covered day, not normalised on traffic, against the previous period: ×0.5, " +
-                        "95% interval 0.31 to no upper limit", html, StringComparison.Ordinal);
+        Assert.Contains("Detections per day covered and per source, not normalised on traffic, against the previous " +
+                        "period: ×0.5, 95% interval from 0.314, no upper limit", html, StringComparison.Ordinal);
         var visible = Visible(html);
         Assert.DoesNotContain("Infinity", visible, StringComparison.Ordinal);
         Assert.DoesNotContain("NaN", visible, StringComparison.Ordinal);
@@ -843,7 +843,7 @@ public sealed partial class RecapReportRendererTests
         var html = Decoded(Encoding.UTF8.GetString(RecapReportRenderer.Render(WithTestedTrend(), HubLang.Fr)));
 
         Assert.Contains("Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, " +
-                        "intervalle à 95\u202f% de 0,31 à 0,8", html, StringComparison.Ordinal);
+                        "intervalle à 95\u202f% de 0,314 à 0,795", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -865,7 +865,7 @@ public sealed partial class RecapReportRendererTests
         Assert.DoesNotContain("visually-hidden\">", html, StringComparison.Ordinal);
         // The engineering report names the cause and keeps the figures.
         Assert.Contains("data-trend=\"not_enough_data\" title=\"Detections per trace of the service, against the " +
-                        "previous period: ×2.5, 95% interval 0.31 to 0.8\">too few detections<span",
+                        "previous period: ×2.5, 95% interval 0.314 to 0.795\">too few detections<span",
             Decoded(Html(snapshot)), StringComparison.Ordinal);
     }
 

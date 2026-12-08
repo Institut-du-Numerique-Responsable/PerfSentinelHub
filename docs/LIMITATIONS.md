@@ -290,6 +290,10 @@ to show (Gu et al. 2008). `p_value` is the exact test's and ignores `φ`, while 
 is widened by `√φ`: a finding can show a p-value under 0.05 and still read `flat` when the
 dispersion takes the change in. The trend follows the interval.
 
+The 95 % level is per finding. A recap tests every finding it ranks, with no correction for
+testing many at once, so about 5 in 100 findings with no real change still read `up` or `down`:
+fewer when the test is conservative, more when a burst the dispersion missed reads as a move.
+
 Sampling leaves the rate as it is, since the daemon counts the detections and the traces after
 it samples. The `days` exposure (`normalized: false`) is a rate per source and covered day: it
 assumes each covered day carried the same traffic, which a weekend, a holiday or a release

@@ -2574,35 +2574,51 @@ test("the Management view words the trends the test could not read plainly", () 
 });
 
 test("a trend's title gives its basis, its ratio and its interval", () => {
+    const title = (item) => PSL.trendTitle({trend: "up", exposure: "service", ...item}, "tech");
+    const per = "Detections per trace of the service, against the previous period: ";
     const tested = {trend: "down", change: -0.5, rate_ratio: 0.5, ci_low: 0.3144, ci_high: 0.7952, exposure: "service"};
-    assert.equal(PSL.trendTitle(tested, "tech"),
-        "Detections per trace of the service, against the previous period: \u00d70.5, 95% interval 0.31 to 0.8");
+    assert.equal(PSL.trendTitle(tested, "tech"), per + "\u00d70.5, 95% interval 0.314 to 0.795");
     assert.equal(PSL.trendTitle(tested, "pilotage"), "against the previous period, per trace of the service");
-    assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 2.5, ci_low: 1.4, ci_high: null, exposure: "total"}, "tech"),
-        "Detections per trace, normalised on the total traffic, against the previous period: "
-        + "\u00d72.5, 95% interval 1.4 to no upper limit");
     assert.equal(PSL.trendTitle({trend: "flat", rate_ratio: 1.04, ci_low: 0.9, ci_high: 1.2, exposure: "days"}, "tech"),
-        "Detections per covered day, not normalised on traffic, against the previous period: "
-        + "\u00d71, 95% interval 0.9 to 1.2");
-    assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 12.34, ci_low: 0, ci_high: 1234.5, exposure: "service"}, "tech"),
-        "Detections per trace of the service, against the previous period: \u00d712, 95% interval 0 to 1,200");
+        "Detections per day covered and per source, not normalised on traffic, against the previous period: "
+        + "\u00d71.04, 95% interval 0.9 to 1.2");
+    assert.equal(title({rate_ratio: 1, ci_low: 0.9, ci_high: 1.1}), per + "\u00d71, 95% interval 0.9 to 1.1");
+    assert.equal(title({rate_ratio: 12.34, ci_low: 0, ci_high: 1234.5}), per + "\u00d712.3, 95% interval 0 to 1,230");
+    // Three significant figures, one more while a bound would round to 1 and read as no change.
+    assert.equal(title({rate_ratio: 1.04, ci_low: 1.01, ci_high: 1.07}), per + "\u00d71.04, 95% interval 1.01 to 1.07");
+    assert.equal(title({rate_ratio: 1.05, ci_low: 1.0004, ci_high: 1.1}), per + "\u00d71.05, 95% interval 1.0004 to 1.1");
+    assert.equal(title({rate_ratio: 0.97, ci_low: 0.9, ci_high: 0.9996}), per + "\u00d70.97, 95% interval 0.9 to 0.9996");
+    // The ceiling of six figures: a bound that still rounds to 1 prints as 1.
+    assert.equal(title({rate_ratio: 1.5, ci_low: 1.0000004, ci_high: 2}), per + "\u00d71.5, 95% interval 1 to 2");
+    // A small rate ratio keeps its figures: no three-decimal cap.
+    assert.equal(title({trend: "down", rate_ratio: 0.00042, ci_low: 0.00031, ci_high: 0.0006}),
+        per + "\u00d70.00042, 95% interval 0.00031 to 0.0006");
+});
+
+test("a trend with no upper end reads from its lower end", () => {
+    const open = "Detections per trace across all services, against the previous period: ";
+    assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 2.5, ci_low: 1.4, ci_high: null, exposure: "total"}, "tech"),
+        open + "\u00d72.5, 95% interval from 1.4, no upper limit");
     assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 2, ci_low: 1.5, ci_high: Infinity, exposure: "total"}, "tech"),
-        "Detections per trace, normalised on the total traffic, against the previous period: "
-        + "\u00d72, 95% interval 1.5 to no upper limit");
+        open + "\u00d72, 95% interval from 1.5, no upper limit");
+    assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 2.5, ci_low: 1.4, exposure: "total"}, "pilotage"),
+        "against the previous period, per trace across all services");
 });
 
 test("a trend's title falls back to the basis, then to the plain title, and never prints a non-number", () => {
     // Nothing was detected before: there is no ratio, so no factor to give.
     assert.equal(PSL.trendTitle({trend: "up", rate_ratio: null, ci_low: 1.4, ci_high: 9, exposure: "days"}, "tech"),
-        "against the previous period, per covered day, not normalised on traffic");
+        "against the previous period, per day covered and per source, not normalised on traffic");
+    assert.equal(PSL.trendTitle({trend: "up", rate_ratio: 2, ci_low: null, ci_high: 3, exposure: "service"}, "tech"),
+        "against the previous period, per trace of the service");
     // A report frozen before the statistics, a trend the test did not run on, and a figure that is not a number.
     assert.equal(PSL.trendTitle({trend: "up", change: 0.35}, "tech"), "against the previous period");
     assert.equal(PSL.trendTitle({trend: "new", exposure: "service", rate_ratio: 2, ci_low: 1, ci_high: 3}, "tech"),
         "against the previous period");
     assert.equal(PSL.trendTitle({trend: "up", exposure: "total", rate_ratio: NaN, ci_low: NaN, ci_high: NaN}, "tech"),
-        "against the previous period, per trace, normalised on the total traffic");
+        "against the previous period, per trace across all services");
     assert.equal(PSL.trendTitle({trend: "up", exposure: "total", rate_ratio: Infinity, ci_low: 1, ci_high: Infinity},
-        "tech"), "against the previous period, per trace, normalised on the total traffic");
+        "tech"), "against the previous period, per trace across all services");
 });
 
 test("an action's confirmation is named, anything else is left out", () => {

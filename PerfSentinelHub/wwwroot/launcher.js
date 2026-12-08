@@ -3746,10 +3746,10 @@
 
     /**
      * What a trend chip says when read closely, as RecapText.TrendTitle: the traffic the detections were set
-     * against and, in the engineering view, the rate ratio with its 95% interval, `no upper limit` when it has
-     * no upper end. A trend the test did not run on, a report frozen before the statistics (no exposure) and a
-     * figure that is not a number leave less: the basis alone, then the plain title. The server drops the
-     * exposure from the Management view, so the basis never reaches it in practice.
+     * against and, in the engineering view, the rate ratio with its 95% interval, `from {low}, no upper limit`
+     * when it has no upper end. A trend the test did not run on, a report frozen before the statistics (no
+     * exposure) and a figure that is not a number leave less: the basis alone, then the plain title. The server
+     * drops the exposure from the Management view, so the basis never reaches it in practice.
      * @param {{trend: string, rate_ratio?: number | null, ci_low?: number | null, ci_high?: number | null, exposure?: string | null}} item
      * @param {string} [view] `pilotage` for the Management words
      * @returns {string}
@@ -3762,12 +3762,10 @@
         const low = finiteOrNull(item.ci_low);
         const high = finiteOrNull(item.ci_high);
         if (view === 'pilotage' || ratio === null || low === null) return t('recap.trend.title.basis', {basis: basis});
-        return t('recap.trend.title.stats', {
-            basis: basis,
-            ratio: significant(ratio),
-            low: significant(low),
-            high: high === null ? t('recap.trend.unbounded') : significant(high)
-        });
+        const figures = {basis: basis, ratio: significant(ratio), low: significant(low)};
+        return high === null
+            ? t('recap.trend.title.stats.open', figures)
+            : t('recap.trend.title.stats', {...figures, high: significant(high)});
     }
 
     /**
@@ -3780,12 +3778,16 @@
     }
 
     /**
-     * Two significant figures, in the shown language's own digits.
+     * Three significant figures, in the shown language's own digits and with no cap on the decimals. A figure
+     * that rounds to 1 but is not 1 gets a digit more, up to six, so a bound of 1.004 never reads as no change.
      * @param {number} value
      * @returns {string}
      */
     function significant(value) {
-        return num(Number(value.toPrecision(2)));
+        let digits = 3;
+        let rounded = Number(value.toPrecision(digits));
+        while (rounded === 1 && value !== 1 && digits < 6) rounded = Number(value.toPrecision(++digits));
+        return num(rounded, {maximumFractionDigits: 20});
     }
 
     /**

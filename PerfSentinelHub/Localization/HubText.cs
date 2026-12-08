@@ -60,7 +60,7 @@ public static class HubText
         ["recap.help.tech.actions"] =
             "Declared by the team, checked by the engine: confirmed after a sealed day with no detection, still detected when it shows up after the done day.",
         ["recap.help.tech.prio"] =
-            "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when the 95% interval of the change in detections per trace leaves no doubt.",
+            "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when its 95% interval excludes no change.",
         ["recap.help.tech.moved"] =
             "Gone means not detected this period: a presumption, not proof that the fix shipped.",
         ["recap.help.pilotage.period"] =
@@ -141,10 +141,11 @@ public static class HubText
         ["recap.trend.title.basis"] = "against the previous period, {basis}",
         ["recap.trend.title.stats"] =
             "Detections {basis}, against the previous period: ×{ratio}, 95% interval {low} to {high}",
+        ["recap.trend.title.stats.open"] =
+            "Detections {basis}, against the previous period: ×{ratio}, 95% interval from {low}, no upper limit",
         ["recap.trend.basis.service"] = "per trace of the service",
-        ["recap.trend.basis.total"] = "per trace, normalised on the total traffic",
-        ["recap.trend.basis.days"] = "per covered day, not normalised on traffic",
-        ["recap.trend.unbounded"] = "no upper limit",
+        ["recap.trend.basis.total"] = "per trace across all services",
+        ["recap.trend.basis.days"] = "per day covered and per source, not normalised on traffic",
         ["recap.confirm.confirmed"] = "Confirmed by the engine",
         ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation",
         ["recap.confirm.contradicted"] = "Still detected",
@@ -386,7 +387,7 @@ public static class HubText
         ["recap.help.tech.actions"] =
             "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées après un jour scellé sans détection, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
         ["recap.help.tech.prio"] =
-            "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si l'intervalle à 95\u202f% de la variation des détections par trace ne laisse pas de doute.",
+            "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si son intervalle à 95\u202f% exclut l'absence de changement.",
         ["recap.help.tech.moved"] =
             "«\u00a0Disparu\u00a0» veut dire non détecté sur cette période\u00a0: une présomption, pas la preuve que le correctif est en production.",
         ["recap.help.pilotage.period"] =
@@ -470,10 +471,11 @@ public static class HubText
         ["recap.trend.title.basis"] = "par rapport à la période précédente, {basis}",
         ["recap.trend.title.stats"] =
             "Détections {basis}, par rapport à la période précédente\u00a0: ×{ratio}, intervalle à 95\u202f% de {low} à {high}",
+        ["recap.trend.title.stats.open"] =
+            "Détections {basis}, par rapport à la période précédente\u00a0: ×{ratio}, intervalle à 95\u202f% à partir de {low}, sans borne haute",
         ["recap.trend.basis.service"] = "par trace du service",
-        ["recap.trend.basis.total"] = "par trace, normalisées sur le trafic total",
-        ["recap.trend.basis.days"] = "par jour couvert, sans normalisation sur le trafic",
-        ["recap.trend.unbounded"] = "sans borne haute",
+        ["recap.trend.basis.total"] = "par trace, tous services confondus",
+        ["recap.trend.basis.days"] = "par jour couvert et par source, sans normalisation sur le trafic",
         ["recap.confirm.confirmed"] = "Confirmée par le moteur",
         ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation",
         ["recap.confirm.contradicted"] = "Toujours détecté",

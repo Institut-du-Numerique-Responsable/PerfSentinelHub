@@ -961,14 +961,18 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.trendText("not_enough_data", null, "pilotage"), "trop peu pour comparer");
     assert.equal(PSL.trendText("not_comparable", null, "pilotage"), "réglages modifiés");
     const tested = {trend: "down", rate_ratio: 0.5, ci_low: 0.3144, ci_high: 0.7952, exposure: "service"};
-    assert.equal(PSL.trendTitle(tested, "tech"), "Détections par trace du service, par rapport à la période précédente"
-        + "\u00a0: \u00d70,5, intervalle à 95\u202f% de 0,31 à 0,8");
+    const par = "Détections par trace du service, par rapport à la période précédente\u00a0: ";
+    assert.equal(PSL.trendTitle(tested, "tech"), par + "\u00d70,5, intervalle à 95\u202f% de 0,314 à 0,795");
     assert.equal(PSL.trendTitle({...tested, ci_high: null, exposure: "total"}, "tech"),
-        "Détections par trace, normalisées sur le trafic total, par rapport à la période précédente"
-        + "\u00a0: \u00d70,5, intervalle à 95\u202f% de 0,31 à sans borne haute");
+        "Détections par trace, tous services confondus, par rapport à la période précédente"
+        + "\u00a0: \u00d70,5, intervalle à 95\u202f% à partir de 0,314, sans borne haute");
     assert.equal(PSL.trendTitle({...tested, rate_ratio: 12.34, ci_low: 0, ci_high: 1234.5, exposure: "days"}, "tech"),
-        "Détections par jour couvert, sans normalisation sur le trafic, par rapport à la période précédente"
-        + "\u00a0: \u00d712, intervalle à 95\u202f% de 0 à 1\u202f200");
+        "Détections par jour couvert et par source, sans normalisation sur le trafic, par rapport à la période précédente"
+        + "\u00a0: \u00d712,3, intervalle à 95\u202f% de 0 à 1\u202f230");
+    assert.equal(PSL.trendTitle({...tested, rate_ratio: 1.04, ci_low: 1.01, ci_high: 1.07}, "tech"),
+        par + "\u00d71,04, intervalle à 95\u202f% de 1,01 à 1,07");
+    assert.equal(PSL.trendTitle({...tested, rate_ratio: 0.00042, ci_low: 0.00031, ci_high: 0.0006}, "tech"),
+        par + "\u00d70,00042, intervalle à 95\u202f% de 0,00031 à 0,0006");
     assert.equal(PSL.trendTitle(tested, "pilotage"), "par rapport à la période précédente, par trace du service");
     assert.equal(PSL.trendTitle({trend: "up", change: 0.35}, "tech"), "par rapport à la période précédente");
     assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée par le moteur");

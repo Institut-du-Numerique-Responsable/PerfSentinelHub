@@ -311,6 +311,11 @@ test exact et ignore `φ`, alors que l'intervalle est élargi de `√φ` : un fi
 une p-value sous 0,05 et se lire `flat` quand la dispersion absorbe l'écart. La tendance suit
 l'intervalle.
 
+Le niveau de 95 % vaut par finding. Un récap teste chaque finding qu'il classe, sans correction
+pour le grand nombre de tests simultanés : environ 5 findings sur 100 sans changement réel se
+lisent donc quand même `up` ou `down`, moins quand le test est conservateur, plus quand une
+rafale que la dispersion n'a pas vue se lit comme un mouvement.
+
 L'échantillonnage laisse le taux tel quel, puisque le daemon compte les détections et les
 traces après lui. L'exposition `days` (`normalized: false`) est un taux par source et par jour
 couvert : elle suppose que chaque jour couvert a porté le même trafic, ce qu'un week-end, un

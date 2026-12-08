@@ -26,6 +26,7 @@ public static class RecapText
         "A team can name its services and steps in the Hub, so this report speaks its language.";
 
     private const string CountName = "count";
+    private const int MaxSignificantDigits = 6;
 
     private static readonly string[] FrenchMonths =
         ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -185,10 +186,10 @@ public static class RecapText
     /// <summary>
     ///     What a trend chip says when read closely, as <c>trendTitle</c> writes it: the traffic the detections
     ///     were set against and, in the engineering view, the rate ratio with its 95% interval, which reads
-    ///     <c>no upper limit</c> when it has no upper end. A trend the test did not run on, a report frozen before
-    ///     the statistics (no <paramref name="exposure" />) and a figure that is not a number leave less: the basis
-    ///     alone, then the plain title. The server drops the exposure from the Management view, so the basis
-    ///     never reaches it in practice.
+    ///     <c>from {low}, no upper limit</c> when it has no upper end. A trend the test did not run on, a report
+    ///     frozen before the statistics (no <paramref name="exposure" />) and a figure that is not a number leave
+    ///     less: the basis alone, then the plain title. The server drops the exposure from the Management view, so
+    ///     the basis never reaches it in practice.
     /// </summary>
     public static string TrendTitle(string trend, double? ratio, double? low, double? high, string? exposure,
         string view, string lang)
@@ -199,9 +200,10 @@ public static class RecapText
         var basis = ("basis", T(lang, "recap.trend.basis." + exposure));
         if (view == RecapViewNames.Pilotage || Finite(ratio) is not { } factor || Finite(low) is not { } from)
             return T(lang, "recap.trend.title.basis", basis);
-        return T(lang, "recap.trend.title.stats", basis, ("ratio", Significant(factor, lang)),
-            ("low", Significant(from, lang)),
-            ("high", Finite(high) is { } to ? Significant(to, lang) : T(lang, "recap.trend.unbounded")));
+        var (ratioText, lowText) = (("ratio", Significant(factor, lang)), ("low", Significant(from, lang)));
+        return Finite(high) is { } to
+            ? T(lang, "recap.trend.title.stats", basis, ratioText, lowText, ("high", Significant(to, lang)))
+            : T(lang, "recap.trend.title.stats.open", basis, ratioText, lowText);
     }
 
     // The JSON never carries an infinity or a NaN, but a title that printed one would read as a bug.
@@ -210,11 +212,22 @@ public static class RecapText
         return value is { } number && double.IsFinite(number) ? number : null;
     }
 
-    // Two significant figures, as toPrecision(2) writes them, in the language's own digits.
+    // Three significant figures, as toPrecision(3) writes them, in the language's own digits and with no cap
+    // on the decimals. A figure that rounds to 1 but is not 1 gets a digit more, up to six, so a bound of
+    // 1.004 never reads as no change.
     private static string Significant(double value, string lang)
     {
-        return Number(
-            double.Parse(value.ToString("E1", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture), lang);
+        var digits = 3;
+        var rounded = RoundedTo(value, digits);
+        while (rounded == 1 && value != 1 && digits < MaxSignificantDigits)
+            rounded = RoundedTo(value, ++digits);
+        return rounded.ToString("#,0.###############", HubLang.Culture(lang));
+    }
+
+    private static double RoundedTo(double value, int digits)
+    {
+        return double.Parse(value.ToString("E" + (digits - 1), CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture);
     }
 
     public static string Confirmation(string? state, string view = "tech", string lang = HubLang.En)
