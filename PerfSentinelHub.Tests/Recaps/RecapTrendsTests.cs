@@ -60,14 +60,35 @@ public sealed class RecapTrendsTests
     [Fact]
     public void A_day_without_traffic_figures_falls_back_to_covered_days()
     {
-        var scenario = new Scenario().Side(Before, 250, 2).Side(During, 250, 6);
+        // The open windows reach one day further on each side, a day the closed windows leave out: a
+        // days exposure read on the open windows would see 40 more detections before and none after.
+        var windows = new TrendWindows(
+            new VolumeWindow(7, 11), new VolumeWindow(0, 4), new VolumeWindow(7, 10), new VolumeWindow(0, 3));
+        var scenario = new Scenario().Side(Before, 250, 2).Side(During, 250, 6).Side([4], 250, 40).Side([11], 250, 0);
         scenario.Days[5] = scenario.Days[5] with { TracesAnalyzed = null };
 
-        var trend = scenario.Trend();
+        var trend = scenario.Trend(windows: windows);
 
         Assert.Equal("days", trend.Exposure);
         Assert.False(trend.Normalized);
         Assert.Equal("up", trend.Trend);
+        Assert.Equal(3.0, trend.RateRatio!.Value, 1e-12);
+    }
+
+    [Fact]
+    public void A_restart_day_counts_its_source_once_and_sums_its_ledgers()
+    {
+        // Day 9 split across two ledgers of source a, three detections each: the same 6 as one ledger.
+        var scenario = new Scenario().Side(Before, 250, 2).Side(During, 250, 6);
+        scenario.Days[5] = scenario.Days[5] with { TracesAnalyzed = null };
+        scenario.Counts.RemoveAll(row => row.Day == 9);
+        scenario.Days.Add(new TrendLedgerDay("a", "a-restarted", 9, null, NoThresholds));
+        scenario.Counts.Add(Count(Signature, "a", 9, 3));
+        scenario.Counts.Add(new TrendCount(Signature, "a", "a-restarted", 9, 3));
+
+        var trend = scenario.Trend();
+
+        Assert.Equal("days", trend.Exposure);
         Assert.Equal(3.0, trend.RateRatio!.Value, 1e-12);
     }
 
@@ -233,10 +254,13 @@ public sealed class RecapTrendsTests
             return this;
         }
 
-        public RecapTrend Trend(RecapFinding? current = null, RecapFinding? previous = null, bool seenOnClosedDays = true)
+        public RecapTrend Trend(
+            RecapFinding? current = null, RecapFinding? previous = null, bool seenOnClosedDays = true,
+            TrendWindows? windows = null)
         {
             var index = TrendIndex.Of(new TrendDays(Days, Services, Counts));
-            return RecapTrends.Of(current ?? Finding(), previous ?? Finding(), seenOnClosedDays, Windows, index);
+            return RecapTrends.Of(
+                current ?? Finding(), previous ?? Finding(), seenOnClosedDays, windows ?? Windows, index);
         }
     }
 }

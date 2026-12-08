@@ -148,13 +148,17 @@ public static class RecapTrends
 
         var result = RateRatio.Compare(
             kPrev, tPrev, kCur, tCur, dispersion: RateRatio.Dispersion(previous, current));
-        var trend = !result.EnoughData ? "not_enough_data"
-            : result.CiLow > 1 ? "up"
-            : result.CiHigh < 1 ? "down"
-            : "flat";
         return new RecapTrend(
-            trend, result.Ratio - 1, result.Ratio, result.CiLow, result.CiHigh, result.PValue,
+            Decision(result), result.Ratio - 1, result.Ratio, result.CiLow, result.CiHigh, result.PValue,
             basis.Exposure != "days", basis.Exposure);
+    }
+
+    // Up or down only when the whole interval sits on one side of 1.
+    private static string Decision(RateRatioResult result)
+    {
+        if (!result.EnoughData) return "not_enough_data";
+        if (result.CiLow > 1) return "up";
+        return result.CiHigh < 1 ? "down" : "flat";
     }
 
     // One point per calendar day: every ledger of the scope that day, summed.
