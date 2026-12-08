@@ -344,8 +344,8 @@ sealed days. A finding seen once or twice in the week before can take weeks or m
 clean sealed days to confirm, and reads `awaiting` until then: that is intended. The rate is
 taken over the traces the finding's service appeared in, else over all the traces analyzed,
 else over the sealed sources, the order a trend follows: the service's traffic is unknown on a
-day the engine put some services under `_other`, and on every day once the Hub no longer holds
-the finding, and the total is unknown on a day without a trace count. A service that ran no
+day it has no count of its own beside an `_other` bucket, since it may sit in that bucket, and on
+every day once the Hub no longer holds the finding, and the total is unknown on a day without a trace count. A service that ran no
 traffic after the fix stays `awaiting` too, a retired one included, even while its source stays
 busy. So does an action whose finding's threshold differs between the week before and the days
 after, since a raised threshold silences detections as surely as a fix. The recap, the share cards and the

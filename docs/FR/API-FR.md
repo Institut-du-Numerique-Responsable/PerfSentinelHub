@@ -839,8 +839,8 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   les 7 jours d'avant sont comparées aux jours scellés d'après, en rapport de taux sur les traces
   où le service du finding est apparu, sinon sur les traces analysées, sinon sur les sources
   scellées : la première que chaque jour comparé connaît, l'ordre que suit une tendance. Le trafic
-  du service est inconnu un jour qui a un compartiment `_other` et une fois que le Hub ne garde
-  plus le finding, le total un jour sans nombre de traces. Quand ce trafic est nul d'un des deux
+  du service est inconnu un jour où il n'a pas de compte à lui à côté d'un compartiment `_other`
+  et une fois que le Hub ne garde plus le finding, le total un jour sans nombre de traces. Quand ce trafic est nul d'un des deux
   côtés, l'action se lit `awaiting`, et de même quand le seuil du détecteur du finding diffère
   entre les jours comparés. `confirmed` exige que la limite haute de l'intervalle à 95 % du rapport soit
   inférieure à 1. `awaiting` couvre le reste : aucun jour scellé dans les 7 jours qui précèdent

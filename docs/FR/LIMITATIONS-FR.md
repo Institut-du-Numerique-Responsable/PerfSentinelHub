@@ -375,8 +375,8 @@ semaines ou des mois de jours scellés propres avant d'être confirmé, et se li
 jusque-là : c'est voulu. Le taux est
 pris sur les traces où le service du finding est apparu, sinon sur toutes les traces analysées,
 sinon sur les sources scellées, l'ordre que suit une tendance : le trafic du service est inconnu
-un jour où le moteur a rangé des services sous `_other`, et tous les jours une fois que le Hub ne
-garde plus le finding, et le total est inconnu un jour sans nombre de traces. Un service qui n'a
+un jour où il n'a pas de compte à lui à côté d'un compartiment `_other`, puisqu'il peut s'y
+trouver, et tous les jours une fois que le Hub ne garde plus le finding, et le total est inconnu un jour sans nombre de traces. Un service qui n'a
 eu aucun trafic après la correction reste aussi `awaiting`, un service retiré compris, même si
 sa source reste chargée. De même pour une action dont le seuil du finding diffère entre la
 semaine d'avant et les jours d'après, puisqu'un seuil relevé fait taire les détections aussi

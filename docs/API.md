@@ -777,7 +777,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   7 days before are compared with the sealed days after, as a rate ratio over the traces the
   finding's service appeared in, else over the traces analyzed, else over the sealed sources: the
   first one every compared day knows, the order a trend follows. The service's traffic is unknown
-  on a day with an `_other` bucket and once the Hub no longer holds the finding, the total on a day
+  on a day it has no count of its own beside an `_other` bucket and once the Hub no longer holds the
+  finding, the total on a day
   without a trace count. When that traffic is zero on either side, the action reads `awaiting`, and
   so it does when the threshold of the finding's detector differs between the compared days. `confirmed`
   needs the upper end of the ratio's 95 % interval below 1. `awaiting` covers the rest: no
