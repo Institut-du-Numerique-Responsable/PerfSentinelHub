@@ -753,6 +753,8 @@ public sealed class RecapServiceTests : IAsyncLifetime
 
         var snapshot = await RecapAsync();
 
+        // No trend here carries an exposure, and the snapshot still says which rule read them.
+        Assert.Equal(RecapSnapshot.RateTrendRule, snapshot.TrendRule);
         Assert.Equal("new", Assert.Single(snapshot.Priorities).Trend);
         Assert.Equal(S, Assert.Single(snapshot.Movements.New).Signature);
     }

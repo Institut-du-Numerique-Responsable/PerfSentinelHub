@@ -30,7 +30,14 @@ public sealed record RecapSnapshot(
     IReadOnlyList<string>? LateSources = null,
     // The period's incidents and the signatures that keep recurring in them; null on a report
     // frozen before the field existed.
-    RecapIncidents? Incidents = null);
+    RecapIncidents? Incidents = null,
+    // "rate" when the trends are the rate-ratio test, absent from a report frozen before it, whose help
+    // and hint then read as they did.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? TrendRule = null)
+{
+    public const string RateTrendRule = "rate";
+}
 
 /// <summary>
 ///     Incidents of the period, once per id across sources, against the previous period cut to the same

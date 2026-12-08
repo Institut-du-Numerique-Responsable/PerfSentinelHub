@@ -871,7 +871,9 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   `confidence`, `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` et `exposure` du test de
   tendance, et les `events` de l'action sont absentes, pas `null`. Le `rate_tested` de l'action
   reste, dans le webhook aussi, puisqu'un rapport de gestion figé en a besoin pour formuler sa
-  confirmation. `endpoint` l'est aussi,
+  confirmation. De même pour `trend_rule: "rate"`, que les deux vues portent en tête de l'instantané
+  quand les tendances sont le test de taux : un rapport figé qui ne le porte pas précède ce test et
+  garde l'aide de la période et des priorités et l'indication qu'il avait alors. `endpoint` l'est aussi,
   sauf sur une priorité ou un élément de mouvement dont le `label` est `null` : deux lignes du
   même type restent distinguées par la seule valeur technique qui reste. Un rapport figé et un
   webhook du récap retirent aussi `endpoint` de ces lignes (voir [Rapports de récap](#rapports-de-récap)).

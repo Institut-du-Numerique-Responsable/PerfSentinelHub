@@ -807,7 +807,9 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   technical keys: `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
   `confidence`, the trend test's `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` and
   `exposure`, and the action `events` are absent, not `null`. The action's `rate_tested` stays, in the webhook too, since
-  a frozen management report needs it to word its confirmation. So is `endpoint`, except on a
+  a frozen management report needs it to word its confirmation. So does `trend_rule: "rate"`, which
+  both views carry at the top of the snapshot when the trends are the rate test: a frozen report
+  without it predates that test and keeps the period and priorities help and the hint it had then. So is `endpoint`, except on a
   priority or a movement item whose `label` is `null`: two rows of the same type stay apart
   by the one technical value left. A frozen report and a recap webhook drop `endpoint` on those
   rows too (see [Recap reports](#recap-reports)).

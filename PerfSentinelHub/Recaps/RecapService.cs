@@ -91,7 +91,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             SourcesWithoutVolume(request, reads, coverage.Covered),
             reads.Truncated,
             NamesOf(request, coverage.Late),
-            incidents);
+            incidents,
+            RecapSnapshot.RateTrendRule);
     }
 
     /// <summary>

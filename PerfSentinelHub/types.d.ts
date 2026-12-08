@@ -644,6 +644,8 @@ export interface RecapSnapshot {
     late_sources: string[] | null;
     /** Absent from a snapshot taken before the recap counted incidents. */
     incidents?: RecapIncidents | null;
+    /** `rate` when trends are the rate-ratio test; absent from a report frozen before it. */
+    trend_rule?: 'rate';
 }
 
 /** The period's incidents, `RecapIncidents`: counted once per id, by kind, with their recurring suspects. */

@@ -653,10 +653,14 @@ public sealed partial class RecapReportRendererTests
     public void A_report_frozen_before_the_rate_test_of_trends_keeps_its_period_and_priorities_help()
     {
         var snapshot = RecapSnapshots.Distinctive(1);
+        // A new snapshot whose trends carry no exposure, a fleet's first week for one: the marker decides.
         var open = snapshot with { Period = snapshot.Period with { InProgress = true } };
+        Assert.DoesNotContain(open.Priorities, priority => priority.Exposure is not null);
+        var exposed = open with { Priorities = [open.Priorities[0] with { Exposure = "service" }] };
+        var old = open with { TrendRule = null };
 
-        string Page(RecapSnapshot frozen, string lang, bool trendsTested) =>
-            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang, trendsTested)));
+        string Page(RecapSnapshot frozen, string lang = HubLang.En) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
 
         const string techPeriodOld = "trends compare its closed days with the same days of the previous period";
         const string techPeriodNew = "Trends compare detections per trace, today included";
@@ -664,48 +668,46 @@ public sealed partial class RecapReportRendererTests
         const string techPrioNew = "A trend moves only when its 95% interval excludes no change.";
         const string pilotagePeriodOld = "comparisons only use the days already finished";
         const string pilotagePeriodNew = "taking traffic into account where it is known";
-        var old = Page(open, HubLang.En, false);
-        var tested = Page(open, HubLang.En, true);
-        Assert.Contains(techPeriodOld, old, StringComparison.Ordinal);
-        Assert.Contains(techPrioOld, old, StringComparison.Ordinal);
-        Assert.Contains(", trends on closed days", old, StringComparison.Ordinal);
-        Assert.DoesNotContain(techPeriodNew, old, StringComparison.Ordinal);
-        Assert.DoesNotContain(techPrioNew, old, StringComparison.Ordinal);
-        Assert.Contains(techPeriodNew, tested, StringComparison.Ordinal);
-        Assert.Contains(techPrioNew, tested, StringComparison.Ordinal);
-        Assert.Contains(", trends per trace where the traffic is known", tested, StringComparison.Ordinal);
-        Assert.DoesNotContain(techPrioOld, tested, StringComparison.Ordinal);
+        Assert.Contains(techPeriodOld, Page(old), StringComparison.Ordinal);
+        Assert.Contains(techPrioOld, Page(old), StringComparison.Ordinal);
+        Assert.Contains(", trends on closed days", Page(old), StringComparison.Ordinal);
+        Assert.DoesNotContain(techPeriodNew, Page(old), StringComparison.Ordinal);
+        Assert.DoesNotContain(techPrioNew, Page(old), StringComparison.Ordinal);
+        foreach (var tested in new[] { open, exposed })
+        {
+            Assert.Contains(techPeriodNew, Page(tested), StringComparison.Ordinal);
+            Assert.Contains(techPrioNew, Page(tested), StringComparison.Ordinal);
+            Assert.Contains(", trends per trace where the traffic is known", Page(tested), StringComparison.Ordinal);
+            Assert.DoesNotContain(techPrioOld, Page(tested), StringComparison.Ordinal);
+            // The Management view keeps the marker it reads: it drops the exposure, not the rule.
+            Assert.Contains(pilotagePeriodNew, Page(RecapViews.Frozen(tested)), StringComparison.Ordinal);
+            Assert.Contains(", trends set against the traffic where it is known", Page(RecapViews.Frozen(tested)),
+                StringComparison.Ordinal);
+        }
 
         // The Management view printed the same hint as the engineering view then.
-        var pilotageOld = Page(RecapViews.Frozen(open), HubLang.En, false);
-        var pilotageTested = Page(RecapViews.Frozen(open), HubLang.En, true);
-        Assert.Contains(pilotagePeriodOld, pilotageOld, StringComparison.Ordinal);
-        Assert.Contains(", trends on closed days", pilotageOld, StringComparison.Ordinal);
-        Assert.DoesNotContain(pilotagePeriodNew, pilotageOld, StringComparison.Ordinal);
-        Assert.Contains(pilotagePeriodNew, pilotageTested, StringComparison.Ordinal);
-        Assert.Contains(", trends set against the traffic where it is known", pilotageTested, StringComparison.Ordinal);
-
-        Assert.Contains("Les tendances ne comparent que les jours clos.", Page(open, HubLang.Fr, false),
+        Assert.Contains(pilotagePeriodOld, Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.Contains(", trends on closed days", Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotagePeriodNew, Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.Contains("Les tendances ne comparent que les jours clos.", Page(old, HubLang.Fr),
             StringComparison.Ordinal);
         Assert.Contains("les comparaisons n'utilisent que les jours déjà terminés",
-            Page(RecapViews.Frozen(open), HubLang.Fr, false), StringComparison.Ordinal);
+            Page(RecapViews.Frozen(old), HubLang.Fr), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_stored_snapshot_comes_from_the_rate_test_of_trends_when_a_row_carries_an_exposure()
+    public void The_trend_rule_is_left_out_of_an_old_snapshot_and_reads_back_from_a_new_one()
     {
-        var snapshot = RecapSnapshots.Distinctive(2);
-        var moves = snapshot.Movements;
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var context = HubJsonContext.Default.RecapSnapshot;
 
-        Assert.False(RecapReportRenderer.TrendsTested(snapshot));
-        Assert.True(RecapReportRenderer.TrendsTested(snapshot with
-        {
-            Priorities = [snapshot.Priorities[0], snapshot.Priorities[1] with { Exposure = "days" }]
-        }));
-        Assert.True(RecapReportRenderer.TrendsTested(snapshot with
-        {
-            Movements = moves with { Down = [moves.Down[0] with { Exposure = "service" }] }
-        }));
+        var json = JsonSerializer.Serialize(RecapViews.Frozen(snapshot), context);
+        var oldJson = JsonSerializer.Serialize(snapshot with { TrendRule = null }, context);
+
+        Assert.Contains("\"trend_rule\":\"rate\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("trend_rule", oldJson, StringComparison.Ordinal);
+        Assert.Null(JsonSerializer.Deserialize(oldJson, context)!.TrendRule);
+        Assert.Equal(RecapSnapshot.RateTrendRule, JsonSerializer.Deserialize(json, context)!.TrendRule);
     }
 
     [Fact]

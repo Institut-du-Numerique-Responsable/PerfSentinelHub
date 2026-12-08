@@ -70,25 +70,9 @@ public static partial class RecapReportRenderer
                "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
     }
 
-    /// <summary>
-    ///     Whether a stored tech snapshot comes from the rate test of trends: one of its priorities or moves
-    ///     carries an exposure. Read it before the Management view drops the exposure.
-    /// </summary>
-    public static bool TrendsTested(RecapSnapshot tech)
+    public static byte[] Render(RecapSnapshot snapshot, string lang = HubLang.En)
     {
-        var moves = tech.Movements;
-        return tech.Priorities.Any(priority => priority.Exposure is not null) ||
-               new[] { moves.New, moves.Gone, moves.Up, moves.Down, moves.CameBack, moves.DoneStillDetected }
-                   .Any(list => list.Any(move => move.Exposure is not null));
-    }
-
-    /// <summary>
-    ///     The HTML of a snapshot. <paramref name="trendsTested" /> is false for a report frozen before the rate
-    ///     test of trends, which keeps the help and the hint it had then.
-    /// </summary>
-    public static byte[] Render(RecapSnapshot snapshot, string lang = HubLang.En, bool trendsTested = true)
-    {
-        var page = new Page(snapshot, lang, trendsTested);
+        var page = new Page(snapshot, lang);
         var labels = RecapText.Labels(snapshot.View, lang);
         var html = new StringBuilder(32 * 1024);
         html.Append("<!doctype html>\n<html lang=\"").Append(lang)
@@ -897,8 +881,11 @@ public static partial class RecapReportRenderer
     }
 
     // What every part of the page reads: the snapshot, the language and the text in that language.
-    private sealed record Page(RecapSnapshot Snapshot, string Lang, bool TrendsTested)
+    private sealed record Page(RecapSnapshot Snapshot, string Lang)
     {
+        // A report frozen before the rate test of trends keeps the help and the hint it had then.
+        public bool TrendsTested => Snapshot.TrendRule is not null;
+
         public bool Management => Snapshot.View == RecapViewNames.Pilotage;
 
         public string T(string key, params (string Name, string Value)[] values)

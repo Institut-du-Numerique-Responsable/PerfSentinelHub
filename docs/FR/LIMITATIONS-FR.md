@@ -394,7 +394,9 @@ propre peut maintenant se lire `awaiting`, par exemple quand le finding est rare
 deux jours propres seulement suivent l'action, ou quand la semaine qui la précède manque (une
 source ou un registre ajouté cette semaine-là, ou des jours déjà passés sous la purge de
 rétention). Un rapport figé avant cette règle garde le libellé que sa confirmation avait alors,
-et la ligne des actions de son glossaire ; ses autres lignes se lisent comme aujourd'hui.
+et la ligne des actions de son glossaire. Un rapport figé avant le test de taux des tendances, sans
+`trend_rule`, garde aussi les lignes de la période et des priorités de son glossaire et son
+indication sur les jours clos ; ses autres lignes se lisent comme aujourd'hui.
 
 Un jour où un registre a dépassé son plafond de signatures compte dans la confirmation, alors
 que les tendances l'écartent. Une détection cachée dans ce dépassement après une correction
