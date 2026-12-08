@@ -311,8 +311,8 @@ test exact et ignore `φ`, alors que l'intervalle est élargi de `√φ` : un fi
 une p-value sous 0,05 et se lire `flat` quand la dispersion absorbe l'écart. La tendance suit
 l'intervalle.
 
-Le niveau de 95 % vaut par finding. Un récap teste chaque finding qu'il classe, sans correction
-pour le grand nombre de tests simultanés : environ 5 findings sur 100 sans changement réel se
+Le niveau de 95 % s'applique à chaque finding. Un récap teste chaque finding qu'il peut
+comparer, sans correction pour le grand nombre de tests simultanés : environ 5 findings sur 100 sans changement réel se
 lisent donc quand même `up` ou `down`, moins quand le test est conservateur, plus quand une
 rafale que la dispersion n'a pas vue se lit comme un mouvement.
 
