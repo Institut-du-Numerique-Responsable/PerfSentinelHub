@@ -344,10 +344,9 @@ de la copie. Il associe la signature de chaque finding figé à `{"level", "reas
 "rules_version"}` : `level` vaut `strong`, `medium` ou `weak`, `reasons` liste les faits qui
 la justifient sous la forme `{"code"}` plus, quand la raison les a, `ratio`, `k`, `n`,
 `usual_share` et `value` (un champ sans valeur est omis), et `rules_version` est la version
-des règles qui l'ont calculé, 6 aujourd'hui. Un incident garde les liens que la version 4 ou 5
-lui a donnés quand ses sept jours couverts précèdent tous le premier jour que son daemon a
-envoyé découpé et que chaque finding figé porte un `seen_count` entier positif, à côté de la
-version 6 sur les autres. La raison `intensity_unknown` vaut aussi quand une ligne figée du finding n'a pas de
+des règles qui l'ont calculé, 6 aujourd'hui. Chaque incident
+évalué par une version antérieure est évalué de nouveau une fois : tous les liens se lisent en
+version 6. La raison `intensity_unknown` vaut aussi quand une ligne figée du finding n'a pas de
 `seen_count`, ou en a un qui n'est pas un entier positif : les règles d'avant la version 6 le
 comptaient pour 1. Le finding ne pèse alors dans aucun des deux totaux, et `LIMITATIONS-FR.md`
 dit ce que compare une intensité. Une raison `recurrence` compte les incidents de toutes les sources

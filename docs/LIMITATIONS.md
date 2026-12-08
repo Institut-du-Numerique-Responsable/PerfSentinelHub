@@ -103,7 +103,7 @@ cannot be told, the intensity reads unknown (`intensity_unknown`) and the findin
 neither total: a frozen row whose `seen_count` is absent, not an integer or not positive does
 that, as does any signature of the incident with such a row. A finding new to the ledger still
 reads `intensity_new` whatever its `seen_count`. Rules before version 6 counted such a
-row as seen once, so an incident assessed by them with a row like that is assessed again.
+row as seen once, so every incident they assessed is assessed again, once.
 
 The cut-offs are ranking heuristics the product chose, not results of a test. An intensity of at
 least 1.5 times the usual share reads medium and of at least 3 times high (`MediumIntensityRatio`,
@@ -122,10 +122,9 @@ that counts:
   carries a grouping, the whole incident reads only the split days, its findings without a
   grouping too: on a grouped fleet that is every incident, not only the narrowed ones, and the
   per-grouping comparison then improves day by day up to the 7-day baseline;
-- an incident assessed before the upgrade whose seven covered days all predate the first day its
-  daemon sent split keeps its earlier link levels, since its baseline has not changed, provided
-  every frozen finding has a positive integer `seen_count`. One with a split day among them is
-  assessed again;
+- an incident assessed before the upgrade is assessed again once under version 6, split day or
+  not. One whose seven covered days all predate the first day its daemon sent split reads the
+  same baseline as before, so its levels move only where a `seen_count` was unknown;
 - the intended order is the Hub first, then the daemon. A daemon upgraded before the Hub finds
   no per-grouping route, falls back to the older one and keeps pushing per-signature totals
   until it restarts, even once the Hub is upgraded: restart the daemon after upgrading the Hub.

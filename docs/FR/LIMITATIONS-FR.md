@@ -114,8 +114,8 @@ fait pas bouger. Quand la part de la fenêtre ne peut pas se connaître, l'inten
 figée dont le `seen_count` est absent, n'est pas un entier ou n'est pas positif, et de toute
 signature de l'incident qui a une telle ligne. Un finding nouveau pour le registre se lit
 toujours `intensity_new`, quel que soit son `seen_count`. Les règles d'avant la version 6
-comptaient une telle ligne pour une seule fois vue : un incident qu'elles ont évalué avec une
-ligne de ce genre est donc évalué de nouveau.
+comptaient une telle ligne pour une seule fois vue : chaque incident qu'elles ont évalué est donc
+évalué de nouveau, une fois.
 
 Les seuils sont des heuristiques de classement que le produit a choisies, pas les résultats d'un
 test. Une intensité d'au moins 1,5 fois la part habituelle se lit moyenne, d'au moins 3 fois
@@ -136,10 +136,10 @@ jour du daemon qui compte :
   découpés, ses findings sans regroupement compris : sur une flotte à regroupements, c'est le cas
   de chaque incident, pas seulement des incidents restreints, et la comparaison par regroupement
   s'améliore ensuite jour après jour jusqu'à la base de 7 jours ;
-- un incident évalué avant la mise à jour dont les sept jours couverts précèdent tous le premier
-  jour que son daemon a envoyé découpé garde ses niveaux de lien précédents, car sa base n'a pas
-  changé, à condition que chaque finding figé ait un `seen_count` entier positif. Celui dont un
-  de ces jours est découpé est évalué de nouveau ;
+- un incident évalué avant la mise à jour est évalué de nouveau une fois avec la version 6, jour
+  découpé ou non. Celui dont les sept jours couverts précèdent tous le premier jour que son daemon
+  a envoyé découpé lit la même base qu'avant : ses niveaux ne bougent que là où un `seen_count`
+  était inconnu ;
 - l'ordre prévu est le Hub d'abord, puis le daemon. Un daemon mis à jour avant le Hub ne trouve
   pas la route par regroupement, se replie sur l'ancienne et continue de pousser des totaux par
   signature jusqu'à son redémarrage, même une fois le Hub mis à jour : redémarrez le daemon

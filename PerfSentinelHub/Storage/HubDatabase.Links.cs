@@ -414,37 +414,20 @@ public sealed partial class HubDatabase
         return links;
     }
 
-    private static readonly string IncidentsNeedingLinksSql = $"""
+    private const string IncidentsNeedingLinksSql = """
         SELECT i.id, i.source_id FROM incidents AS i
         WHERE i.finding_count > 0 AND i.source_id IN (SELECT value FROM json_each($source_ids))
           AND NOT EXISTS (
             SELECT 1 FROM incident_finding_links AS l
             WHERE l.incident_id = i.id AND l.source_id = i.source_id AND l.rules_version >= $rules_version)
-          AND (NOT EXISTS (
-                 SELECT 1 FROM incident_finding_links AS l
-                 WHERE l.incident_id = i.id AND l.source_id = i.source_id AND l.rules_version >= $unsplit_rules_version)
-               OR EXISTS (
-                 SELECT 1 {CoveredDaysSql("i.source_id", "i.at_ms / $day_ms - $baseline_days", "i.at_ms / $day_ms - 1")}
-                   AND {SplitDaySql} = 1)
-               OR EXISTS (
-                 SELECT 1 FROM json_each(CASE WHEN json_valid(i.findings_json) THEN i.findings_json END) AS f
-                 WHERE f.type = 'object' AND (json_type(f.value, '$.seen_count') IS NOT 'integer'
-                                              OR json_extract(f.value, '$.seen_count') <= 0)))
           AND EXISTS (
             SELECT 1 FROM incident_signatures AS s WHERE s.incident_id = i.id AND s.source_id = i.source_id);
         """;
 
-    // The last rules version before the per-grouping baseline: its links stay while no covered day is split,
-    // since a recompute over unsplit days only would read a narrowed finding's usual share as unknown. Rules v6
-    // changed only how an unknown seen_count reads, so a row with one is the other reason an incident of v4 or v5
-    // is assessed again.
-    private const int UnsplitRulesVersion = 4;
-
     /// <summary>
-    ///     Incidents of <paramref name="sourceIds" /> with no links at all, or links computed by older rules:
-    ///     rules older than v4, v4 or v5 on an incident whose seven covered days hold one its baseline reads as
-    ///     split, and v4 or v5 on an incident with a frozen row whose seen_count is absent, not an integer or not
-    ///     positive, which those rules counted as one.
+    ///     Incidents of <paramref name="sourceIds" /> with no links at all, or links computed by older rules.
+    ///     Each is assessed again once: its new links carry the current rules version, so the catch-up never
+    ///     lists it again and reads no frozen row to decide.
     ///     An incident none of whose frozen rows has a signature never gets a link, so it is left out, as
     ///     is a source no longer configured: queueing either would repeat at every catch-up.
     /// </summary>
@@ -455,9 +438,6 @@ public sealed partial class HubDatabase
         await using var command = connection.CreateCommand();
         command.CommandText = IncidentsNeedingLinksSql;
         command.Parameters.AddWithValue("$rules_version", rulesVersion);
-        command.Parameters.AddWithValue("$unsplit_rules_version", UnsplitRulesVersion);
-        command.Parameters.AddWithValue("$day_ms", DayMs);
-        command.Parameters.AddWithValue("$baseline_days", BaselineDays);
         command.Parameters.AddWithValue("$source_ids",
             JsonSerializer.Serialize([.. sourceIds], HubJsonContext.Default.StringArray));
         var keys = new List<IncidentKey>();

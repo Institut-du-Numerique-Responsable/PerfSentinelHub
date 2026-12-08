@@ -434,95 +434,41 @@ public sealed class IncidentLinkStorageTests(HubApplicationFactory factory) : IC
     }
 
     [Fact]
-    public async Task A_v4_incident_is_requeued_only_when_its_baseline_window_holds_a_split_day()
+    public async Task Every_incident_assessed_before_version_6_is_assessed_again_once()
     {
-        var before = new IncidentKey(NewId(), NewId());
-        var within = new IncidentKey(NewId(), NewId());
-        foreach (var key in new[] { before, within })
-        {
-            await SeedIncidentAsync(key.Id, key.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3)));
-            await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
-        }
-
-        // Split days on either side of the seven covered days keep the v4 links.
-        foreach (var (source, day) in new[] { (before.SourceId, Day - 8), (before.SourceId, Day), (within.SourceId, Day - 1) })
-        {
-            await SeedDayAsync(source, day);
-            await SeedSplitAsync(source, day);
-        }
-
-        var needing = await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion,
-            [before.SourceId, within.SourceId], Token);
-
-        Assert.DoesNotContain(before, needing);
-        Assert.Contains(within, needing);
-    }
-
-    [Fact]
-    public async Task A_v4_incident_is_requeued_only_for_a_day_every_ledger_of_its_source_sent_split()
-    {
-        var mixed = new IncidentKey(NewId(), NewId());
+        var unsplit = new IncidentKey(NewId(), NewId());
+        var split = new IncidentKey(NewId(), NewId());
         var whole = new IncidentKey(NewId(), NewId());
-        foreach (var key in new[] { mixed, whole })
-        {
-            await SeedIncidentAsync(key.Id, key.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3)));
-            await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
-            // The upgrade day: the ledger before the restart sent it unsplit, the one after split.
-            await SeedDayAsync(key.SourceId, Day - 1);
-            await SeedDayAsync(key.SourceId, Day - 1, ledger: "l2");
-            await SeedSplitAsync(key.SourceId, Day - 1, ledger: "l2");
-        }
-
-        await SeedSplitAsync(whole.SourceId, Day - 1);
-
-        var needing = await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion,
-            [mixed.SourceId, whole.SourceId], Token);
-
-        // The baseline reads no split day in the mixed window, so a recompute would only lose the v4 links.
-        Assert.DoesNotContain(mixed, needing);
-        Assert.Contains(whole, needing);
-    }
-
-    [Fact]
-    public async Task A_version_5_incident_with_a_row_lacking_seen_count_is_assessed_again()
-    {
         var lacking = new IncidentKey(NewId(), NewId());
-        var zero = new IncidentKey(NewId(), NewId());
-        var odd = new IncidentKey(NewId(), NewId());
-        var v4 = new IncidentKey(NewId(), NewId());
         var damaged = new IncidentKey(NewId(), NewId());
         const string row = """{"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":1""";
+        await SeedIncidentAsync(unsplit.Id, unsplit.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3)));
+        await SeedIncidentAsync(split.Id, split.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3)));
+        await SeedIncidentAsync(whole.Id, whole.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3), ("sig-b", "", 1)));
         await SeedIncidentAsync(lacking.Id, lacking.SourceId, AtMs, $"[{row},\"seen_count\":3}},{row}}}]");
-        await SeedIncidentAsync(zero.Id, zero.SourceId, AtMs, $"[{row},\"seen_count\":0}}]");
-        // A row that is no object and a document that is no JSON: neither may fail the whole selection.
-        await SeedIncidentAsync(odd.Id, odd.SourceId, AtMs, $"[\"row\",{row},\"seen_count\":3}}]");
-        await SeedIncidentAsync(v4.Id, v4.SourceId, AtMs, $"[{row}}}]");
         await SeedIncidentAsync(damaged.Id, damaged.SourceId, AtMs, "not json");
-        foreach (var key in new[] { lacking, zero, odd, damaged })
+        await factory.Database.ReplaceLinksAsync(unsplit, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
+        await factory.Database.ReplaceLinksAsync(split, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
+        foreach (var key in new[] { whole, lacking, damaged })
             await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 5)], Token);
-        await factory.Database.ReplaceLinksAsync(v4, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
+        await SeedDayAsync(split.SourceId, Day - 1);
+        await SeedSplitAsync(split.SourceId, Day - 1);
+        IncidentKey[] assessed = [unsplit, split, whole, lacking];
+        string[] sources = [.. assessed.Append(damaged).Select(key => key.SourceId)];
 
-        var needing = await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion,
-            [lacking.SourceId, zero.SourceId, odd.SourceId, v4.SourceId, damaged.SourceId], Token);
+        var needing = await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion, sources, Token);
 
-        // Rules v5 counted an unknown seen_count as one, so its links stand on a number the rows never held.
-        Assert.Contains(lacking, needing);
-        Assert.Contains(zero, needing);
-        Assert.Contains(v4, needing);
-        Assert.DoesNotContain(odd, needing);
+        // Split day or not, seen_count or not: whatever the older rules read, the incident is read again.
+        Assert.All(assessed, key => Assert.Contains(key, needing));
+        // A document that is no JSON holds no signature, so it never gets a link.
         Assert.DoesNotContain(damaged, needing);
-    }
 
-    [Fact]
-    public async Task A_version_5_unsplit_incident_whose_rows_all_carry_seen_count_keeps_its_links()
-    {
-        var key = new IncidentKey(NewId(), NewId());
-        await SeedIncidentAsync(key.Id, key.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3), ("sig-b", "", 1)));
-        await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 5)], Token);
-        await SeedDayAsync(key.SourceId, Day - 1);
+        foreach (var key in assessed)
+            await factory.Database.ReplaceLinksAsync(key,
+                [new StoredLink("sig-a", LinkLevel.Weak, [], IncidentLinkRules.RulesVersion)], Token);
 
-        Assert.DoesNotContain(key, await factory.Database.IncidentsNeedingLinksAsync(
-            IncidentLinkRules.RulesVersion, [key.SourceId], Token));
+        // Once, since the links now carry version 6 and the catch-up reads no frozen row.
+        Assert.Empty(await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion, sources, Token));
     }
 
     [Fact]
