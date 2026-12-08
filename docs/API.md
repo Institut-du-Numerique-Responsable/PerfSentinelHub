@@ -708,7 +708,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   `ci_low`, `ci_high`, `p_value`, `normalized` and `exposure` carry the test for `up`, `down`,
   `flat` and `not_enough_data`, and are absent otherwise. `rate_ratio` is absent when nothing was
   detected before, and `ci_high` when the interval has no upper end. `p_value` is the exact
-  p-value, not adjusted by `φ`. `change` is `rate_ratio − 1`.
+  p-value, not adjusted by `φ`. `change` is `rate_ratio − 1`. The `pilotage` view and its webhook
+  omit the six test keys; `trend` and `change` stay.
 - **Movements.** `new`, `up` and `down` follow the trends, in ranking order. `gone` lists the
   unacknowledged findings of the previous period that the current period does not hold at
   all, an acknowledged finding not being gone, in their previous ranking, with the trend
@@ -787,7 +788,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
 - **Two views.** `pilotage` is the `tech` snapshot with `view: "pilotage"`, the top five
   priorities, a fixed plain-language sentence per finding type in `plain`, and none of the
   technical keys: `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
-  `confidence` and the action `events` are absent, not `null`. So is `endpoint`, except on a
+  `confidence`, the trend test's `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` and
+  `exposure`, and the action `events` are absent, not `null`. So is `endpoint`, except on a
   priority or a movement item whose `label` is `null`: two rows of the same type stay apart
   by the one technical value left. A frozen report and a recap webhook drop `endpoint` on those
   rows too (see [Recap reports](#recap-reports)).

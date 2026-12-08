@@ -15,6 +15,8 @@ public sealed partial class RecapLoop(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (options.Value.Recaps.MovementThreshold is not null)
+            LogMovementThresholdIgnored(logger);
         if (options.Value.Recaps.Subscriptions.Count == 0)
             return;
         using var timer = new PeriodicTimer(Tick, timeProvider);
@@ -39,4 +41,8 @@ public sealed partial class RecapLoop(
 
     [LoggerMessage(2505, LogLevel.Warning, "A recap pass failed; the next one retries.")]
     private static partial void LogPassFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(2509, LogLevel.Warning,
+        "Hub:Recaps:MovementThreshold is deprecated and ignored: recap trends read a statistical test.")]
+    private static partial void LogMovementThresholdIgnored(ILogger logger);
 }

@@ -129,10 +129,9 @@ hub:
     # with includeShareLink: the link it sends must name the Hub.
     publicUrl: ""
     webhooks: []
-  # Review recaps. movementThreshold (above 0, at most 10) is the share of change
-  # past which a finding reads up or down on the recap page. Frozen reports are
-  # off until subscriptions lists one: items { name, cadences (day, week,
-  # month), views (pilotage, tech), environment, sourceId, service, services,
+  # Review recaps. Frozen reports are off until subscriptions lists one: items
+  # { name, cadences (day, week, month), views (pilotage, tech), environment,
+  # sourceId, service, services,
   # excludedServices (50 names at most each, service counted among services;
   # excludedServices only when service and services are empty), grouping,
   # webhooks (names declared below), emails (needs smtp.host), language (en or
@@ -148,9 +147,9 @@ hub:
   # HMAC secret both come from that Secret. smtp.host turns e-mail on and needs
   # from; the Hub speaks STARTTLS, so 465 is refused. userName goes with
   # passwordSecretName and passwordSecretKey, and needs startTls unless the
-  # relay is on loopback. See docs/CONFIGURATION.md.
+  # relay is on loopback. movementThreshold is deprecated and ignored: a trend
+  # reads a rate-ratio test. See docs/CONFIGURATION.md.
   recaps:
-    movementThreshold: 0.2
     retention: "365.00:00:00"
     maxDelay: "06:00:00"
     publicUrl: ""

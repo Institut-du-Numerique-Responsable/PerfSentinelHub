@@ -211,12 +211,15 @@ public sealed record CardsOptions
 }
 
 /// <summary>
-///     The review recap. MovementThreshold is the share of change past which a finding reads up or down.
-///     The rest declares the frozen reports: how long they are kept, who gets them and through what.
+///     The review recap: how long the frozen reports are kept, who gets them and through what.
 /// </summary>
 public sealed record RecapsOptions
 {
-    public double MovementThreshold { get; set; } = 0.2;
+    /// <summary>
+    ///     Deprecated and ignored: a finding's trend reads a rate-ratio test, not a share of change.
+    ///     Kept so a settings file that still sets it binds and the Hub can say so at start.
+    /// </summary>
+    public double? MovementThreshold { get; set; }
 
     // Kept past a month and a day: a month's report must outlive its month as the last closed one,
     // or the next pass would generate and send it again.

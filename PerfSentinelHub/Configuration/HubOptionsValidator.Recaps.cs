@@ -10,7 +10,7 @@ public sealed partial class HubOptionsValidator
     private const int MaxSubscriptions = 100;
     private const int MaxEmails = 50;
 
-    // MovementThreshold is checked with the other numeric settings, in ValidateHubSettings.
+    // MovementThreshold is deprecated and ignored, so it is not checked.
     private static void ValidateRecaps(HubOptions options, List<string> errors)
     {
         var recaps = options.Recaps;

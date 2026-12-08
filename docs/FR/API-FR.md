@@ -766,7 +766,8 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   `ci_high`, `p_value`, `normalized` et `exposure` portent le test pour `up`, `down`, `flat` et
   `not_enough_data`, et sont absents sinon. `rate_ratio` est absent quand rien n'a été détecté
   avant, et `ci_high` quand l'intervalle n'a pas de borne haute. `p_value` est la p-value exacte,
-  non ajustée par `φ`. `change` vaut `rate_ratio − 1`.
+  non ajustée par `φ`. `change` vaut `rate_ratio − 1`. La vue `pilotage` et son webhook omettent
+  les six clés du test ; `trend` et `change` restent.
 - **Mouvements.** `new`, `up` et `down` suivent les tendances, dans l'ordre du classement.
   `gone` liste les findings non acquittés de la période précédente que la courante ne
   contient plus du tout, un finding acquitté n'étant pas parti, dans leur classement précédent,
@@ -849,7 +850,8 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
 - **Deux vues.** `pilotage` est l'instantané `tech` avec `view: "pilotage"`, les cinq premières
   priorités, une phrase en langage courant fixe par type de finding dans `plain`, et aucune
   clé technique : `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
-  `confidence` et les `events` de l'action sont absentes, pas `null`. `endpoint` l'est aussi,
+  `confidence`, `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` et `exposure` du test de
+  tendance, et les `events` de l'action sont absentes, pas `null`. `endpoint` l'est aussi,
   sauf sur une priorité ou un élément de mouvement dont le `label` est `null` : deux lignes du
   même type restent distinguées par la seule valeur technique qui reste. Un rapport figé et un
   webhook du récap retirent aussi `endpoint` de ces lignes (voir [Rapports de récap](#rapports-de-récap)).
