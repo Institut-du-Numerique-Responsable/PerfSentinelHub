@@ -531,7 +531,6 @@ export interface SqlToken {
     text: string;
 }
 
-/** One finding that moved, `RecapMove`. */
 /** A finding's move in a recap, `RecapMove`. The last eight are omitted when null. */
 export interface RecapMove {
     finding_type: string;

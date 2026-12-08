@@ -681,10 +681,10 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   the other, so a partial day is set against a rate, not read as a drop. Without traffic, it
   compares its closed days, `FromDay` to yesterday, against the same number of first days of the
   previous period, reported in `previous.truncated_to_days`. A ledger day that sent detections to
-  its overflow is left out of every trend, counts and exposure alike. On the first day of a period every
-  trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous period is
-  not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's partial volume
-  and are labelled in progress by `period.in_progress`.
+  its overflow is left out of every trend, counts and exposure alike. On the first day of a period
+  every trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous
+  period is not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's
+  partial volume and are labelled in progress by `period.in_progress`.
 - **Ranking.** Unacknowledged findings only. First those with avoidable I/O on the period,
   by that volume, then the others by severity (critical, warning, info); ties go to the
   finding detected more often, then to the signature. `rank` starts at `1`. The `tech` view

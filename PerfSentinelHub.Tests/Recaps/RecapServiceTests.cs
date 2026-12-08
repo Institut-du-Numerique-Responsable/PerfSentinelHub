@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using PerfSentinelHub.Access;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Links;
@@ -717,9 +718,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
             [.. Enumerable.Range(0, 4).Select(offset => Count(Mon + offset, S, 1, 10))]);
 
         var snapshot = await RecapAsync();
-        // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-        var json = JsonSerializer.Serialize(
-            snapshot, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower });
+        var json = JsonSerializer.Serialize(snapshot, HubJsonContext.Default.RecapSnapshot);
 
         var priority = Assert.Single(snapshot.Priorities);
         Assert.Equal("up", priority.Trend);
@@ -730,6 +729,28 @@ public sealed class RecapServiceTests : IAsyncLifetime
         Assert.DoesNotContain("\"rate_ratio\"", json, StringComparison.Ordinal);
         Assert.Contains("\"ci_low\"", json, StringComparison.Ordinal);
         Assert.Contains("\"exposure\":\"service\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_burst_wide_enough_to_overflow_the_interval_still_writes_the_json()
+    {
+        // One detection last week, then three quiet days and a burst today: phi near 5e4.
+        await SeedAsync("a", S, LastMon);
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
+            [Count(LastMon, S, 1, 1), Count(Thu, S, 1, 100_000)]);
+
+        var snapshot = await RecapAsync();
+        var json = JsonSerializer.Serialize(snapshot, HubJsonContext.Default.RecapSnapshot);
+
+        var priority = Assert.Single(snapshot.Priorities);
+        Assert.Equal(100_000, priority.RateRatio!.Value, 1e-9);
+        Assert.Null(priority.CiHigh);
+        Assert.DoesNotContain("Infinity", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"ci_high\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"ci_low\"", json, StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------ carbon

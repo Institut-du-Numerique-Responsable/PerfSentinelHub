@@ -256,6 +256,8 @@ analyzed), `ingest_rejected` (the daemon refused part of the ingest) and `multi_
 [API.md](API.md#recap). A trend compares rates, not volumes: a finding's detections over the
 traces its service appeared in, else over all the traces analyzed, else over the sources
 covered on each closed day, so a month of 31 days and one of 28 compare on what each one saw.
+The CO2 tile does not: it compares totals as they are, 31 days against 28, so its monthly trend
+is a ratio of totals, not of daily rates.
 With traffic, a period in progress counts today against as many first days of the previous
 period. Without traffic, it compares its closed days with the same number of first days of
 the previous period, and today counts in the tiles and the ranking only. On the first day of

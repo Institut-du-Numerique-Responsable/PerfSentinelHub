@@ -148,7 +148,8 @@ public static class RateRatio
         var scale = Math.Sqrt(dispersion);
         var widenedLow = low == 0 ? 0 : Math.Min(low, Math.Exp(center - scale * (center - Math.Log(low))));
         double? widenedHigh = high is { } top ? Math.Max(top, Math.Exp(center + scale * (Math.Log(top) - center))) : null;
-        return (widenedLow, widenedHigh);
+        // A dispersion of tens of thousands overflows the exponential: past double, the interval has no upper end.
+        return (widenedLow, double.IsFinite(widenedHigh ?? 0) ? widenedHigh : null);
     }
 
     // The smallest total for which the heavier side of the split can still reach alpha.

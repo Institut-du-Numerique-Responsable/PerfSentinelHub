@@ -32,6 +32,11 @@
         <EmbeddedResource Include="Recaps/RecapReport.css" LogicalName="recap-report.css" />
     </ItemGroup>
 
+    <!-- The tests serialize through HubJsonContext, the context every recap answer is written with. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="PerfSentinelHub.Tests" />
+    </ItemGroup>
+
     <ItemGroup>
       <PackageReference Include="Microsoft.Data.Sqlite" />
       <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />

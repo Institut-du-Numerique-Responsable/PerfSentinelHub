@@ -274,7 +274,9 @@ daemon a analysé), `ingest_rejected` (le daemon a refusé une partie de l'inges
 [API-FR.md](API-FR.md#recap). Une tendance compare des taux, pas
 des volumes : les détections d'un finding rapportées aux traces où apparaît son service, sinon à
 toutes les traces analysées, sinon aux sources couvertes chaque jour clos, si bien qu'un mois
-de 31 jours et un mois de 28 se comparent sur ce que chacun a vu. Avec du trafic, une période en
+de 31 jours et un mois de 28 se comparent sur ce que chacun a vu. La tuile CO2, elle, compare
+ses totaux tels quels, 31 jours contre 28 : sa tendance mensuelle est un rapport de totaux, pas
+de débits quotidiens. Avec du trafic, une période en
 cours compte le jour en cours face à autant de premiers jours de la période précédente. Sans
 trafic, elle compare ses jours clos au même nombre de premiers jours de la période précédente,
 et le jour en cours ne compte que dans les tuiles et le classement. Le premier jour d'une

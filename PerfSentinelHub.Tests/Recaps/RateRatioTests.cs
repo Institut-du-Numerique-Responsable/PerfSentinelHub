@@ -98,6 +98,17 @@ public sealed class RateRatioTests
     }
 
     [Fact]
+    public void A_dispersion_past_the_double_range_leaves_the_interval_without_an_upper_end()
+    {
+        // One detection then a burst of 100 000: phi near 5e4 sends the widened high bound past double.
+        var result = RateRatio.Compare(1, 4, 100_000, 4, dispersion: 50_000);
+
+        Assert.Null(result.CiHigh);
+        Assert.True(double.IsFinite(result.CiLow!.Value));
+        Assert.Equal(100_000, result.Ratio!.Value, 1e-9);
+    }
+
+    [Fact]
     public void Millions_of_detections_are_compared_in_well_under_a_second()
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();

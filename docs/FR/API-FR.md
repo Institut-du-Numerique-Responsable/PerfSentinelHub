@@ -738,10 +738,10 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   jours clos, du premier jour à hier, au même nombre de premiers jours de la période précédente,
   indiqué dans `previous.truncated_to_days`. Un jour de registre qui a envoyé des détections à son
   débordement sort de toutes les tendances, comptes et exposition compris. Le premier jour d'une
-  période, toutes les tendances
-  valent `unknown`, les listes `new`, `gone`, `up` et `down` sont vides, la période précédente
-  n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le classement gardent le volume
-  partiel d'aujourd'hui et sont signalés en cours par `period.in_progress`.
+  période, toutes les tendances valent `unknown`, les listes `new`, `gone`, `up` et `down` sont
+  vides, la période précédente n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le
+  classement gardent le volume partiel d'aujourd'hui et sont signalés en cours par
+  `period.in_progress`.
 - **Classement.** Les findings non acquittés seulement. D'abord ceux qui ont des I/O
   évitables sur la période, par ce volume, puis les autres par sévérité (critical, warning,
   info) ; à égalité, le finding le plus souvent détecté, puis la signature. `rank` commence à
