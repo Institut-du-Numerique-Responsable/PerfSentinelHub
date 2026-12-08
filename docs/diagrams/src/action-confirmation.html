@@ -22,13 +22,13 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root { --font-sans: 'DM Sans', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
     body { font-family: var(--font-sans); background: #ffffff; color: #20261f; padding: 3rem 2rem; }
-    .frame { max-width: 1080px; margin: 0 auto; }
+    .frame { max-width: 1196px; margin: 0 auto; }
     .diagram-container { width: 100%; overflow-x: auto; }
     h2 { font-family: var(--font-sans); font-size: 1rem; font-weight: 600; color: #4f6357; margin-bottom: 0.75rem; }
     h1 { font-family: var(--font-sans); font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em;
          line-height: 1.2; color: #20261f; margin-bottom: 1.5rem; }
     section + section { margin-top: 3rem; }
-    svg { width: 100%; min-width: 1040px; display: block; }
+    svg { width: 100%; min-width: 1156px; display: block; }
     @media print {
       .diagram-container { overflow-x: visible; }
       svg { min-width: 0; }
@@ -41,196 +41,310 @@
     <section>
       <h2>Light figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="action-confirmation-title action-confirmation-desc">
+        <svg viewBox="0 0 1156 696" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="action-confirmation-title action-confirmation-desc">
           <title id="action-confirmation-title">When a fix marked done reads as confirmed by observation</title>
-          <desc id="action-confirmation-desc">Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket tracks it. A sealed day with no detection confirms the fix. A detection before any such day reads still detected, one after it came back, and with no day sealed yet the action waits. A clean day is sealed at a source the poll reaches, with no detection of the action's signatures that day at any source judged. The recap judges within its filters, a share card within its sources, the Jira comment at every source.</desc>
+          <desc id="action-confirmation-desc">Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket tracks it. With no detection since, the detections on the sealed days among the 7 before the done day are compared with the sealed days after it, and the fix is confirmed once the upper end of the 95 % interval of the rate ratio is below 1: a finding seen 3 times a day needs two clean days, a rare one may never confirm. A detection before any clean sealed day reads still detected, one after it came back. A clean day is sealed at a source the poll reaches, with no detection of the action's signatures that day at any source judged. The recap judges within its filters, a share card within its sources, the Jira comment at every source.</desc>
           <defs><marker id="action-confirmation-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f6357"/></marker><marker id="action-confirmation-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#107a56"/></marker></defs>
           <rect width="100%" height="100%" fill="#ffffff"/>
           <!-- under -->
-          <line x1="32" y1="348" x2="1008" y2="348" stroke="#dfe6e1" stroke-width="1"/>
+          <line x1="32" y1="472" x2="1124" y2="472" stroke="#dfe6e1" stroke-width="1"/>
           <!-- nodes -->
-          <text x="304" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DONE DAY</text>
-          <text x="432" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 1</text>
-          <text x="560" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 2</text>
-          <text x="688" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 3</text>
-          <text x="792" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">VERDICT</text>
+          <text x="294" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">7 DAYS BEFORE</text>
+          <text x="394" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DONE DAY</text>
+          <text x="494" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 1</text>
+          <text x="594" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 2</text>
+          <text x="694" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 3</text>
+          <text x="794" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 4</text>
+          <text x="876" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">VERDICT</text>
           <text x="32" y="40" fill="#4f6357" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">THE EVIDENCE</text>
-          <text x="248" y="64" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">not counted: the fix</text>
-          <text x="248" y="80" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">may ship late that day</text>
-          <text x="32" y="134" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean sealed day</text>
-          <rect x="248" y="112.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="248" y="112.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="304" y="134" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="112.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="376" y="112.0" width="112" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
-          <text x="432" y="134" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="776" y="106" width="232" height="48" rx="6" fill="#ffffff"/>
-          <rect x="776" y="106" width="232" height="48" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
-          <rect x="784" y="114.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="126.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
-          <text x="788" y="142" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation</text>
-          <text x="32" y="198" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection first</text>
-          <rect x="248" y="176.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="248" y="176.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="304" y="198" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="176.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="376" y="176.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="432" y="198" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
-          <rect x="378" y="178.0" width="108" height="32" rx="4" fill="none" stroke="#20261f" stroke-width="1.2"/>
-          <rect x="776" y="170" width="232" height="48" rx="6" fill="#ffffff"/>
-          <rect x="776" y="170" width="232" height="48" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <rect x="784" y="178.89" width="87.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="190.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">contradicted</text>
-          <text x="788" y="206" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Still detected</text>
-          <text x="32" y="254" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean day, then</text>
-          <text x="32" y="270" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection</text>
-          <rect x="248" y="240.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="248" y="240.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="304" y="262" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="240.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="376" y="240.0" width="112" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
-          <text x="432" y="262" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="504" y="240.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="504" y="240.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="560" y="262" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
-          <rect x="506" y="242.0" width="108" height="32" rx="4" fill="none" stroke="#20261f" stroke-width="1.2"/>
-          <rect x="776" y="234" width="232" height="48" rx="6" fill="#ffffff"/>
-          <rect x="776" y="234" width="232" height="48" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <rect x="784" y="242.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="253.67" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">came_back</text>
-          <text x="788" y="270" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Came back</text>
-          <text x="32" y="326" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">no day sealed yet</text>
-          <rect x="248" y="304.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="248" y="304.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="304" y="326" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="304.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="376" y="304.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="432" y="326" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not sealed</text>
-          <rect x="776" y="298" width="232" height="48" rx="6" fill="#ffffff"/>
-          <rect x="776" y="298" width="232" height="48" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <rect x="784" y="306.89" width="60.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="317.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
-          <text x="788" y="334" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Waiting for a sealed day</text>
-          <text x="32" y="386" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">linked to a Jira ticket</text>
-          <rect x="28" y="390.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="32" y="401.29" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GraceDays</text>
-          <text x="95.4" y="402" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, 2 by default</text>
-          <rect x="248" y="372.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="248" y="372.0" width="112" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
-          <text x="304" y="394" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="372.0" width="112" height="36" rx="6" fill="#f4f7f5" stroke="#7b8a81" stroke-width="1" stroke-dasharray="2,3"/>
-          <text x="432" y="394" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
-          <rect x="504" y="372.0" width="112" height="36" rx="6" fill="#f4f7f5" stroke="#7b8a81" stroke-width="1" stroke-dasharray="2,3"/>
-          <text x="560" y="394" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
-          <rect x="632" y="372.0" width="112" height="36" rx="6" fill="#ffffff"/>
-          <rect x="632" y="372.0" width="112" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
-          <text x="688" y="394" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="776" y="366" width="232" height="48" rx="6" fill="#ffffff"/>
-          <rect x="776" y="366" width="232" height="48" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
-          <rect x="784" y="374.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
-          <text x="788" y="386.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
-          <text x="788" y="402" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation</text>
-          <text x="32" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the action's signature or of its members', the findings that follow it.</text>
-          <text x="32" y="468" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at every source.</text>
-          <text x="32" y="484" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A confirmation is an absence of detection on the traffic observed, not a measurement.</text>
+          <text x="348" y="64" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">not counted: the fix</text>
+          <text x="348" y="80" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">may ship late that day</text>
+          <text x="32" y="140" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clear drop</text>
+          <rect x="248" y="118.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="118.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="140" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="118.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="118.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="140" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="118.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="448" y="118.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="494" y="140" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="118.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="548" y="118.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="594" y="140" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="106" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="106" width="264" height="60" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <rect x="868" y="112.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="124.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
+          <text x="872" y="140" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation:</text>
+          <text x="872" y="156" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">detections dropped clearly</text>
+          <text x="32" y="216" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one clean day only</text>
+          <rect x="248" y="194.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="194.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="216" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="194.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="194.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="216" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="194.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="448" y="194.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="494" y="216" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="194.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="548" y="194.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="594" y="216" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not sealed</text>
+          <rect x="860" y="182" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="182" width="264" height="60" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="868" y="188.89" width="60.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="199.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
+          <text x="872" y="216" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Not detected since,</text>
+          <text x="872" y="232" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">too early to confirm</text>
+          <text x="32" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a rare finding</text>
+          <rect x="248" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="270.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">1 in 7 days</text>
+          <rect x="348" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="270.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="292" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="448" y="270.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="494" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="548" y="270.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="594" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="648" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="648" y="270.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="694" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="748" y="270.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="748" y="270.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="794" y="292" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="258" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="258" width="264" height="60" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="868" y="264.89" width="60.8" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="275.49" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
+          <text x="872" y="292" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Not detected since,</text>
+          <text x="872" y="308" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">too early to confirm</text>
+          <text x="32" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection first</text>
+          <rect x="248" y="346.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="346.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="346.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="346.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="368" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="346.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="448" y="346.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="494" y="368" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
+          <rect x="450" y="348.0" width="88" height="32" rx="4" fill="none" stroke="#20261f" stroke-width="1.2"/>
+          <rect x="860" y="334" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="334" width="264" height="60" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="868" y="348.89" width="87.2" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="360.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">contradicted</text>
+          <text x="872" y="376" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Still detected</text>
+          <text x="32" y="436" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean day, then</text>
+          <text x="32" y="452" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection</text>
+          <rect x="248" y="422.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="422.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="444" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="422.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="422.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="444" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="422.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="448" y="422.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="494" y="444" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="422.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="548" y="422.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="594" y="444" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
+          <rect x="550" y="424.0" width="88" height="32" rx="4" fill="none" stroke="#20261f" stroke-width="1.2"/>
+          <rect x="860" y="410" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="410" width="264" height="60" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <rect x="868" y="424.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="435.67" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">came_back</text>
+          <text x="872" y="452" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Came back</text>
+          <text x="32" y="516" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">linked to a Jira ticket</text>
+          <rect x="28" y="520.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="32" y="531.28" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GraceDays</text>
+          <text x="95.4" y="532" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, 2 by default</text>
+          <rect x="248" y="502.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="248" y="502.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="294" y="524" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="502.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="348" y="502.0" width="92" height="36" rx="6" fill="#ffffff" stroke="#7b8a81" stroke-width="1"/>
+          <text x="394" y="524" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="502.0" width="92" height="36" rx="6" fill="#f4f7f5" stroke="#7b8a81" stroke-width="1" stroke-dasharray="2,3"/>
+          <text x="494" y="524" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
+          <rect x="548" y="502.0" width="92" height="36" rx="6" fill="#f4f7f5" stroke="#7b8a81" stroke-width="1" stroke-dasharray="2,3"/>
+          <text x="594" y="524" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
+          <rect x="648" y="502.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="648" y="502.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="694" y="524" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="748" y="502.0" width="92" height="36" rx="6" fill="#ffffff"/>
+          <rect x="748" y="502.0" width="92" height="36" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <text x="794" y="524" fill="#20261f" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="490" width="264" height="60" rx="6" fill="#ffffff"/>
+          <rect x="860" y="490" width="264" height="60" rx="6" fill="#e3f3ec" stroke="#107a56" stroke-width="1.4"/>
+          <rect x="868" y="496.89" width="67.4" height="14.63" rx="3" fill="#eef1ef" stroke="#d3dad5" stroke-width="0.8"/>
+          <text x="872" y="508.42" fill="#20261f" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
+          <text x="872" y="524" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation:</text>
+          <text x="872" y="540" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">detections dropped clearly</text>
+          <text x="32" y="588" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Compared: the detections on the sealed days among the 7 before the done day, against the sealed days after it,</text>
+          <text x="32" y="604" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">per trace analyzed, or per sealed source when one of those days has no trace count. Confirmed once the upper end</text>
+          <text x="32" y="620" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">of the 95 % interval of the rate ratio is below 1, so a rare finding may stay waiting for good.</text>
+          <text x="32" y="636" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the action's signature or of its members'.</text>
+          <text x="32" y="652" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at every source.</text>
+          <text x="32" y="668" fill="#4f6357" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A confirmation is a clear drop in the detections on the traffic observed, not a measurement.</text>
         </svg>
       </div>
     </section>
     <section>
       <h2>Dark figure</h2>
       <div class="diagram-container">
-        <svg viewBox="0 0 1040 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="action-confirmation-dark-title action-confirmation-dark-desc">
+        <svg viewBox="0 0 1156 696" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="action-confirmation-dark-title action-confirmation-dark-desc">
           <title id="action-confirmation-dark-title">When a fix marked done reads as confirmed by observation</title>
-          <desc id="action-confirmation-dark-desc">Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket tracks it. A sealed day with no detection confirms the fix. A detection before any such day reads still detected, one after it came back, and with no day sealed yet the action waits. A clean day is sealed at a source the poll reaches, with no detection of the action's signatures that day at any source judged. The recap judges within its filters, a share card within its sources, the Jira comment at every source.</desc>
+          <desc id="action-confirmation-dark-desc">Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket tracks it. With no detection since, the detections on the sealed days among the 7 before the done day are compared with the sealed days after it, and the fix is confirmed once the upper end of the 95 % interval of the rate ratio is below 1: a finding seen 3 times a day needs two clean days, a rare one may never confirm. A detection before any clean sealed day reads still detected, one after it came back. A clean day is sealed at a source the poll reaches, with no detection of the action's signatures that day at any source judged. The recap judges within its filters, a share card within its sources, the Jira comment at every source.</desc>
           <defs><marker id="action-confirmation-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a9b9b0"/></marker><marker id="action-confirmation-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3ecf9d"/></marker></defs>
           <rect width="100%" height="100%" fill="#141a17"/>
           <!-- under -->
-          <line x1="32" y1="348" x2="1008" y2="348" stroke="#2b352e" stroke-width="1"/>
+          <line x1="32" y1="472" x2="1124" y2="472" stroke="#2b352e" stroke-width="1"/>
           <!-- nodes -->
-          <text x="304" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DONE DAY</text>
-          <text x="432" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 1</text>
-          <text x="560" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 2</text>
-          <text x="688" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 3</text>
-          <text x="792" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">VERDICT</text>
+          <text x="294" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">7 DAYS BEFORE</text>
+          <text x="394" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DONE DAY</text>
+          <text x="494" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 1</text>
+          <text x="594" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 2</text>
+          <text x="694" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 3</text>
+          <text x="794" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" text-anchor="middle">DAY 4</text>
+          <text x="876" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">VERDICT</text>
           <text x="32" y="40" fill="#a9b9b0" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em">THE EVIDENCE</text>
-          <text x="248" y="64" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">not counted: the fix</text>
-          <text x="248" y="80" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">may ship late that day</text>
-          <text x="32" y="134" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean sealed day</text>
-          <rect x="248" y="112.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="248" y="112.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="304" y="134" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="112.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="376" y="112.0" width="112" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
-          <text x="432" y="134" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="776" y="106" width="232" height="48" rx="6" fill="#141a17"/>
-          <rect x="776" y="106" width="232" height="48" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
-          <rect x="784" y="114.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="126.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
-          <text x="788" y="142" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation</text>
-          <text x="32" y="198" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection first</text>
-          <rect x="248" y="176.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="248" y="176.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="304" y="198" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="176.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="376" y="176.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="432" y="198" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
-          <rect x="378" y="178.0" width="108" height="32" rx="4" fill="none" stroke="#e8ede9" stroke-width="1.2"/>
-          <rect x="776" y="170" width="232" height="48" rx="6" fill="#141a17"/>
-          <rect x="776" y="170" width="232" height="48" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <rect x="784" y="178.89" width="87.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="190.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">contradicted</text>
-          <text x="788" y="206" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Still detected</text>
-          <text x="32" y="254" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean day, then</text>
-          <text x="32" y="270" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection</text>
-          <rect x="248" y="240.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="248" y="240.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="304" y="262" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="240.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="376" y="240.0" width="112" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
-          <text x="432" y="262" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="504" y="240.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="504" y="240.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="560" y="262" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
-          <rect x="506" y="242.0" width="108" height="32" rx="4" fill="none" stroke="#e8ede9" stroke-width="1.2"/>
-          <rect x="776" y="234" width="232" height="48" rx="6" fill="#141a17"/>
-          <rect x="776" y="234" width="232" height="48" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <rect x="784" y="242.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="253.67" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">came_back</text>
-          <text x="788" y="270" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Came back</text>
-          <text x="32" y="326" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">no day sealed yet</text>
-          <rect x="248" y="304.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="248" y="304.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="304" y="326" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="304.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="376" y="304.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
-          <text x="432" y="326" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not sealed</text>
-          <rect x="776" y="298" width="232" height="48" rx="6" fill="#141a17"/>
-          <rect x="776" y="298" width="232" height="48" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <rect x="784" y="306.89" width="60.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="317.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
-          <text x="788" y="334" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Waiting for a sealed day</text>
-          <text x="32" y="386" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">linked to a Jira ticket</text>
-          <rect x="28" y="390.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="32" y="401.29" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GraceDays</text>
-          <text x="95.4" y="402" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, 2 by default</text>
-          <rect x="248" y="372.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="248" y="372.0" width="112" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
-          <text x="304" y="394" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
-          <rect x="376" y="372.0" width="112" height="36" rx="6" fill="#1a211d" stroke="#7f9187" stroke-width="1" stroke-dasharray="2,3"/>
-          <text x="432" y="394" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
-          <rect x="504" y="372.0" width="112" height="36" rx="6" fill="#1a211d" stroke="#7f9187" stroke-width="1" stroke-dasharray="2,3"/>
-          <text x="560" y="394" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
-          <rect x="632" y="372.0" width="112" height="36" rx="6" fill="#141a17"/>
-          <rect x="632" y="372.0" width="112" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
-          <text x="688" y="394" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
-          <rect x="776" y="366" width="232" height="48" rx="6" fill="#141a17"/>
-          <rect x="776" y="366" width="232" height="48" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
-          <rect x="784" y="374.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
-          <text x="788" y="386.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
-          <text x="788" y="402" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation</text>
-          <text x="32" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the action's signature or of its members', the findings that follow it.</text>
-          <text x="32" y="468" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at every source.</text>
-          <text x="32" y="484" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A confirmation is an absence of detection on the traffic observed, not a measurement.</text>
+          <text x="348" y="64" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">not counted: the fix</text>
+          <text x="348" y="80" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">may ship late that day</text>
+          <text x="32" y="140" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clear drop</text>
+          <rect x="248" y="118.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="118.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="140" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="118.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="118.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="140" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="118.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="448" y="118.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="494" y="140" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="118.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="548" y="118.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="594" y="140" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="106" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="106" width="264" height="60" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <rect x="868" y="112.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="124.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
+          <text x="872" y="140" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation:</text>
+          <text x="872" y="156" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">detections dropped clearly</text>
+          <text x="32" y="216" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">one clean day only</text>
+          <rect x="248" y="194.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="194.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="216" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="194.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="194.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="216" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="194.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="448" y="194.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="494" y="216" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="194.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="548" y="194.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="594" y="216" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not sealed</text>
+          <rect x="860" y="182" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="182" width="264" height="60" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="868" y="188.89" width="60.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="199.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
+          <text x="872" y="216" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Not detected since,</text>
+          <text x="872" y="232" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">too early to confirm</text>
+          <text x="32" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a rare finding</text>
+          <rect x="248" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="270.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">1 in 7 days</text>
+          <rect x="348" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="270.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="292" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="448" y="270.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="494" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="548" y="270.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="594" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="648" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="648" y="270.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="694" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="748" y="270.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="748" y="270.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="794" y="292" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="258" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="258" width="264" height="60" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="868" y="264.89" width="60.8" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="275.49" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">awaiting</text>
+          <text x="872" y="292" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Not detected since,</text>
+          <text x="872" y="308" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">too early to confirm</text>
+          <text x="32" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection first</text>
+          <rect x="248" y="346.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="346.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="346.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="346.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="368" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="346.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="448" y="346.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="494" y="368" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
+          <rect x="450" y="348.0" width="88" height="32" rx="4" fill="none" stroke="#e8ede9" stroke-width="1.2"/>
+          <rect x="860" y="334" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="334" width="264" height="60" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="868" y="348.89" width="87.2" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="360.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">contradicted</text>
+          <text x="872" y="376" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Still detected</text>
+          <text x="32" y="436" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a clean day, then</text>
+          <text x="32" y="452" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">a detection</text>
+          <rect x="248" y="422.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="422.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="444" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="422.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="422.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="444" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="422.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="448" y="422.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="494" y="444" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="548" y="422.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="548" y="422.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="594" y="444" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">detected</text>
+          <rect x="550" y="424.0" width="88" height="32" rx="4" fill="none" stroke="#e8ede9" stroke-width="1.2"/>
+          <rect x="860" y="410" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="410" width="264" height="60" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <rect x="868" y="424.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="435.67" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">came_back</text>
+          <text x="872" y="452" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Came back</text>
+          <text x="32" y="516" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">linked to a Jira ticket</text>
+          <rect x="28" y="520.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="32" y="531.28" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">GraceDays</text>
+          <text x="95.4" y="532" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" xml:space="preserve">, 2 by default</text>
+          <rect x="248" y="502.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="248" y="502.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="294" y="524" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">3 a day</text>
+          <rect x="348" y="502.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="348" y="502.0" width="92" height="36" rx="6" fill="#212a25" stroke="#7f9187" stroke-width="1"/>
+          <text x="394" y="524" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">marked done</text>
+          <rect x="448" y="502.0" width="92" height="36" rx="6" fill="#1a211d" stroke="#7f9187" stroke-width="1" stroke-dasharray="2,3"/>
+          <text x="494" y="524" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
+          <rect x="548" y="502.0" width="92" height="36" rx="6" fill="#1a211d" stroke="#7f9187" stroke-width="1" stroke-dasharray="2,3"/>
+          <text x="594" y="524" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">not counted</text>
+          <rect x="648" y="502.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="648" y="502.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="694" y="524" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="748" y="502.0" width="92" height="36" rx="6" fill="#141a17"/>
+          <rect x="748" y="502.0" width="92" height="36" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <text x="794" y="524" fill="#e8ede9" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" text-anchor="middle">clean</text>
+          <rect x="860" y="490" width="264" height="60" rx="6" fill="#141a17"/>
+          <rect x="860" y="490" width="264" height="60" rx="6" fill="#173a2d" stroke="#3ecf9d" stroke-width="1.4"/>
+          <rect x="868" y="496.89" width="67.4" height="14.63" rx="3" fill="#2d3730" stroke="#3b473f" stroke-width="0.8"/>
+          <text x="872" y="508.42" fill="#e8ede9" font-family="'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" font-weight="400">confirmed</text>
+          <text x="872" y="524" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">Confirmed by observation:</text>
+          <text x="872" y="540" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400">detections dropped clearly</text>
+          <text x="32" y="588" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Compared: the detections on the sealed days among the 7 before the done day, against the sealed days after it,</text>
+          <text x="32" y="604" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">per trace analyzed, or per sealed source when one of those days has no trace count. Confirmed once the upper end</text>
+          <text x="32" y="620" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">of the 95 % interval of the rate ratio is below 1, so a rare finding may stay waiting for good.</text>
+          <text x="32" y="636" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the action's signature or of its members'.</text>
+          <text x="32" y="652" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at every source.</text>
+          <text x="32" y="668" fill="#a9b9b0" font-family="'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="400" font-style="italic">A confirmation is a clear drop in the detections on the traffic observed, not a measurement.</text>
         </svg>
       </div>
     </section>
