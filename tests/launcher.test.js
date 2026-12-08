@@ -3516,7 +3516,7 @@ function allVariantsText() {
 /** A phrase of each variant sentence, to tell which ones a step carries. */
 const SAYS = {
     fr: {
-        notOver: "pas finie", closedDays: "déjà terminés", inexact: "pas exacte", wholePeriod: "toute la période",
+        notOver: "pas finie", inTrends: "dans les tendances", inexact: "pas exacte", wholePeriod: "toute la période",
         filtered: "que les filtres retiennent", cite: "ne la citez ni", atLeast: "Au moins", noCoefficient: "de quoi estimer",
         noIo: "Aucune opération inutile", nothingCounted: "Rien n'a été compté", confirmed: "correctif est confirmé",
         nothingMoved: "Rien n'a bougé", noClosedDay: "Aucun jour de cette période", nobody: "personne n'a encore pris",
@@ -3524,7 +3524,7 @@ const SAYS = {
         ioOther: " opérations inutiles"
     },
     en: {
-        notOver: "not over", closedDays: "already finished", inexact: "not exact", wholePeriod: "whole period",
+        notOver: "not over", inTrends: "in the trends", inexact: "not exact", wholePeriod: "whole period",
         filtered: "only what the filters keep", cite: "do not quote", atLeast: "At least", noCoefficient: "basis to estimate",
         noIo: "No unnecessary operations", nothingCounted: "Nothing was counted", confirmed: "fix is confirmed",
         nothingMoved: "Nothing has moved", noClosedDay: "No day of this period", nobody: "nobody has taken",
@@ -3604,18 +3604,18 @@ guideTest("a closed period says nothing of days still to finish", (says) => {
     assert.ok(body.includes(PSL.periodText(pilotageSnapshot().period)), "the period reads as the screen writes it");
 });
 
-guideTest("a period in progress says its comparisons use the days already finished", (says) => {
+guideTest("a period in progress says its current day counts in the trends", (says) => {
     const body = steps({period: {in_progress: true}}).period.body.join(" ");
     assert.ok(body.includes(says.notOver));
-    assert.ok(body.includes(says.closedDays));
+    assert.ok(body.includes(says.inTrends));
     assert.ok(!body.includes(says.inexact));
     assert.ok(body.includes(PSL.periodText({...pilotageSnapshot().period, in_progress: true})));
 });
 
-guideTest("an incomplete period drops the closed-days claim and warns", (says) => {
+guideTest("an incomplete period drops the current-day claim and warns", (says) => {
     const inProgress = steps({period: {in_progress: true, incomplete: ["restart"]}});
     const body = inProgress.period.body.join(" ");
-    assert.ok(!body.includes(says.closedDays));
+    assert.ok(!body.includes(says.inTrends));
     assert.ok(!body.includes(says.notOver));
     assert.ok(body.includes(says.inexact));
     assert.ok(inProgress.io.body.join(" ").includes(says.wholePeriod));
@@ -3625,7 +3625,7 @@ guideTest("an incomplete previous period alone also warns", (says) => {
     const found = steps({period: {in_progress: true}, previous: {incomplete: ["sampling"]}});
     const body = found.period.body.join(" ");
     assert.ok(body.includes(says.inexact));
-    assert.ok(!body.includes(says.closedDays));
+    assert.ok(!body.includes(says.inTrends));
     // The figure itself is the current period's: only its own gaps make it partial.
     assert.ok(!found.io.body.join(" ").includes(says.wholePeriod));
 });

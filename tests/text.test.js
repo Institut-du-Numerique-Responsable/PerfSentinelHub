@@ -895,9 +895,9 @@ test("Management_copy_carries_no_technical_word, in French", () => inLang("fr", 
         ...["recap.prio.more.one", "recap.prio.more.other", "recap.view.pilotage", "recap.view.tech",
             "recap.prio.divider.pilotage", "recap.figure.none", "recap.tile.acked.pilotage.one",
             "recap.tile.acked.pilotage.other", "recap.label.pilotage.io_lower", "recap.prio.hint",
-            "recap.prio.hint.closed.pilotage", "recap.title", "recap.sub", "recap.moves.nothing",
-            "recap.moves.none_closed", "recap.where", "recap.where.move", "recap.where.move.at", "recap.tile.co2",
-            "recap.tile.io.closed.one", "recap.tile.io.closed.other", "recap.tile.actions.checked", "recap.tile.actions.open",
+            "recap.prio.hint.closed.pilotage", "guide.pilotage.period.open", "recap.title", "recap.sub",
+            "recap.moves.nothing", "recap.moves.none_closed", "recap.where", "recap.where.move", "recap.where.move.at",
+            "recap.tile.co2", "recap.tile.io.closed.one", "recap.tile.io.closed.other", "recap.tile.actions.checked", "recap.tile.actions.open",
             "recap.state.not_taken", "recap.state.done_with", "recap.when.done", "recap.when.updated"]
             // A placeholder names a value, not a word the reader meets.
             .map(key => PSL.t(key).replace(/{\w+}/g, "x"))

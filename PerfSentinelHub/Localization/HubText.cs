@@ -64,7 +64,7 @@ public static class HubText
         ["recap.help.tech.moved"] =
             "Gone means not detected this period: a presumption, not proof that the fix shipped.",
         ["recap.help.pilotage.period"] =
-            "A week runs Monday to Sunday, counted in UTC days. While it is not over, comparisons only use the days already finished. Times elsewhere on the page are in your local time, with the zone.",
+            "A week runs Monday to Sunday, counted in UTC days. While it is not over, it is compared with the same days of the week before, taking traffic into account where it is known. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.pilotage.io"] =
             "Work the application did for nothing on this period. Counted by Perf Sentinel, not modelled: some of it is missed when not all the traffic is observed, and one operation can count in two problems.",
         ["recap.help.pilotage.co2"] =
@@ -390,7 +390,7 @@ public static class HubText
         ["recap.help.tech.moved"] =
             "«\u00a0Disparu\u00a0» veut dire non détecté sur cette période\u00a0: une présomption, pas la preuve que le correctif est en production.",
         ["recap.help.pilotage.period"] =
-            "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, les comparaisons n'utilisent que les jours déjà terminés. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
+            "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, elle est comparée aux mêmes jours de la semaine d'avant, en tenant compte du trafic quand il est connu. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.pilotage.io"] =
             "Le travail que l'application a fait pour rien sur cette période. Compté par Perf Sentinel, pas modélisé\u00a0: une partie échappe au comptage quand le trafic n'est pas observé en entier, et une même opération peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
