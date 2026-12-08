@@ -8775,6 +8775,18 @@
     }
 
     /**
+     * The volume of the closed days, the figure the previous period's cut days compare with: the tile's own
+     * figure still holds today's partial one. Absent from a report frozen before it, and from a period that is over.
+     * @param {RecapSnapshot} snapshot
+     */
+    function recapClosedIoText(snapshot) {
+        const io = snapshot.tiles.closed_avoidable_io_ops;
+        const days = snapshot.previous.truncated_to_days;
+        if (io === null || io === undefined || !days) return '';
+        return t('recap.tile.io.closed.' + PSL.plural(days), {value: PSL.recapCount(io), count: days});
+    }
+
+    /**
      * @param {RecapSnapshot} snapshot
      */
     function recapCo2Tile(snapshot) {
@@ -8843,7 +8855,7 @@
         return el('div', {class: 'disc-figures recap-tiles'}, [
             recapTile(labels.io, recapProgressChip(snapshot),
                 el('span', {class: 'disc-figure-value', text: PSL.recapCount(tiles.avoidable_io_ops) || '\u2014'}),
-                [recapPreviousText(snapshot, PSL.recapCount(tiles.previous_avoidable_io_ops))],
+                [recapPreviousText(snapshot, PSL.recapCount(tiles.previous_avoidable_io_ops)), recapClosedIoText(snapshot)],
                 recapHelp(snapshot, 'io'), labels.io, 'recap.io'),
             recapCo2Tile(snapshot),
             recapTile(labels.findings, null,

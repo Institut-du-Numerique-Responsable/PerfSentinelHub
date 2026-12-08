@@ -688,6 +688,38 @@ public sealed partial class RecapReportRendererTests
     }
 
     [Fact]
+    public void The_io_tile_of_a_period_in_progress_adds_the_closed_days_it_compares()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        var open = snapshot with
+        {
+            Period = snapshot.Period with { InProgress = true },
+            Previous = snapshot.Previous with { TruncatedToDays = 3 },
+            Tiles = snapshot.Tiles with { ClosedAvoidableIoOps = 100 }
+        };
+
+        Assert.Contains("100 over the 3 closed days", Visible(Html(open)), StringComparison.Ordinal);
+        // The pilotage view the frozen reports carry compares the same days, so it says it too.
+        Assert.Contains("100 over the 3 closed days", Visible(Html(RecapViews.Frozen(open))),
+            StringComparison.Ordinal);
+        Assert.Contains("100 sur les 3 jours clos",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(open, HubLang.Fr))),
+            StringComparison.Ordinal);
+        var oneDay = open with { Previous = open.Previous with { TruncatedToDays = 1 } };
+        Assert.Contains("100 over the closed day", Visible(Html(oneDay)), StringComparison.Ordinal);
+        Assert.Contains("100 sur le jour clos",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(oneDay, HubLang.Fr))),
+            StringComparison.Ordinal);
+        // A report frozen before the figure, or one whose previous period was not cut, has no such line.
+        Assert.DoesNotContain("100 over",
+            Visible(Html(open with { Tiles = open.Tiles with { ClosedAvoidableIoOps = null } })),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("100 over",
+            Visible(Html(open with { Previous = open.Previous with { TruncatedToDays = null } })),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Co2_reads_as_an_estimate()
     {
         var visible = Visible(Html(RecapSnapshots.Distinctive()));

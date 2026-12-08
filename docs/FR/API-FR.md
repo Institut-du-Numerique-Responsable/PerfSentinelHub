@@ -741,7 +741,8 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   période, toutes les tendances valent `unknown`, les listes `new`, `gone`, `up` et `down` sont
   vides, la période précédente n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le
   classement gardent le volume partiel d'aujourd'hui et sont signalés en cours par
-  `period.in_progress`.
+  `period.in_progress` ; la tuile d'I/O ajoute une ligne avec `closed_avoidable_io_ops`, le volume
+  des jours clos auquel on peut la comparer.
 - **Classement.** Les findings non acquittés seulement. D'abord ceux qui ont des I/O
   évitables sur la période, par ce volume, puis les autres par sévérité (critical, warning,
   info) ; à égalité, le finding le plus souvent détecté, puis la signature. `rank` commence à
@@ -796,8 +797,11 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   période reste, et laisse la période d'avant non couverte. Absent d'un rapport figé avant ce champ.
 - **Tuiles.** `avoidable_io_ops` est la somme des findings classés, `null` quand aucun n'a de
   volume connu, à côté de `previous_avoidable_io_ops`, `null` quand la période précédente n'a
-  pas été lue. `active_findings` compte les findings classés, `acked_findings` les acquittés de
-  la période, et `actions` compte les actions des findings de la période par statut (`todo`,
+  pas été lue. `closed_avoidable_io_ops` est la même somme sur les seuls jours clos, ceux
+  auxquels `previous_avoidable_io_ops` est tronquée. Il n'est présent que sur une période en
+  cours passé son premier jour, et absent quand aucun de ces findings n'a de volume connu ou d'un
+  rapport figé avant lui. `active_findings` compte les findings classés, `acked_findings` les
+  acquittés de la période, et `actions` compte les actions des findings de la période par statut (`todo`,
   `in_progress`, `done`) et, parmi les `done`, les confirmations `confirmed`, `contradicted`
   et `came_back`.
 - **Carbone.** `co2_grams` est un contexte, jamais une clé de tri : une estimation, arrondie à

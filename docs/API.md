@@ -684,7 +684,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   its overflow is left out of every trend, counts and exposure alike. On the first day of a period
   every trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous
   period is not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's
-  partial volume and are labelled in progress by `period.in_progress`.
+  partial volume and are labelled in progress by `period.in_progress`; the I/O tile adds a line
+  with `closed_avoidable_io_ops`, the volume of the closed days it can be compared with.
 - **Ranking.** Unacknowledged findings only. First those with avoidable I/O on the period,
   by that volume, then the others by severity (critical, warning, info); ties go to the
   finding detected more often, then to the signature. `rank` starts at `1`. The `tech` view
@@ -736,7 +737,10 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   and leaves the period before uncovered. Absent from a report frozen before the field existed.
 - **Tiles.** `avoidable_io_ops` is the sum over the ranked findings, `null` when none has a
   known volume, next to `previous_avoidable_io_ops`, `null` when the previous period was
-  not read. `active_findings` counts the ranked findings, `acked_findings` the
+  not read. `closed_avoidable_io_ops` is the same sum over the closed days alone, the days
+  `previous_avoidable_io_ops` is cut to. It is present only on a period in progress past its
+  first day, and absent when none of those findings has a known volume or from a report frozen
+  before it. `active_findings` counts the ranked findings, `acked_findings` the
   acknowledged ones of the period, and `actions` counts the actions of the period's
   findings by status (`todo`, `in_progress`, `done`) and, among the `done` ones, the
   confirmations `confirmed`, `contradicted` and `came_back`.

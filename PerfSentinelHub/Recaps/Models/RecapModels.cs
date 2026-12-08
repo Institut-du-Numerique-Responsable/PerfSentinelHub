@@ -124,7 +124,9 @@ public sealed record RecapTiles(
     double? PreviousCo2HighGrams = null,
     string? Co2Basis = null,
     string? Co2Trend = null,
-    double? Co2Change = null);
+    double? Co2Change = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    long? ClosedAvoidableIoOps = null);
 
 public sealed record RecapActionCounts(
     int Todo,

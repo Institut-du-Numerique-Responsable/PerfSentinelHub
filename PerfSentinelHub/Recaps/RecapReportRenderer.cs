@@ -189,7 +189,7 @@ public static partial class RecapReportRenderer
         var actions = tiles.Actions;
         html.Append("<div class=\"tiles\">\n");
         Tile(html, page, labels.Io, snapshot.Period.InProgress, Count(page, tiles.AvoidableIoOps) ?? "—",
-            [PreviousText(page, Count(page, tiles.PreviousAvoidableIoOps))]);
+            [PreviousText(page, Count(page, tiles.PreviousAvoidableIoOps)), ClosedIoText(page)]);
         Co2Tile(html, page);
         Tile(html, page, labels.Findings, false, N(tiles.ActiveFindings),
         [
@@ -291,6 +291,17 @@ public static partial class RecapReportRenderer
     private static string PreviousText(Page page, string? value)
     {
         return value is null ? "" : RecapText.Previous(page.Snapshot.Previous, value, page.Lang);
+    }
+
+    // The volume of the closed days, the figure the previous period's cut days compare with: the tile's own
+    // figure still holds today's partial one.
+    private static string ClosedIoText(Page page)
+    {
+        var snapshot = page.Snapshot;
+        return snapshot.Tiles.ClosedAvoidableIoOps is { } io && snapshot.Previous.TruncatedToDays is > 0 and var days
+            ? page.T("recap.tile.io.closed." + page.Plural(days), ("value", page.Number(io)),
+                (CountName, N(days)))
+            : "";
     }
 
     private static string? Count(Page page, long? value)

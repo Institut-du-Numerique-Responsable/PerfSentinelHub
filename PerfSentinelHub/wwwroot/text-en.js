@@ -1633,6 +1633,8 @@
         'recap.previous.month': 'previous month{cut} {value}',
         'recap.previous.cut.one': ' (first {count} day)',
         'recap.previous.cut.other': ' (first {count} days)',
+        'recap.tile.io.closed.one': '{value} over the closed day',
+        'recap.tile.io.closed.other': '{value} over the {count} closed days',
         'recap.tile.co2': 'CO2 estimate',
         'recap.tile.magnitude': 'order of magnitude{tail}',
         'recap.tile.magnitude.partial': 'partial estimate, order of magnitude{tail}',

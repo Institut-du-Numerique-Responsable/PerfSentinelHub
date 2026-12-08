@@ -83,7 +83,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             coverage.Previous,
             request.Filters with { ServiceLabel = labels.OfService(request.Filters.Service) },
             coverage.Current.Incomplete.Count == 0 && coverage.Previous.Incomplete.Count == 0,
-            TilesOf(reads, current, closed, previous, actions),
+            TilesOf(reads, span, current, closed, previous, actions),
             priorities,
             reads.Ranked.Count - priorities.Count,
             movements,
@@ -612,6 +612,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
 
     private static RecapTiles TilesOf(
         Reads reads,
+        Span span,
         Carbon? current,
         Carbon? closed,
         Carbon? previous,
@@ -641,7 +642,9 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             before?.HighGrams,
             estimate?.Basis,
             trend,
-            change);
+            change,
+            // The previous side is cut to the closed days, so the figure to set against it leaves today out.
+            span is { InProgress: true, PreviousWindow: not null } ? SumIo(reads.Closed.Values) : null);
     }
 
     // Whole against whole, and only with a range on both sides: up or down when the closed days' range clears
@@ -660,7 +663,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
     }
 
     // Null when no finding has a known I/O: an unknown volume is not a zero.
-    private static long? SumIo(IReadOnlyList<RecapFinding> findings)
+    private static long? SumIo(IEnumerable<RecapFinding> findings)
     {
         return findings.Any(finding => finding.AvoidableIoOps is not null)
             ? findings.Sum(finding => finding.AvoidableIoOps ?? 0)

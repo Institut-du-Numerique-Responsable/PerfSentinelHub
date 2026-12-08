@@ -262,6 +262,34 @@ public sealed class RecapServiceTests : IAsyncLifetime
         Assert.True(snapshot.Period.InProgress);
         Assert.Equal(110, snapshot.Tiles.AvoidableIoOps);
         Assert.Equal(100, snapshot.Tiles.PreviousAvoidableIoOps);
+        // Today's partial volume stays in the tile; the closed days are what the previous days compare with.
+        Assert.Equal(100, snapshot.Tiles.ClosedAvoidableIoOps);
+        Assert.Contains("\"closed_avoidable_io_ops\":100",
+            JsonSerializer.Serialize(snapshot, HubJsonContext.Default.RecapSnapshot), StringComparison.Ordinal);
+    }
+
+    // A closed period compares as it stands, and the first day of one has no closed day: no second figure.
+    [Fact]
+    public async Task A_closed_period_and_the_first_day_of_one_carry_no_closed_io_figure()
+    {
+        await SeedAsync("a", S, LastMon + 1);
+        await LedgerAsync("a", [.. Days(LastMon - 7, 14)], [Count(LastMon + 1, S, 50)]);
+
+        var closed = await _service.ComputeAsync(Request() with { At = new DateOnly(2026, 10, 20) }, Token);
+
+        Assert.Equal(50, closed.Tiles.AvoidableIoOps);
+        Assert.Null(closed.Tiles.ClosedAvoidableIoOps);
+        Assert.DoesNotContain("closed_avoidable_io_ops",
+            JsonSerializer.Serialize(closed, HubJsonContext.Default.RecapSnapshot), StringComparison.Ordinal);
+
+        await StartAtAsync(Clock("2026-10-26T10:00:00Z"));
+        await SeedAsync("a", S, Mon);
+        await LedgerAsync("a", [Open(Mon), .. Days(LastMon, 7)], [Count(Mon, S, 40)]);
+
+        var firstDay = await _service.ComputeAsync(Request() with { At = new DateOnly(2026, 10, 26) }, Token);
+
+        Assert.Equal(40, firstDay.Tiles.AvoidableIoOps);
+        Assert.Null(firstDay.Tiles.ClosedAvoidableIoOps);
     }
 
     [Fact]

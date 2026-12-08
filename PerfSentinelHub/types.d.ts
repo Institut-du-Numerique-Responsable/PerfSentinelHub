@@ -590,6 +590,8 @@ export interface RecapTiles {
     /** Up or down when the closed days' range clears the previous one, between two whole ranged totals; the change is the central one's. */
     co2_trend?: string | null;
     co2_change?: number | null;
+    /** The avoidable I/O over the closed days only, what the previous period's cut days compare with; absent on a period that is over, on its first day and on a report frozen before it. */
+    closed_avoidable_io_ops?: number;
     active_findings: number;
     previous_active_findings: number;
     acked_findings: number;
