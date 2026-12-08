@@ -47,8 +47,8 @@ public static class RateRatio
     ///     of every day against the rate of its own period, per degree of freedom. It is never below
     ///     1, so passed to Compare it only widens the interval. Days with no expected detection
     ///     (no exposure, or a period that detected nothing) are left out, and a period that
-    ///     detected something costs one degree of freedom for its rate; with no degree of freedom
-    ///     left the answer is 1.
+    ///     detected something and has at least one day with exposure costs one degree of freedom
+    ///     for its rate; with no degree of freedom left the answer is 1.
     /// </summary>
     public static double Dispersion(IReadOnlyList<DayCount> previous, IReadOnlyList<DayCount> current)
     {
