@@ -8,7 +8,7 @@ namespace PerfSentinelHub.Links;
 /// </summary>
 public static class IncidentLinkRules
 {
-    public const int RulesVersion = 5;
+    public const int RulesVersion = 6;
 
     private const double HighIntensityRatio = 3;
     private const double MediumIntensityRatio = 1.5;
@@ -99,9 +99,10 @@ public static class IncidentLinkRules
                 return Signal.High;
         }
 
-        // An empty total has no share to compare: the ratio would be infinite or NaN, which cannot be serialized.
-        // Checked after a new finding, since an incident of new findings only has no known total.
-        if (input.WindowTotal <= 0 || input.BaselineTotal <= 0)
+        // An unknown seen count, or an empty total, has no share to compare: the ratio would be invented, infinite
+        // or NaN, which cannot be serialized. Checked after a new finding, since an incident of new findings only
+        // has no known total and a new finding needs no count.
+        if (input.SeenCount is null || input.WindowTotal <= 0 || input.BaselineTotal <= 0)
         {
             reasons.Add(new LinkReason("intensity_unknown"));
             return Signal.None;
@@ -116,7 +117,7 @@ public static class IncidentLinkRules
 
         // Its share of the incident's findings against its usual share: a busy hour raises every count alike, so
         // comparing counts to a daily mean read nearly every finding of a daytime incident as a spike.
-        var ratio = input.SeenCount / input.WindowTotal / (baseline.Detections / input.BaselineTotal);
+        var ratio = input.SeenCount.Value / input.WindowTotal / (baseline.Detections / input.BaselineTotal);
         if (ratio < MediumIntensityRatio) return Signal.None;
         reasons.Add(new LinkReason("intensity", Ratio: ratio));
         return ratio >= HighIntensityRatio ? Signal.High : Signal.Medium;

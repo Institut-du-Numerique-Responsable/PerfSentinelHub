@@ -288,18 +288,48 @@ public sealed class IncidentLinkStorageTests(HubApplicationFactory factory) : IC
         Assert.Equal(3, context.Signatures.Single(s => s.Signature == "sig-c").KnownSeenCount);
     }
 
-    [Fact]
-    public async Task Frozen_row_without_seen_count_counts_once()
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"seen_count\":null")]
+    [InlineData(",\"seen_count\":0")]
+    [InlineData(",\"seen_count\":-2")]
+    [InlineData(",\"seen_count\":2.5")]
+    [InlineData(",\"seen_count\":\"3\"")]
+    public async Task Frozen_row_without_seen_count_is_unknown(string seenCount)
     {
         var id = NewId();
         var source = NewId();
         await SeedIncidentAsync(id, source, AtMs,
-            """[{"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":5}]""");
+            $$"""[{"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":5{{seenCount}}}]""");
 
         var context = await factory.Database.LoadLinkContextAsync(new IncidentKey(id, source), [source], Token);
 
         Assert.NotNull(context);
-        Assert.Equal(new FrozenSignature("sig-a", "slow_sql", 1, 5, 0), Assert.Single(context.Signatures));
+        Assert.Equal(new FrozenSignature("sig-a", "slow_sql", null, 5, 0), Assert.Single(context.Signatures));
+    }
+
+    [Fact]
+    public async Task One_row_without_seen_count_leaves_the_whole_signature_unknown()
+    {
+        var id = NewId();
+        var source = NewId();
+        await SeedIncidentAsync(id, source, AtMs,
+            """
+            [{"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":5,"seen_count":4},
+             {"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":7},
+             {"finding":{"type":"slow_sql","signature":"sig-b"},"first_seen_ms":9,"seen_count":2}]
+            """);
+        await SeedDayAsync(source, Day - 1);
+        await SeedCountAsync(source, "sig-a", Day - 1, 10);
+        await SeedCountAsync(source, "sig-b", Day - 1, 10);
+
+        var context = await factory.Database.LoadLinkContextAsync(new IncidentKey(id, source), [source], Token);
+
+        Assert.NotNull(context);
+        Assert.Equal(new FrozenSignature("sig-a", "slow_sql", null, 5, 0),
+            context.Signatures.Single(s => s.Signature == "sig-a"));
+        Assert.Equal(new FrozenSignature("sig-b", "slow_sql", 2, 9, 2),
+            context.Signatures.Single(s => s.Signature == "sig-b"));
     }
 
     [Fact]
@@ -451,6 +481,48 @@ public sealed class IncidentLinkStorageTests(HubApplicationFactory factory) : IC
         // The baseline reads no split day in the mixed window, so a recompute would only lose the v4 links.
         Assert.DoesNotContain(mixed, needing);
         Assert.Contains(whole, needing);
+    }
+
+    [Fact]
+    public async Task A_version_5_incident_with_a_row_lacking_seen_count_is_assessed_again()
+    {
+        var lacking = new IncidentKey(NewId(), NewId());
+        var zero = new IncidentKey(NewId(), NewId());
+        var odd = new IncidentKey(NewId(), NewId());
+        var v4 = new IncidentKey(NewId(), NewId());
+        var damaged = new IncidentKey(NewId(), NewId());
+        const string row = """{"finding":{"type":"slow_sql","signature":"sig-a"},"first_seen_ms":1""";
+        await SeedIncidentAsync(lacking.Id, lacking.SourceId, AtMs, $"[{row},\"seen_count\":3}},{row}}}]");
+        await SeedIncidentAsync(zero.Id, zero.SourceId, AtMs, $"[{row},\"seen_count\":0}}]");
+        // A row that is no object and a document that is no JSON: neither may fail the whole selection.
+        await SeedIncidentAsync(odd.Id, odd.SourceId, AtMs, $"[\"row\",{row},\"seen_count\":3}}]");
+        await SeedIncidentAsync(v4.Id, v4.SourceId, AtMs, $"[{row}}}]");
+        await SeedIncidentAsync(damaged.Id, damaged.SourceId, AtMs, "not json");
+        foreach (var key in new[] { lacking, zero, odd, damaged })
+            await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 5)], Token);
+        await factory.Database.ReplaceLinksAsync(v4, [new StoredLink("sig-a", LinkLevel.Weak, [], 4)], Token);
+
+        var needing = await factory.Database.IncidentsNeedingLinksAsync(IncidentLinkRules.RulesVersion,
+            [lacking.SourceId, zero.SourceId, odd.SourceId, v4.SourceId, damaged.SourceId], Token);
+
+        // Rules v5 counted an unknown seen_count as one, so its links stand on a number the rows never held.
+        Assert.Contains(lacking, needing);
+        Assert.Contains(zero, needing);
+        Assert.Contains(v4, needing);
+        Assert.DoesNotContain(odd, needing);
+        Assert.DoesNotContain(damaged, needing);
+    }
+
+    [Fact]
+    public async Task A_version_5_unsplit_incident_whose_rows_all_carry_seen_count_keeps_its_links()
+    {
+        var key = new IncidentKey(NewId(), NewId());
+        await SeedIncidentAsync(key.Id, key.SourceId, AtMs, FrozenIn(("sig-a", "ns-a", 3), ("sig-b", "", 1)));
+        await factory.Database.ReplaceLinksAsync(key, [new StoredLink("sig-a", LinkLevel.Weak, [], 5)], Token);
+        await SeedDayAsync(key.SourceId, Day - 1);
+
+        Assert.DoesNotContain(key, await factory.Database.IncidentsNeedingLinksAsync(
+            IncidentLinkRules.RulesVersion, [key.SourceId], Token));
     }
 
     [Fact]

@@ -98,9 +98,8 @@ public sealed partial class HubDatabase
                 var signature = StringOf(finding, "signature");
                 if (signature.Length == 0)
                     continue;
-                // A row without a seen count was seen once, as the daemon defaults it.
                 yield return new FrozenRow(signature, FirstGroupingValue(finding), StringOf(finding, "type"),
-                    LongOf(row, "seen_count", 1), LongOf(row, "first_seen_ms", 0));
+                    SeenOf(row), LongOf(row, "first_seen_ms", 0));
             }
         }
     }
@@ -121,7 +120,15 @@ public sealed partial class HubDatabase
             ? number
             : fallback;
 
-    private readonly record struct FrozenRow(string Signature, string Grouping, string Type, long Seen, long FirstSeenMs);
+    // A seen_count that is absent, not an integer or not positive is unknown: the daemon always sends one, so
+    // counting it as one would invent a share. The catch-up selection reads the same rule in SQL.
+    private static long? SeenOf(JsonElement row) =>
+        row.TryGetProperty("seen_count", out var value) && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt64(out var number) && number > 0
+            ? number
+            : null;
+
+    private readonly record struct FrozenRow(string Signature, string Grouping, string Type, long? Seen, long FirstSeenMs);
 
     // A source's covered days from fromDay to toDay, one group per day that no ledger flagged a gap or an
     // overflow, for the baseline and the catch-up selection alike so the two read one rule.
@@ -201,13 +208,15 @@ public sealed partial class HubDatabase
         foreach (var (group, asWhole) in groups)
         {
             var signature = group.Key;
-            // Summed by hand, unchecked as before: a malformed seen_count must not fail the whole incident.
+            // Summed by hand, unchecked as before: a malformed seen_count must not fail the whole incident. One
+            // row without a usable seen_count makes the signature's sum unknown, which null carries through.
             var populations = new Dictionary<string, long>(StringComparer.Ordinal);
-            long seen = 0, first = long.MaxValue;
+            long? seen = 0;
+            var first = long.MaxValue;
             foreach (var row in group)
             {
                 var population = asWhole ? "" : row.Grouping;
-                populations[population] = populations.GetValueOrDefault(population) + row.Seen;
+                populations[population] = populations.GetValueOrDefault(population) + (row.Seen ?? 0);
                 seen += row.Seen;
                 first = Math.Min(first, row.FirstSeenMs);
             }
@@ -223,7 +232,7 @@ public sealed partial class HubDatabase
                 foreach (var countDay in days)
                     sum += Count(grouping, countDay);
                 detections += sum;
-                if (sum > 0) knownSeen += populationSeen;
+                if (sum > 0 && seen is not null) knownSeen += populationSeen;
             }
 
             var daysSeen = days.Count(d => populations.Keys.Any(grouping => Count(grouping, d) > 0));
@@ -390,18 +399,26 @@ public sealed partial class HubDatabase
                  WHERE l.incident_id = i.id AND l.source_id = i.source_id AND l.rules_version >= $unsplit_rules_version)
                OR EXISTS (
                  SELECT 1 {CoveredDaysSql("i.source_id", "i.at_ms / $day_ms - $baseline_days", "i.at_ms / $day_ms - 1")}
-                   AND {SplitDaySql} = 1))
+                   AND {SplitDaySql} = 1)
+               OR EXISTS (
+                 SELECT 1 FROM json_each(CASE WHEN json_valid(i.findings_json) THEN i.findings_json END) AS f
+                 WHERE f.type = 'object' AND (json_type(f.value, '$.seen_count') IS NOT 'integer'
+                                              OR json_extract(f.value, '$.seen_count') <= 0)))
           AND EXISTS (
             SELECT 1 FROM incident_signatures AS s WHERE s.incident_id = i.id AND s.source_id = i.source_id);
         """;
 
     // The last rules version before the per-grouping baseline: its links stay while no covered day is split,
-    // since a recompute over unsplit days only would read a narrowed finding's usual share as unknown.
+    // since a recompute over unsplit days only would read a narrowed finding's usual share as unknown. Rules v6
+    // changed only how an unknown seen_count reads, so a row with one is the other reason an incident of v4 or v5
+    // is assessed again.
     private const int UnsplitRulesVersion = 4;
 
     /// <summary>
     ///     Incidents of <paramref name="sourceIds" /> with no links at all, or links computed by older rules:
-    ///     rules older than v4, or v4 on an incident whose seven covered days hold one its baseline reads as split.
+    ///     rules older than v4, v4 or v5 on an incident whose seven covered days hold one its baseline reads as
+    ///     split, and v4 or v5 on an incident with a frozen row whose seen_count is absent, not an integer or not
+    ///     positive, which those rules counted as one.
     ///     An incident none of whose frozen rows has a signature never gets a link, so it is left out, as
     ///     is a source no longer configured: queueing either would repeat at every catch-up.
     /// </summary>

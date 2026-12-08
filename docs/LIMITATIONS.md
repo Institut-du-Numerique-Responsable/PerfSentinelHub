@@ -96,6 +96,23 @@ a spike. Three things follow:
   against that namespace's past, not the whole source's. Below-threshold passes stay counted per
   signature.
 
+The intensity is a ratio of two shares, not a test, and each share comes from one collector: the
+window's from the findings the daemon froze on the incident, the usual one from the detection
+ledger. The two scales cancel, which is why a busy hour does not move it. Where the window's share
+cannot be told, the intensity reads unknown (`intensity_unknown`) and the finding weighs in
+neither total: a frozen row whose `seen_count` is absent, not an integer or not positive does
+that, as does any signature of the incident with such a row. A finding new to the ledger still
+reads `intensity_new` whatever its `seen_count`. Rules before version 6 counted such a
+row as seen once, so an incident assessed by them with a row like that is assessed again.
+
+The cut-offs are ranking heuristics the product chose, not results of a test. An intensity of at
+least 1.5 times the usual share reads medium and of at least 3 times high (`MediumIntensityRatio`,
+`HighIntensityRatio`); with a compatible mechanism, a saturation of 0.9 or more lifts a medium
+signal to high (`SaturationBoost`). A recurrence reads high from 2 earlier incidents
+(`RecurrenceMinEarlier`), with the finding in half of them or more (`RecurrenceHighShare`) and
+in at least twice the share of covered days it is usually seen on (`RecurrenceHighFactor`).
+None of them claims more than an order in which to look.
+
 The move to counts per grouping takes a few days to settle, and the daemon's upgrade is the one
 that counts:
 
@@ -106,8 +123,9 @@ that counts:
   grouping too: on a grouped fleet that is every incident, not only the narrowed ones, and the
   per-grouping comparison then improves day by day up to the 7-day baseline;
 - an incident assessed before the upgrade whose seven covered days all predate the first day its
-  daemon sent split keeps its earlier link levels, since its baseline has not changed. One with
-  a split day among them is assessed again;
+  daemon sent split keeps its earlier link levels, since its baseline has not changed, provided
+  every frozen finding has a positive integer `seen_count`. One with a split day among them is
+  assessed again;
 - the intended order is the Hub first, then the daemon. A daemon upgraded before the Hub finds
   no per-grouping route, falls back to the older one and keeps pushing per-signature totals
   until it restarts, even once the Hub is upgraded: restart the daemon after upgrading the Hub.

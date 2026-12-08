@@ -631,9 +631,11 @@ public sealed record IncidentKey(string Id, string SourceId);
 /// <summary>
 ///     The frozen rows of one signature, summed: empty signatures are dropped before this.
 ///     <c>KnownSeenCount</c> sums the rows whose history has a usual share, the part its share is compared on.
+///     <c>SeenCount</c> and <c>KnownSeenCount</c> are null and 0 when a row has no usable <c>seen_count</c>:
+///     the signature then weighs in no total and its intensity reads unknown.
 /// </summary>
 public sealed record FrozenSignature(
-    string Signature, string FindingType, long SeenCount, long FirstSeenMs, long KnownSeenCount);
+    string Signature, string FindingType, long? SeenCount, long FirstSeenMs, long KnownSeenCount);
 
 public sealed record LinkContext(
     string Service,

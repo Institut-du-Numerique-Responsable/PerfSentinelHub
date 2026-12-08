@@ -106,6 +106,26 @@ comptes pareil, ne se lit donc pas comme un pic. Il en découle trois choses :
   namespace, lit ses findings face au passé de ce namespace, pas de toute la source. Les passages
   sous le seuil restent comptés par signature.
 
+L'intensité est un rapport de deux parts, pas un test, et chaque part vient d'un seul collecteur :
+celle de la fenêtre, des findings que le daemon a figés sur l'incident, la part habituelle, du
+registre des détections. Les deux échelles s'annulent, c'est pourquoi une heure chargée ne la
+fait pas bouger. Quand la part de la fenêtre ne peut pas se connaître, l'intensité se lit inconnue
+(`intensity_unknown`) et le finding ne pèse dans aucun des deux totaux : c'est le cas d'une ligne
+figée dont le `seen_count` est absent, n'est pas un entier ou n'est pas positif, et de toute
+signature de l'incident qui a une telle ligne. Un finding nouveau pour le registre se lit
+toujours `intensity_new`, quel que soit son `seen_count`. Les règles d'avant la version 6
+comptaient une telle ligne pour une seule fois vue : un incident qu'elles ont évalué avec une
+ligne de ce genre est donc évalué de nouveau.
+
+Les seuils sont des heuristiques de classement que le produit a choisies, pas les résultats d'un
+test. Une intensité d'au moins 1,5 fois la part habituelle se lit moyenne, d'au moins 3 fois
+élevée (`MediumIntensityRatio`, `HighIntensityRatio`) ; avec un mécanisme compatible, une
+saturation de 0,9 ou plus remonte un signal moyen à élevé (`SaturationBoost`). Une récurrence se
+lit élevée à partir de 2 incidents antérieurs (`RecurrenceMinEarlier`), avec le finding dans la
+moitié d'entre eux ou plus (`RecurrenceHighShare`) et dans au moins deux fois la part des jours
+couverts où il est d'ordinaire vu (`RecurrenceHighFactor`). Aucun n'affirme plus qu'un ordre dans
+lequel regarder.
+
 Le passage aux comptes par regroupement met quelques jours à se stabiliser, et c'est la mise à
 jour du daemon qui compte :
 
@@ -118,7 +138,8 @@ jour du daemon qui compte :
   s'améliore ensuite jour après jour jusqu'à la base de 7 jours ;
 - un incident évalué avant la mise à jour dont les sept jours couverts précèdent tous le premier
   jour que son daemon a envoyé découpé garde ses niveaux de lien précédents, car sa base n'a pas
-  changé. Celui dont un de ces jours est découpé est évalué de nouveau ;
+  changé, à condition que chaque finding figé ait un `seen_count` entier positif. Celui dont un
+  de ces jours est découpé est évalué de nouveau ;
 - l'ordre prévu est le Hub d'abord, puis le daemon. Un daemon mis à jour avant le Hub ne trouve
   pas la route par regroupement, se replie sur l'ancienne et continue de pousser des totaux par
   signature jusqu'à son redémarrage, même une fois le Hub mis à jour : redémarrez le daemon

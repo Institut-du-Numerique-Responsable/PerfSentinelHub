@@ -19,7 +19,7 @@ public sealed class IncidentLinkRulesTests
     // 100 a day is 1 % of the incident's usual findings: seen 20 of 1000 is ratio 2, seen 100 is ratio 10.
     private static Baseline Daily(long perDay = 100, int seen = 7) => new(7, seen, perDay * 7);
 
-    private static LinkInput Input(string kind, string type, Baseline baseline, long seen = 1,
+    private static LinkInput Input(string kind, string type, Baseline baseline, long? seen = 1,
         Recurrence? recurrence = null, double? saturation = null, bool afterDeploy = false) =>
         new(kind, type, saturation, WindowTotal, BaselineTotal, seen, afterDeploy, baseline, recurrence ?? NoRecurrence);
 
@@ -103,6 +103,24 @@ public sealed class IncidentLinkRulesTests
     {
         var result = IncidentLinkRules.Assess(Input("oom_kill", "n_plus_one_sql", new Baseline(7, 7, 700), 300));
         Assert.Equal(300.0 / WindowTotal / (700.0 / BaselineTotal), Assert.Single(result.Reasons, r => r.Code == "intensity").Ratio!.Value, 0.1);
+    }
+
+    [Fact]
+    public void An_unknown_seen_count_leaves_intensity_unknown()
+    {
+        var result = IncidentLinkRules.Assess(Input("oom_kill", "n_plus_one_sql", Daily(), seen: null));
+
+        Assert.Equal(LinkLevel.Weak, result.Level);
+        Assert.Equal(["mechanism_compatible", "intensity_unknown"], result.Reasons.Select(r => r.Code));
+    }
+
+    [Fact]
+    public void A_new_finding_stays_new_whatever_its_seen_count()
+    {
+        var result = IncidentLinkRules.Assess(Input("oom_kill", "n_plus_one_sql", NewFinding, seen: null));
+
+        Assert.Equal(LinkLevel.Strong, result.Level);
+        Assert.Equal(["mechanism_compatible", "intensity_new"], result.Reasons.Select(r => r.Code));
     }
 
     [Fact]
