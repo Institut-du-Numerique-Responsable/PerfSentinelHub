@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Recaps;
@@ -23,11 +24,7 @@ namespace PerfSentinelHub.Tests.Api;
 public sealed partial class RecapReportsApiTests(HubApplicationFactory factory)
     : IClassFixture<HubApplicationFactory>, IAsyncLifetime
 {
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private readonly List<WebApplicationFactory<Program>> _hubs = [];
 

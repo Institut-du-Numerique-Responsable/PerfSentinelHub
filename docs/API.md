@@ -665,7 +665,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
 `previous` (each `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `notes[]`,
 `sampling_rate`, `truncated_to_days`), `filters`, `comparison_exact`, `tiles`,
 `priorities[]`, `more_priorities`, `movements`, `nothing_moved`, `sources_without_volume[]`,
-`truncated` and `late_sources[]`.
+`truncated`, `late_sources[]`, `incidents` and `trend_rule` (`"rate"` when the trends are the rate
+test, absent from a report frozen before it).
 
 - **Filters.** `filters` echoes the request: `environment`, `source_id`, `service`, `grouping` and
   `service_label`. With one service, `service` is that string, as it always was, and likewise

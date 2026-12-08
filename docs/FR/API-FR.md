@@ -720,7 +720,8 @@ La réponse est un instantané, `schema_version` `1`, avec `view`, `generated_at
 et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `notes[]`,
 `sampling_rate`, `truncated_to_days`), `filters`, `comparison_exact`,
 `tiles`, `priorities[]`, `more_priorities`, `movements`, `nothing_moved`,
-`sources_without_volume[]`, `truncated` et `late_sources[]`.
+`sources_without_volume[]`, `truncated`, `late_sources[]`, `incidents` et `trend_rule` (`"rate"`
+quand les tendances sont le test de taux, absent d'un rapport figé avant lui).
 
 - **Filtres.** `filters` reprend la requête : `environment`, `source_id`, `service`, `grouping` et
   `service_label`. Avec un seul service, `service` est cette chaîne, comme avant, et de même

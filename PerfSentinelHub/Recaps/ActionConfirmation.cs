@@ -58,7 +58,8 @@ public static class ActionConfirmation
         return result.CiHigh < 1;
     }
 
-    // Unlike a trend's, a traffic that is zero on one side is kept, so that side proves nothing.
+    // Unlike a trend's Normalized and Holds, a traffic that is zero on one side is kept, so that side proves
+    // nothing, and a day with no traffic is not refused for holding a detection.
     private static Func<ConfirmationDay, double> Exposure(List<ConfirmationDay> days)
     {
         if (days.All(day => day.ServiceTraces is not null)) return day => day.ServiceTraces!.Value;

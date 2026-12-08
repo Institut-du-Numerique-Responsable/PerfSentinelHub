@@ -378,8 +378,12 @@ sinon sur les sources scellées, l'ordre que suit une tendance : le trafic du se
 un jour où il n'a pas de compte à lui à côté d'un compartiment `_other`, puisqu'il peut s'y
 trouver, et tous les jours une fois que le Hub ne garde plus le finding, et le total est inconnu un jour sans nombre de traces. Un service qui n'a
 eu aucun trafic après la correction reste aussi `awaiting`, un service retiré compris, même si
-sa source reste chargée. De même pour une action dont le seuil du finding diffère entre la
-semaine d'avant et les jours d'après, puisqu'un seuil relevé fait taire les détections aussi
+sa source reste chargée, mais seulement quand le trafic propre du service est connu chaque jour
+comparé. La comparaison retombe sur le trafic total un jour où le service est replié dans `_other`
+(tous les jours sur une flotte de plus de 256 services), pour un finding purgé par la rétention et
+quand les signatures nomment plus d'un service, et un service retiré sur une source chargée peut
+alors être confirmé. Une action dont le seuil du finding diffère entre la
+semaine d'avant et les jours d'après reste aussi `awaiting`, puisqu'un seuil relevé fait taire les détections aussi
 sûrement qu'une correction. Le récap, les cartes à partager et le commentaire Jira appliquent cette même
 règle. Toute détection après ce jour la contredit (elle se lit `came_back` si un jour scellé
 sans détection l'a précédée), une trace retardataire ou un déploiement lent compris :

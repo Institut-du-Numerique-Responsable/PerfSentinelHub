@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Links;
 using PerfSentinelHub.Links.Models;
 
@@ -6,8 +7,7 @@ namespace PerfSentinelHub.Tests.Links;
 
 public sealed class IncidentLinkRulesTests
 {
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+    private static readonly JsonSerializerOptions Json = HubJsonContext.Default.Options;
 
     // The incident's frozen findings add up to 1000 in the window and 70 000 over the covered days.
     private const long WindowTotal = 1000;

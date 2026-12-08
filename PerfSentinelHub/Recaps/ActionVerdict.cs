@@ -1,3 +1,4 @@
+using PerfSentinelHub.Cards;
 using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Recaps;
@@ -124,12 +125,7 @@ public static class ActionVerdict
     // A signature starts with its finding type, so a purged finding still says it.
     private static List<string> TypesOf(ActionBasis basis)
     {
-        return
-        [
-            .. basis.Signatures.Select(signature => signature.IndexOf(':', StringComparison.Ordinal) is var colon and > 0
-                ? signature[..colon]
-                : null).OfType<string>().Distinct(StringComparer.Ordinal)
-        ];
+        return [.. basis.Signatures.Select(CardTypes.TypeOf).Distinct(StringComparer.Ordinal)];
     }
 
     // The sum over the day's sealed ledgers, null when one of them does not know it.

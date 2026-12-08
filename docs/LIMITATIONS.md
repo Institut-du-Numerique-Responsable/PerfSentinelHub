@@ -347,8 +347,12 @@ else over the sealed sources, the order a trend follows: the service's traffic i
 day it has no count of its own beside an `_other` bucket, since it may sit in that bucket, and on
 every day once the Hub no longer holds the finding, and the total is unknown on a day without a trace count. A service that ran no
 traffic after the fix stays `awaiting` too, a retired one included, even while its source stays
-busy. So does an action whose finding's threshold differs between the week before and the days
-after, since a raised threshold silences detections as surely as a fix. The recap, the share cards and the
+busy, but only when the service's own traffic is known on every compared day. The comparison
+falls back to the total traffic on a day the service is folded into `_other` (every day on a
+fleet of more than 256 services), for a finding purged by retention, and when the signatures name
+more than one service, and a retired service on a busy source can then confirm. An action whose
+finding's threshold differs between the week before and the days
+after stays `awaiting` as well, since a raised threshold silences detections as surely as a fix. The recap, the share cards and the
 Jira comment apply this one rule. Any detection after that day contradicts it (it reads
 `came_back` if a clean sealed day came first), a straggling trace or a slow deployment
 included, so mark it done again once the fix has actually shipped. Actions and their events
