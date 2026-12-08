@@ -83,7 +83,7 @@ public static class RecapTrends
         var sources = current.SourceIds.Union(previous.SourceIds, StringComparer.Ordinal).ToList();
         var basis = Normalized(current, sources, windows, index) ?? Covered(sources, seenOnClosedDays, windows, index);
         if (basis is null) return new RecapTrend("unknown");
-        return ThresholdsMoved(current.FindingType, basis)
+        return ThresholdsMoved(current.FindingType, basis.Previous.Concat(basis.Current).Select(day => day.Thresholds))
             ? new RecapTrend("not_comparable")
             : Test(basis, current.Signature, index);
     }
@@ -132,14 +132,15 @@ public static class RecapTrends
             : null;
     }
 
-    // Detections counted under two settings of the finding's own detector are not one series.
-    private static bool ThresholdsMoved(string findingType, Basis basis)
+    // Detections counted under two settings of the finding's own detector are not one series. A day that
+    // did not say its setting moves nothing. Action confirmation applies the same rule.
+    internal static bool ThresholdsMoved(string findingType, IEnumerable<DetectionThresholds> days)
     {
         Func<DetectionThresholds, long?>[] fields = findingType.StartsWith("n_plus_one_", StringComparison.Ordinal)
             ? [thresholds => thresholds.NPlusOneThreshold, thresholds => thresholds.NPlusOneWindowMs]
             : [thresholds => CardTypes.ThresholdOf(thresholds, findingType)];
-        var days = basis.Previous.Concat(basis.Current).ToList();
-        return fields.Any(field => days.Select(day => field(day.Thresholds)).OfType<long>().Distinct().Skip(1).Any());
+        var settings = days.ToList();
+        return fields.Any(field => settings.Select(field).OfType<long>().Distinct().Skip(1).Any());
     }
 
     private static RecapTrend Test(Basis basis, string signature, TrendIndex index)

@@ -838,9 +838,12 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   détecté après ce jour avant tout jour scellé propre, `came_back` qu'il l'est après un. Sans
   détection depuis, les détections des jours scellés dans une source joignable du finding pendant
   les 7 jours d'avant sont comparées aux jours scellés d'après, en rapport de taux sur les traces
-  analysées, ou sur les sources scellées quand l'un de ces jours n'a pas de nombre de traces.
-  Quand chaque jour en a un et qu'un des deux côtés n'a analysé aucune trace, l'action se lit
-  `awaiting`. `confirmed` exige que la limite haute de l'intervalle à 95 % du rapport soit
+  où le service du finding est apparu, sinon sur les traces analysées, sinon sur les sources
+  scellées : la première que chaque jour comparé connaît, l'ordre que suit une tendance. Le trafic
+  du service est inconnu un jour qui a un compartiment `_other` et une fois que le Hub ne garde
+  plus le finding, le total un jour sans nombre de traces. Quand ce trafic est nul d'un des deux
+  côtés, l'action se lit `awaiting`, et de même quand le seuil du détecteur du finding diffère
+  entre les jours comparés. `confirmed` exige que la limite haute de l'intervalle à 95 % du rapport soit
   inférieure à 1. `awaiting` couvre le reste : aucun jour scellé dans les 7 jours qui précèdent
   l'action, aucun encore après, ou pas encore assez de preuves. Une source injoignable ne
   confirme jamais. `rate_tested: true` marque une confirmation issue de ce test ; il est absent
@@ -867,7 +870,9 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   priorités, une phrase en langage courant fixe par type de finding dans `plain`, et aucune
   clé technique : `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
   `confidence`, `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` et `exposure` du test de
-  tendance, et les `events` de l'action sont absentes, pas `null`. `endpoint` l'est aussi,
+  tendance, et les `events` de l'action sont absentes, pas `null`. Le `rate_tested` de l'action
+  reste, dans le webhook aussi, puisqu'un rapport de gestion figé en a besoin pour formuler sa
+  confirmation. `endpoint` l'est aussi,
   sauf sur une priorité ou un élément de mouvement dont le `label` est `null` : deux lignes du
   même type restent distinguées par la seule valeur technique qui reste. Un rapport figé et un
   webhook du récap retirent aussi `endpoint` de ces lignes (voir [Rapports de récap](#rapports-de-récap)).

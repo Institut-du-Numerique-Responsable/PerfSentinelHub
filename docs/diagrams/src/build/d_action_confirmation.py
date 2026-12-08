@@ -3,13 +3,15 @@
 Drawn from the code, checked against PerfSentinelHub/Recaps/ActionConfirmation.cs (PreDays, ReferenceDay,
 Judge: a detection after the reference day contradicts, or came back after a clean sealed day; with none,
 the sealed days of the PreDays before the done day against the sealed days after the reference day, by
-RateRatio.Compare with the dispersion of RateRatio.Dispersion, over traces when every compared day has
-them and over sealed sources otherwise, confirmed when the interval's upper end is below 1),
+RateRatio.Compare with the dispersion of RateRatio.Dispersion, over the traces of the finding's service, else
+over all traces, else over sealed sources, the first every compared day knows, awaiting when the threshold
+moved, confirmed when the interval's upper end is below 1),
 Recaps/ActionVerdict.cs (BasesAsync, JudgementAsync, Judge: the action's members count with it, a day sums
 the sources in the set that sealed it), Storage/HubDatabase.Recaps.cs (ReadActionEvidenceAsync:
 detection_counts and finding_observations after the reference day; from the week before the done day,
-sealed detection_days at a source whose unreachable_since_ms is null with their traces_analyzed, and the
-detections of their sealed ledgers), Recaps/RecapService.cs (ConfirmAsync, within the recap's sources),
+sealed detection_days at a source whose unreachable_since_ms is null with their traces_analyzed and
+thresholds, the detection_day_services of the signatures' services, and the detections of their sealed
+ledgers), Recaps/RecapService.cs (ConfirmAsync, within the recap's sources),
 Cards/CardService.cs (ConfirmedAsync, within the card's sources), Jira/JiraSyncPass.cs (CommentOneAsync,
 linked, at every source the signatures were seen at), Configuration/JiraOptions.cs (GraceDays) and
 wwwroot/text-en.js (recap.confirm.*.pilotage, the Management view's words).
@@ -41,7 +43,7 @@ L_LINKED = f"`GraceDays`, {GRACE} by default"
 L_BEFORE = f"{PRE_DAYS} days before"
 NOTE = (f"Compared: the detections on the sealed days among the {PRE_DAYS} before the done day, against the sealed "
         "days after it,",
-        "per trace analyzed, or per sealed source when one of those days has no trace count. Confirmed once the "
+        "per trace of the finding's service, else per trace analyzed, else per sealed source. Confirmed once the "
         "upper end",
         "of the 95 % interval of the rate ratio is below 1, so a rare finding may stay waiting for good.",
         "Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the "
@@ -62,7 +64,7 @@ DESC_FR = ("Les jours comptent à partir du jour UTC qui suit le passage de l'ac
            "commentaire Jira sur toutes les sources.")
 NOTE_FR = (f"Comparaison : les détections des jours scellés parmi les {PRE_DAYS} qui précèdent le jour de fin, face "
            "aux jours scellés d'après,",
-           "par trace analysée, ou par source scellée quand l'un de ces jours n'a pas de nombre de traces. Confirmée "
+           "par trace du service du finding, sinon par trace analysée, sinon par source scellée. Confirmée "
            "dès que la limite haute",
            "de l'intervalle à 95 % du rapport de taux est inférieure à 1 : un finding rare peut rester en attente "
            "pour toujours.",

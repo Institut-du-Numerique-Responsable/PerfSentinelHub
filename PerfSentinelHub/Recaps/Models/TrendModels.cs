@@ -7,8 +7,11 @@ namespace PerfSentinelHub.Recaps;
 public readonly record struct DayCount(long Count, double Exposure);
 
 // One sealed day an action is judged on, summed over its sources: the detections of the action's
-// signatures, the traces analyzed (null when one sealed ledger did not say) and the sealed sources.
-public sealed record ConfirmationDay(int Day, long Detections, long? Traces, int Sources);
+// signatures, the traces analyzed (null when one sealed ledger did not say), the sealed sources, the
+// traces the action's service appeared in (null when unknown on one ledger) and each ledger's thresholds.
+public sealed record ConfirmationDay(
+    int Day, long Detections, long? Traces, int Sources, long? ServiceTraces = null,
+    IReadOnlyList<DetectionThresholds>? Thresholds = null);
 
 /// <summary>
 ///     A finding's move between two periods. Trend is new, up, down, flat, not_enough_data,

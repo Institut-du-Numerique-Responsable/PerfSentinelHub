@@ -776,9 +776,12 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   marked done, against the 7 days before that one. `contradicted` means it is detected after the
   done day before any clean sealed day, `came_back` that it is detected after one. With no
   detection since, the detections of the days sealed at a reachable source of the finding in the
-  7 days before are compared with the sealed days after, as a rate ratio over the traces
-  analyzed, or over the sealed sources when one of those days has no trace count. When every
-  day has one and either side analyzed no trace at all, the action reads `awaiting`. `confirmed`
+  7 days before are compared with the sealed days after, as a rate ratio over the traces the
+  finding's service appeared in, else over the traces analyzed, else over the sealed sources: the
+  first one every compared day knows, the order a trend follows. The service's traffic is unknown
+  on a day with an `_other` bucket and once the Hub no longer holds the finding, the total on a day
+  without a trace count. When that traffic is zero on either side, the action reads `awaiting`, and
+  so it does when the threshold of the finding's detector differs between the compared days. `confirmed`
   needs the upper end of the ratio's 95 % interval below 1. `awaiting` covers the rest: no
   sealed day in the 7 days before the action, none after it yet, or not enough evidence yet. A
   source that is unreachable never confirms. `rate_tested: true` marks a confirmation from this
@@ -804,7 +807,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   priorities, a fixed plain-language sentence per finding type in `plain`, and none of the
   technical keys: `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
   `confidence`, the trend test's `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` and
-  `exposure`, and the action `events` are absent, not `null`. So is `endpoint`, except on a
+  `exposure`, and the action `events` are absent, not `null`. The action's `rate_tested` stays, in the webhook too, since
+  a frozen management report needs it to word its confirmation. So is `endpoint`, except on a
   priority or a movement item whose `label` is `null`: two rows of the same type stay apart
   by the one technical value left. A frozen report and a recap webhook drop `endpoint` on those
   rows too (see [Recap reports](#recap-reports)).

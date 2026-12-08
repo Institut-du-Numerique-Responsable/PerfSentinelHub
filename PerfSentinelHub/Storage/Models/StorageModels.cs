@@ -57,13 +57,16 @@ public sealed record VolumeWindow(int FromDay, int ToDay);
 
 /// <summary>
 ///     What a done action is judged on: the days its signatures were detected or observed after the
-///     reference day, the days a reachable source sealed with the traces its sealed ledgers analyzed
-///     (null when one of them did not say), and the detections per signature, source and sealed day.
+///     reference day, the sealed ledger days of the reachable sources with their traffic and thresholds,
+///     the detections per signature, source and sealed day, the traffic of the signatures' services and
+///     <c>_other</c> on those ledger days, and each signature's service when the Hub still holds it.
 /// </summary>
 public sealed record ActionEvidence(
     IReadOnlyList<(string Signature, string SourceId, int Day)> Detected,
-    IReadOnlyList<(string SourceId, int Day, long? Traces)> SealedReachable,
-    IReadOnlyList<(string Signature, string SourceId, int Day, long Detections)> Counts);
+    IReadOnlyList<TrendLedgerDay> SealedReachable,
+    IReadOnlyList<(string Signature, string SourceId, int Day, long Detections)> Counts,
+    IReadOnlyList<TrendServiceDay> Services,
+    IReadOnlyDictionary<string, string> ServiceOf);
 
 /// <summary>
 ///     Flattened view of a finding's mutation chain: the earliest predecessor

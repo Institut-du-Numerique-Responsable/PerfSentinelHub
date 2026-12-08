@@ -212,9 +212,10 @@ d'un jour se fusionnent en gardant le maximum, et de deux listes de modèles d'�
 Hub garde celle dont les libellés, mis bout à bout, forment la chaîne la plus longue, ou
 celle qui se trie en dernier à longueur égale. Les modèles d'énergie et la borne haute
 alimentent la plage et la base du récap, plus bas. Le Hub stocke les nombres de traces, les comptes
-par service ainsi que le seuil et la fenêtre N+1 pour pouvoir un jour lire un compte au
-regard du trafic et du seuil qui l'ont produit, et ne le fait pas encore : aucun chiffre
-qu'il sert n'est divisé par ces valeurs.
+par service ainsi que le seuil et la fenêtre N+1, et lit un compte au regard de ces valeurs :
+les tendances du récap et la confirmation des actions terminées divisent les détections par ce
+trafic et écartent une comparaison dont le seuil a bougé (voir
+[Ce qu'affirme une tendance](#ce-quaffirme-une-tendance)).
 
 Un poll atteint un pod par requête, donc plusieurs pods derrière un Service ne peuvent
 pas tous être lus. Deux registres d'une source lus par poll et vivants en même temps
@@ -361,8 +362,15 @@ aux 7 jours qui précèdent ce jour est nette : la limite haute de l'intervalle 
 rapport de taux est inférieure à 1. Un finding détecté trois fois par jour demande deux jours
 scellés propres. Un finding vu une ou deux fois dans la semaine d'avant peut demander des
 semaines ou des mois de jours scellés propres avant d'être confirmé, et se lit `awaiting`
-jusque-là : c'est voulu. Un service qui n'a eu aucun trafic après la correction reste aussi
-`awaiting`. Le récap, les cartes à partager et le commentaire Jira appliquent cette même
+jusque-là : c'est voulu. Le taux est
+pris sur les traces où le service du finding est apparu, sinon sur toutes les traces analysées,
+sinon sur les sources scellées, l'ordre que suit une tendance : le trafic du service est inconnu
+un jour où le moteur a rangé des services sous `_other`, et tous les jours une fois que le Hub ne
+garde plus le finding, et le total est inconnu un jour sans nombre de traces. Un service qui n'a
+eu aucun trafic après la correction reste aussi `awaiting`, un service retiré compris, même si
+sa source reste chargée. De même pour une action dont le seuil du finding diffère entre la
+semaine d'avant et les jours d'après, puisqu'un seuil relevé fait taire les détections aussi
+sûrement qu'une correction. Le récap, les cartes à partager et le commentaire Jira appliquent cette même
 règle. Toute détection après ce jour la contredit (elle se lit `came_back` si un jour scellé
 sans détection l'a précédée), une trace retardataire ou un déploiement lent compris :
 marquez-la de nouveau terminée une fois le correctif réellement livré. Les actions et leurs
@@ -380,7 +388,11 @@ et la ligne des actions de son glossaire ; ses autres lignes se lisent comme auj
 
 Un jour où un registre a dépassé son plafond de signatures compte dans la confirmation, alors
 que les tendances l'écartent. Une détection cachée dans ce dépassement après une correction
-n'est pas vue, et peut donc laisser la correction se confirmer.
+n'est pas vue, et peut donc laisser la correction se confirmer. Un changement de seuil, lui,
+garde l'action `awaiting` : quand la semaine qui précède le jour où elle a été terminée et les
+jours qui suivent portent deux réglages du détecteur du finding, la confirmation ne les compare
+pas, comme une tendance se lit `not_comparable`. Un jour qui n'a pas envoyé son seuil ne change
+rien.
 
 Un récap lit les findings en quatre lectures au plus : la période avec ses findings acquittés,
 la période sans eux, les jours clos d'une période en cours, et la fenêtre précédente. Les priorités

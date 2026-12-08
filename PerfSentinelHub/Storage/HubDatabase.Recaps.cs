@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Storage;
@@ -103,9 +104,11 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     The days after <paramref name="afterDay" /> a signature was detected or observed at a
-    ///     source, and from <paramref name="fromDay" /> the days a reachable source sealed with its
-    ///     traffic and the detections counted on its sealed ledgers. A source whose last poll failed
-    ///     proves nothing, so it contributes no sealed day.
+    ///     source, and from <paramref name="fromDay" /> the sealed ledger days of the reachable sources
+    ///     with their traffic and thresholds, the traffic of the signatures' services (and the
+    ///     <c>_other</c> overflow) on those days, the detections counted on them, and the service of each
+    ///     signature the Hub still holds. A source whose last poll failed proves nothing, so it contributes
+    ///     no sealed day.
     /// </summary>
     public async Task<ActionEvidence> ReadActionEvidenceAsync(
         IReadOnlyList<string> signatures,
@@ -126,14 +129,15 @@ public sealed partial class HubDatabase
                               WHERE signature IN (SELECT value FROM json_each($signatures))
                                 AND source_id IN (SELECT value FROM json_each($source_ids))
                                 AND day > $after_day;
-                              SELECT dd.source_id, dd.day,
-                                     CASE WHEN COUNT(dd.traces_analyzed) = COUNT(*) THEN SUM(dd.traces_analyzed) END
+                              SELECT dd.source_id, dd.ledger_id, dd.day, dd.traces_analyzed, dd.slow_query_threshold_ms,
+                                     dd.slow_http_threshold_ms, dd.max_fanout, dd.chatty_threshold,
+                                     dd.pool_saturation_threshold, dd.serialized_min_calls, dd.n_plus_one_threshold,
+                                     dd.n_plus_one_window_ms
                               FROM detection_days AS dd
                               LEFT JOIN source_state AS ss ON ss.source_id = dd.source_id
                               WHERE dd.sealed = 1 AND dd.day >= $from_day
                                 AND dd.source_id IN (SELECT value FROM json_each($source_ids))
-                                AND ss.unreachable_since_ms IS NULL
-                              GROUP BY dd.source_id, dd.day;
+                                AND ss.unreachable_since_ms IS NULL;
                               SELECT dc.signature, dc.source_id, dc.day, SUM(dc.detections)
                               FROM detection_counts AS dc
                               JOIN detection_days AS dd
@@ -142,6 +146,17 @@ public sealed partial class HubDatabase
                                 AND dc.signature IN (SELECT value FROM json_each($signatures))
                                 AND dc.source_id IN (SELECT value FROM json_each($source_ids))
                               GROUP BY dc.signature, dc.source_id, dc.day;
+                              SELECT ds.source_id, ds.ledger_id, ds.day, ds.service, ds.traces
+                              FROM detection_day_services AS ds
+                              JOIN detection_days AS dd
+                                ON dd.source_id = ds.source_id AND dd.ledger_id = ds.ledger_id AND dd.day = ds.day
+                              WHERE dd.sealed = 1 AND ds.day >= $from_day
+                                AND ds.source_id IN (SELECT value FROM json_each($source_ids))
+                                AND (ds.service = '_other' OR ds.service IN (
+                                  SELECT service FROM findings
+                                  WHERE signature IN (SELECT value FROM json_each($signatures))));
+                              SELECT signature, service FROM findings
+                              WHERE signature IN (SELECT value FROM json_each($signatures));
                               """;
         command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
         command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
@@ -149,18 +164,29 @@ public sealed partial class HubDatabase
         command.Parameters.AddWithValue("$from_day", fromDay);
 
         var detected = new List<(string, string, int)>();
-        var sealedReachable = new List<(string, int, long?)>();
+        var sealedReachable = new List<TrendLedgerDay>();
         var counts = new List<(string, string, int, long)>();
+        var services = new List<TrendServiceDay>();
+        var serviceOf = new Dictionary<string, string>(StringComparer.Ordinal);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             detected.Add((reader.GetString(0), reader.GetString(1), reader.GetInt32(2)));
         await reader.NextResultAsync(cancellationToken);
+        // The overflow is not read: an overflowed day counts in a confirmation (see LIMITATIONS).
         while (await reader.ReadAsync(cancellationToken))
-            sealedReachable.Add((reader.GetString(0), reader.GetInt32(1), reader.IsDBNull(2) ? null : reader.GetInt64(2)));
+            sealedReachable.Add(new TrendLedgerDay(reader.GetString(0), reader.GetString(1), reader.GetInt32(2),
+                NullableInt64(reader, 3), Thresholds(reader, 4)));
         await reader.NextResultAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             counts.Add((reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt64(3)));
-        return new ActionEvidence(detected, sealedReachable, counts);
+        await reader.NextResultAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            services.Add(new TrendServiceDay(
+                reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3), reader.GetInt64(4)));
+        await reader.NextResultAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            serviceOf[reader.GetString(0)] = reader.GetString(1);
+        return new ActionEvidence(detected, sealedReachable, counts, services, serviceOf);
     }
 
     /// <summary>
@@ -218,11 +244,7 @@ public sealed partial class HubDatabase
         while (await reader.ReadAsync(cancellationToken))
             days.Add(new TrendLedgerDay(
                 reader.GetString(0), reader.GetString(1), reader.GetInt32(2), NullableInt64(reader, 3),
-                new DetectionThresholds(
-                    NullableInt64(reader, 4), NullableInt64(reader, 5), NullableInt64(reader, 6),
-                    NullableInt64(reader, 7), NullableInt64(reader, 8), NullableInt64(reader, 9),
-                    NullableInt64(reader, 10), NullableInt64(reader, 11)),
-                reader.GetInt64(12)));
+                Thresholds(reader, 4), reader.GetInt64(12)));
         await reader.NextResultAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             serviceDays.Add(new TrendServiceDay(
@@ -232,6 +254,15 @@ public sealed partial class HubDatabase
             counts.Add(new TrendCount(
                 reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), reader.GetInt64(4)));
         return new TrendDays(days, serviceDays, counts);
+    }
+
+    // The eight threshold columns from this ordinal on, in the order of DetectionThresholds.
+    private static DetectionThresholds Thresholds(SqliteDataReader reader, int first)
+    {
+        return new DetectionThresholds(
+            NullableInt64(reader, first), NullableInt64(reader, first + 1), NullableInt64(reader, first + 2),
+            NullableInt64(reader, first + 3), NullableInt64(reader, first + 4), NullableInt64(reader, first + 5),
+            NullableInt64(reader, first + 6), NullableInt64(reader, first + 7));
     }
 
     private static List<T> Entry<T>(Dictionary<string, List<T>> map, string key)

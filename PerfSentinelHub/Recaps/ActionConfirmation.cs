@@ -22,10 +22,12 @@ public static class ActionConfirmation
     ///     a detection before one contradicts it. With no detection, the sealed days after the
     ///     reference day are compared with the sealed days of the <see cref="PreDays" /> before the
     ///     done day, and the action is confirmed once the upper end of the rate ratio's interval is
-    ///     below 1. It stays awaiting until then, or while either side has no sealed day.
+    ///     below 1. It stays awaiting until then, while either side has no sealed day, or when the
+    ///     threshold of one of <paramref name="findingTypes" /> differs between the compared days.
     /// </summary>
     public static string Judge(
-        int referenceDay, int doneDay, IReadOnlyCollection<int> detectionDays, IReadOnlyList<ConfirmationDay> sealedDays)
+        int referenceDay, int doneDay, IReadOnlyCollection<int> detectionDays, IReadOnlyList<ConfirmationDay> sealedDays,
+        IReadOnlyCollection<string>? findingTypes = null)
     {
         var detected = detectionDays.Where(day => day > referenceDay).Order().Select(day => (int?)day).FirstOrDefault();
         if (detected is { } first)
@@ -33,26 +35,34 @@ public static class ActionConfirmation
 
         List<ConfirmationDay> pre = [.. sealedDays.Where(day => day.Day >= doneDay - PreDays && day.Day < doneDay)];
         List<ConfirmationDay> post = [.. sealedDays.Where(day => day.Day > referenceDay)];
-        return pre.Count > 0 && post.Count > 0 && Drops(pre, post) ? "confirmed" : "awaiting";
+        if (pre.Count == 0 || post.Count == 0) return "awaiting";
+        // A raised threshold silences detections as surely as a fix does.
+        var settings = pre.Concat(post).SelectMany(day => day.Thresholds ?? []).ToList();
+        if ((findingTypes ?? []).Any(type => RecapTrends.ThresholdsMoved(type, settings))) return "awaiting";
+        return Drops(pre, post) ? "confirmed" : "awaiting";
     }
 
-    // Traffic is the exposure when every compared day counts it, sealed sources otherwise. A side that
-    // counted no trace at all saw no traffic, and an idle service proves no drop.
+    // The trends' exposure order: the traffic of the finding's service, else the total traffic, when
+    // every compared day counts it, the sealed sources otherwise. A side that saw no traffic at all
+    // proves no drop, an idle or retired service included.
     private static bool Drops(List<ConfirmationDay> pre, List<ConfirmationDay> post)
     {
-        var traffic = pre.Concat(post).All(day => day.Traces is not null);
-        if (traffic && (pre.Sum(day => day.Traces) == 0 || post.Sum(day => day.Traces) == 0))
+        var exposure = Exposure([.. pre, .. post]);
+        if (pre.Sum(exposure) == 0 || post.Sum(exposure) == 0)
             return false;
-        List<DayCount> before = [.. pre.Select(day => Count(day, traffic))];
-        List<DayCount> after = [.. post.Select(day => new DayCount(0, Count(day, traffic).Exposure))];
+        List<DayCount> before = [.. pre.Select(day => new DayCount(day.Detections, exposure(day)))];
+        List<DayCount> after = [.. post.Select(day => new DayCount(0, exposure(day)))];
         var result = RateRatio.Compare(
             before.Sum(day => day.Count), before.Sum(day => day.Exposure), 0, after.Sum(day => day.Exposure),
             dispersion: RateRatio.Dispersion(before, after));
         return result.CiHigh < 1;
     }
 
-    private static DayCount Count(ConfirmationDay day, bool traffic)
+    // Unlike a trend's, a traffic that is zero on one side is kept, so that side proves nothing.
+    private static Func<ConfirmationDay, double> Exposure(List<ConfirmationDay> days)
     {
-        return new DayCount(day.Detections, traffic ? day.Traces!.Value : day.Sources);
+        if (days.All(day => day.ServiceTraces is not null)) return day => day.ServiceTraces!.Value;
+        if (days.All(day => day.Traces is not null)) return day => day.Traces!.Value;
+        return day => day.Sources;
     }
 }

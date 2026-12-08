@@ -1,4 +1,5 @@
 using PerfSentinelHub.Recaps;
+using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Tests.Recaps;
 
@@ -6,6 +7,9 @@ public sealed class ActionConfirmationTests
 {
     private const int Done = 100;
     private const long DayMs = 86_400_000;
+    private const string Signature = "slow_sql:checkout:a";
+
+    private static readonly DetectionThresholds Slow500 = new(500, null, null, null, null, null);
 
     // The 7 days before the action, 3 detections each at one sealed source.
     private static readonly ConfirmationDay[] ThreeADay =
@@ -149,6 +153,63 @@ public sealed class ActionConfirmationTests
 
         Assert.Equal("confirmed", ActionConfirmation.Judge(reference, Done, [Done + 1], days));
         Assert.Equal("contradicted", ActionConfirmation.Judge(reference, Done, [Done + 1, Done + 3], days));
+    }
+
+    [Fact]
+    public void A_retired_service_on_a_busy_source_does_not_confirm()
+    {
+        // The source still runs 10,000 traces a day, none of them through checkout any more.
+        Assert.Equal("awaiting", Verdict(Slow500, (Done + 1, 10_000, []), (Done + 2, 10_000, []), (Done + 3, 10_000, [])));
+    }
+
+    [Fact]
+    public void The_service_traffic_confirms_a_real_drop()
+    {
+        // The source's traffic fell tenfold but checkout's held: 21 against 0 over 7,000 and 2,000 traces.
+        Assert.Equal("confirmed",
+            Verdict(Slow500, (Done + 1, 1_000, [("checkout", 1_000)]), (Done + 2, 1_000, [("checkout", 1_000)])));
+    }
+
+    [Fact]
+    public void A_day_checkout_may_sit_in_other_falls_back_to_the_total_traffic()
+    {
+        // The engine put some services under _other that day: checkout's traffic is unknown, the total's is not.
+        Assert.Equal("confirmed",
+            Verdict(Slow500, (Done + 1, 10_000, [("_other", 500)]), (Done + 2, 10_000, []), (Done + 3, 10_000, [])));
+    }
+
+    [Fact]
+    public void A_threshold_raised_after_the_action_keeps_it_awaiting()
+    {
+        // The slow query threshold went from 500 ms to 2 s: the detections may have stopped for that alone.
+        var raised = Slow500 with { SlowQueryThresholdMs = 2_000 };
+
+        Assert.Equal("awaiting",
+            Verdict(raised, (Done + 1, 10_000, [("checkout", 1_000)]), (Done + 2, 10_000, [("checkout", 1_000)])));
+    }
+
+    // The week before the action at 3 detections a day, on a source of 10,000 traces a day with 1,000
+    // through checkout, under the 500 ms threshold, then the days after it under the given thresholds.
+    private static string Verdict(
+        DetectionThresholds after, params (int Day, long Total, (string Service, long Traces)[] Services)[] days)
+    {
+        (int Day, long Total, (string Service, long Traces)[] Services)[] all =
+        [
+            .. Enumerable.Range(Done - ActionConfirmation.PreDays, ActionConfirmation.PreDays)
+                .Select(day => (day, 10_000L, new[] { ("checkout", 1_000L) })),
+            .. days
+        ];
+        var evidence = new ActionEvidence(
+            [],
+            [.. all.Select(day => new TrendLedgerDay("src", "ledger", day.Day, day.Total, day.Day < Done ? Slow500 : after))],
+            [.. all.Where(day => day.Day < Done).Select(day => (Signature, "src", day.Day, 3L))],
+            [
+                .. all.SelectMany(day => day.Services.Select(service =>
+                    new TrendServiceDay("src", "ledger", day.Day, service.Service, service.Traces)))
+            ],
+            new Dictionary<string, string> { [Signature] = "checkout" });
+        return ActionVerdict.Judge(
+            new ActionBasis(new HashSet<string>([Signature]), Done, Done), new HashSet<string>(["src"]), evidence);
     }
 
     private static string Judge(IReadOnlyList<ConfirmationDay> days, IReadOnlyCollection<int>? detected = null)

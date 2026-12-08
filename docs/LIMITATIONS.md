@@ -196,8 +196,9 @@ with a day of more than 1,025 service keys, its own defence ceiling above the en
 models the one whose labels, joined, make the longer string is kept, the one that sorts
 last when they are the same length. The energy models and the high bound feed the
 recap's range and basis, below. The Hub stores the trace counts, the per-service counts and the
-N+1 threshold and window so that a count can later be read against the traffic and the
-threshold behind it, and does not do so yet: no figure it serves is divided by them.
+N+1 threshold and window, and reads a count against them: the recap's trends and the
+confirmation of done actions divide detections by that traffic and set aside a comparison whose
+threshold moved (see [What a trend claims](#what-a-trend-claims)).
 
 A poll reaches one pod per request, so several pods behind one Service cannot all be
 read. Two polled ledgers of one source alive at once read `multi_instance`, and that
@@ -333,8 +334,14 @@ after the done day (plus `GraceDays` when a Jira ticket tracks the action) hold 
 and the drop against the 7 days before the done day is clear: the upper end of the 95 %
 interval of the rate ratio is below 1. A finding detected three times a day needs two clean
 sealed days. A finding seen once or twice in the week before can take weeks or months of
-clean sealed days to confirm, and reads `awaiting` until then: that is intended. A service
-that ran no traffic after the fix stays `awaiting` too. The recap, the share cards and the
+clean sealed days to confirm, and reads `awaiting` until then: that is intended. The rate is
+taken over the traces the finding's service appeared in, else over all the traces analyzed,
+else over the sealed sources, the order a trend follows: the service's traffic is unknown on a
+day the engine put some services under `_other`, and on every day once the Hub no longer holds
+the finding, and the total is unknown on a day without a trace count. A service that ran no
+traffic after the fix stays `awaiting` too, a retired one included, even while its source stays
+busy. So does an action whose finding's threshold differs between the week before and the days
+after, since a raised threshold silences detections as surely as a fix. The recap, the share cards and the
 Jira comment apply this one rule. Any detection after that day contradicts it (it reads
 `came_back` if a clean sealed day came first), a straggling trace or a slow deployment
 included, so mark it done again once the fix has actually shipped. Actions and their events
@@ -351,7 +358,10 @@ and the actions line of its glossary; its other glossary lines read as today's.
 
 A day a ledger overflowed its signature cap counts in the confirmation, while trends leave it
 out. A detection hidden in that overflow after a fix is not seen, so it can let the fix
-confirm.
+confirm. A threshold change, by contrast, keeps the action `awaiting`: when the week before the
+done day and the days after it carry two settings of the finding's detector, the confirmation
+does not compare them, as a trend reads `not_comparable`. A day that did not send its threshold
+changes nothing.
 
 A recap reads the findings in up to four reads: the period with its acknowledged findings,
 the period without them, the closed days of a period in progress, and the previous window.

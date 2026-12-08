@@ -85,7 +85,8 @@ public static class ActionVerdict
 
     /// <summary>
     ///     The verdict at these sources. Each sealed day sums the action's signatures' detections, the
-    ///     traffic and the sealed sources over those of them that sealed it.
+    ///     traffic, the traffic of their service and the sealed sources over those of them that sealed
+    ///     it, and keeps each sealed ledger's thresholds.
     /// </summary>
     public static string Judge(ActionBasis basis, IReadOnlySet<string> sources, ActionEvidence evidence)
     {
@@ -99,13 +100,43 @@ public static class ActionVerdict
             .Where(item => basis.Signatures.Contains(item.Signature) && sealedPairs.Contains((item.SourceId, item.Day)))
             .GroupBy(item => item.Day)
             .ToDictionary(group => group.Key, group => group.Sum(item => item.Detections));
+        var service = ServiceOf(basis, evidence);
+        var index = TrendIndex.Of(new TrendDays(sealedAt, evidence.Services, []));
         List<ConfirmationDay> days =
         [
             .. sealedAt.GroupBy(item => item.Day).Select(group => new ConfirmationDay(
-                group.Key, detections.GetValueOrDefault(group.Key),
-                group.All(item => item.Traces is not null) ? group.Sum(item => item.Traces) : null, group.Count()))
+                group.Key, detections.GetValueOrDefault(group.Key), SumKnown(group, item => item.TracesAnalyzed),
+                group.Select(item => item.SourceId).Distinct(StringComparer.Ordinal).Count(),
+                service is null ? null : SumKnown(group, item => index.ServiceTraffic(item, service)),
+                [.. group.Select(item => item.Thresholds)]))
         ];
-        return ActionConfirmation.Judge(basis.ReferenceDay, basis.DoneDay, detectedDays, days);
+        return ActionConfirmation.Judge(basis.ReferenceDay, basis.DoneDay, detectedDays, days, TypesOf(basis));
+    }
+
+    // The one service the action's signatures the Hub still holds name, null for none or several.
+    private static string? ServiceOf(ActionBasis basis, ActionEvidence evidence)
+    {
+        var services = basis.Signatures.Select(evidence.ServiceOf.GetValueOrDefault).OfType<string>()
+            .Distinct(StringComparer.Ordinal).ToList();
+        return services.Count == 1 ? services[0] : null;
+    }
+
+    // A signature starts with its finding type, so a purged finding still says it.
+    private static List<string> TypesOf(ActionBasis basis)
+    {
+        return
+        [
+            .. basis.Signatures.Select(signature => signature.IndexOf(':', StringComparison.Ordinal) is var colon and > 0
+                ? signature[..colon]
+                : null).OfType<string>().Distinct(StringComparer.Ordinal)
+        ];
+    }
+
+    // The sum over the day's sealed ledgers, null when one of them does not know it.
+    private static long? SumKnown(IEnumerable<TrendLedgerDay> days, Func<TrendLedgerDay, long?> value)
+    {
+        var values = days.Select(value).ToList();
+        return values.All(item => item is not null) ? values.Sum() : null;
     }
 
     private static ActionBasis Basis(string signature, IEnumerable<string> members, long doneAtMs, int referenceDay)
