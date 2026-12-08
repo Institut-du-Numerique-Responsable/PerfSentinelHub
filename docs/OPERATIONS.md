@@ -466,6 +466,7 @@ pending until retention purges them: the delivery pass only runs while a subscri
 | `2506` | Warning     | One subscription's report could not be generated. The others went on                                |
 | `2507` | Information | A recap job finished, with its period, its total time and the time of each step                    |
 | `2508` | Warning     | A recap job failed. The screen that follows it says so                                             |
+| `2509` | Warning     | `Hub:Recaps:MovementThreshold` is still set. It is ignored: recap trends read a statistical test   |
 
 ## Jira link
 

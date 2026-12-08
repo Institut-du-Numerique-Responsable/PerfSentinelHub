@@ -443,6 +443,16 @@ public sealed class ConfigurationTests
         }));
     }
 
+    [Fact]
+    public void A_movement_threshold_in_the_settings_binds_so_the_deprecation_can_be_logged()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Hub:Recaps:MovementThreshold"] = "0.2" })
+            .Build();
+
+        Assert.Equal(0.2, configuration.GetSection(HubOptions.SectionName).Get<HubOptions>()!.Recaps.MovementThreshold);
+    }
+
     private static RecapSubscriptionOptions Subscription()
     {
         return new RecapSubscriptionOptions { Name = "weekly-shop", Cadences = ["week"], Views = ["pilotage", "tech"] };

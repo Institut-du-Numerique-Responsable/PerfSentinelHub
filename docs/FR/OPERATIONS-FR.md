@@ -501,6 +501,7 @@ abonnement est déclaré.
 | `2506`    | Warning     | Le rapport d'un abonnement n'a pu être généré. Les autres ont continué                                    |
 | `2507`    | Information | Une tâche de récap a fini, avec sa période, sa durée totale et celle de chaque étape                      |
 | `2508`    | Warning     | Une tâche de récap a échoué. L'écran qui la suit le dit                                                   |
+| `2509`    | Warning     | `Hub:Recaps:MovementThreshold` est encore posée et ignorée : les tendances lisent un test statistique     |
 
 ## Lien Jira
 
