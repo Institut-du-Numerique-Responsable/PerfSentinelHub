@@ -2,7 +2,8 @@
 
 Drawn from the code, checked against PerfSentinelHub/Recaps/RecapService.cs (ComputeAsync, the ten
 stages of RecapStages.cs), Storage/HubDatabase.Recaps.cs (ReadRecapCoverageAsync, ReadCarbonDaysAsync),
-Recaps/RecapCo2.cs (Estimate, Bounds, BasisOf, Magnitude), Recaps/RecapRanking.cs, Recaps/RecapMoves.cs,
+Recaps/RecapCo2.cs (Estimate, Bounds, BasisOf, Magnitude), Recaps/RecapRanking.cs, Recaps/RecapTrends.cs and
+Recaps/RateRatio.cs (the trend of a finding), Recaps/RecapMoves.cs,
 Recaps/RecapJobs.cs (OpenLifetime, ClosedLifetime), Recaps/RecapLoop.cs, Recaps/RecapGenerator.cs
 (DeliveriesOf: nothing moved, nothing sent), Recaps/RecapSchedule.cs, Recaps/RecapDeliveryWorker.cs,
 Recaps/RecapMail.cs and Recaps/RecapWebhook.cs (the management view only), Api/ApiEndpoints.Jira.cs
@@ -22,7 +23,6 @@ DESC = ("The recap reads what the daemons sent: the detection counts and extra I
 W = 1040
 
 # Code constants the figure draws, checked against the C# sources by build.py.
-THRESHOLD = 0.2
 OPEN_MIN = 10
 CLOSED_H = 24
 TICK_S = 15
@@ -30,7 +30,6 @@ MAX_DELAY_H = 6
 RECAP_D = 365
 CS_INPUTS = {
     "PerfSentinelHub/Configuration/HubOptions.cs": {
-        "RecapsOptions.MovementThreshold": THRESHOLD,
         "RecapsOptions.MaxDelay": MAX_DELAY_H * 3600,
         "RecapsOptions.Retention": RECAP_D * 86400,
     },
@@ -40,7 +39,9 @@ CS_INPUTS = {
     },
     "PerfSentinelHub/Recaps/RecapLoop.cs": {"RecapLoop.Tick": TICK_S},
 }
-L_MOVES = f"up or down past `MovementThreshold`,\n{THRESHOLD * 100:.0f} % of the previous volume"
+L_MOVES = "up or down only when the 95 %\ninterval of the change in detections\nper trace leaves no doubt;"
+L_COMPARED = "compared with the same days of\nthe previous period, as rates\nper trace;"
+L_DAYS = "grams per avoidable I/O at\nthe central, low and high\ntiers; the energy models;\ntraces analysed, per service"
 L_SCREEN = f"`POST /api/recap/jobs`;\nreused {OPEN_MIN} min while a day\nis open, {CLOSED_H} h once the\nperiod is closed"
 L_REPORT = (f"a subscription, every {TICK_S} s,\nonce the last day is sealed\nor `MaxDelay` ({MAX_DELAY_H} h) has\n"
             f"passed; or on demand; kept\n{RECAP_D} days")
@@ -66,8 +67,7 @@ FR = {
     "detections and extra I/O": "détections et I/O en trop",
     "per source and day: `sealed`,\nrestarts, sampling, shed;":
         "par source et par jour :\n`sealed`, redémarrages,\néchantillonnage, délestage ;",
-    "grams per avoidable I/O at\nthe central, low and high\ntiers; the energy models":
-        "grammes par I/O évitable :\ncentral, bas et haut ; les\nmodèles d'énergie",
+    L_DAYS: "grammes par I/O évitable :\ncentral, bas et haut ; les\nmodèles d'énergie ;\ntraces analysées, par service",
     "type, service, endpoint,\nseverity; the scope and the\nfilters of `GET /api/findings`":
         "type, service, endpoint,\nsévérité ; la portée et les\nfiltres de `GET /api/findings`",
     "The team's records": "Ce que l'équipe a saisi",
@@ -77,9 +77,8 @@ FR = {
     "the period in UTC days: a day, a week or a month, and the one before it":
         "la période en jours UTC : un jour, une semaine ou un mois, et celle qui la précède",
     "What moved": "Ce qui a bougé",
-    "compared with the previous period\nof the same length;":
-        "comparé à la période précédente\nde même longueur ;",
-    L_MOVES: f"en hausse ou en baisse au-delà de\n`MovementThreshold`, {THRESHOLD * 100:.0f} % du volume\nprécédent",
+    L_COMPARED: "comparé aux mêmes jours de la\npériode précédente, en taux\npar trace ;",
+    L_MOVES: "en hausse ou en baisse seulement\nquand l'intervalle à 95 % de la variation\ndes détections par trace ne laisse\naucun doute ;",
     "a past day not `sealed` marks\nthe period incomplete":
         "un jour passé non `sealed` rend\nla période incomplète",
     "What to fix first": "À corriger en premier",
@@ -125,7 +124,7 @@ def draw(theme, prefix, lang="en"):
         [("name", "`detection_counts`"), ("body", "per signature, source, day:"),
          ("bodyink", "detections and extra I/O")],
         [("name", "`detection_days`"), ("body", "per source and day: `sealed`,\nrestarts, sampling, shed;"),
-         ("bodyink", "grams per avoidable I/O at\nthe central, low and high\ntiers; the energy models")],
+         ("bodyink", L_DAYS)],
         [("name", "`findings`"), ("body", "type, service, endpoint,\nseverity; the scope and the\nfilters of `GET /api/findings`")],
         [("name", "The team's records"), ("body", "actions and their status,\nnames given to endpoints,\nacks; incidents")],
     ]
@@ -136,12 +135,12 @@ def draw(theme, prefix, lang="en"):
     f.zone(32, 24, 976, z1b - 24, "What the recap reads",
            "the ledger and the findings each daemon pushes or the poll reads, and what the team recorded; never a trace")
 
-    # The computation (RecapService.ComputeAsync: TrendsOf, PrioritiesOf, MovementsOf, CarbonAsync).
+    # The computation (RecapService.ComputeAsync: TrendsAsync, PrioritiesOf, MovementsOf, CarbonAsync).
     z2 = z1b + 48
     my = z2 + 64
     mx = (52, 372, 692)
     middle = [
-        ([("name", "What moved"), ("body", "compared with the previous period\nof the same length;"),
+        ([("name", "What moved"), ("body", L_COMPARED),
           ("bodyink", L_MOVES), ("body", "a past day not `sealed` marks\nthe period incomplete")], "step"),
         ([("name", "What to fix first"),
           ("bodyink", "avoidable I/O first, by volume,\nthen severity; carbon never\nenters the ranking;"),
