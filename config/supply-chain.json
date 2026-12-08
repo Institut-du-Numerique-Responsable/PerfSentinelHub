@@ -311,10 +311,10 @@
     {
       "name": "ghcr.io/institut-du-numerique-responsable/perf-sentinel",
       "kind": "container",
-      "version": "0.51.1",
-      "digest_or_sha": "sha256:91c4b8b3b883d97b4cfe6933a2b7fe009bf05fe4e82c88281113ce6e6da4cae9",
-      "released_at": "2026-12-07",
-      "source": "https://ghcr.io/v2/institut-du-numerique-responsable/perf-sentinel/manifests/0.51.1",
+      "version": "0.52.0",
+      "digest_or_sha": "sha256:667240036cd997f5f425deb55fb63bdc331efa1e5a4ce0f4272edfd9e1ccb1bc",
+      "released_at": "2026-12-08",
+      "source": "https://ghcr.io/v2/institut-du-numerique-responsable/perf-sentinel/manifests/0.52.0",
       "reason": "The analysis engine the Hub runs. Copied from the published image so the build reaches no host outside the registry."
     },
     {
