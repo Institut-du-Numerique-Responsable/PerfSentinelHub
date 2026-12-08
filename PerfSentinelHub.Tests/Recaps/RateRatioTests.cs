@@ -157,6 +157,14 @@ public sealed class RateRatioTests
     public void A_period_without_detection_estimates_no_rate() =>
         Assert.Equal(1.0, RateRatio.Dispersion(Days(3, 3, 3, 3, 3, 3, 3), Days(0, 0)));
 
+    [Fact]
+    public void A_period_without_detection_costs_no_degree_of_freedom() =>
+        Assert.Equal(10.0, RateRatio.Dispersion(Days(10, 0, 20), Days(0, 0)), 1e-9);
+
+    [Fact]
+    public void A_period_with_no_kept_day_costs_no_degree_of_freedom() =>
+        Assert.Equal(10.0, RateRatio.Dispersion([new(5, 0)], Days(10, 0, 20)), 1e-9);
+
     [Theory]
     [InlineData(-1, 1, 1, 1, 0.05, 1)]
     [InlineData(1, 1, -1, 1, 0.05, 1)]

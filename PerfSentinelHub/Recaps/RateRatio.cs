@@ -59,7 +59,7 @@ public static class RateRatio
     }
 
     // The chi-square of a period's days against the period's own rate, the days it was computed on,
-    // and 1 when the period has a rate to estimate.
+    // and 1 when the period has a rate estimated on at least one day.
     private static (double ChiSquare, int Days, int Rates) Pearson(IReadOnlyList<DayCount> days)
     {
         long count = 0;
@@ -84,7 +84,7 @@ public static class RateRatio
             kept++;
         }
 
-        return (chiSquare, kept, 1);
+        return (chiSquare, kept, kept > 0 ? 1 : 0);
     }
 
     private static void Validate(long kPrev, double tPrev, long kCur, double tCur, double alpha, double dispersion)
