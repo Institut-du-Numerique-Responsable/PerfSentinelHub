@@ -344,9 +344,12 @@ de la copie. Il associe la signature de chaque finding figé à `{"level", "reas
 "rules_version"}` : `level` vaut `strong`, `medium` ou `weak`, `reasons` liste les faits qui
 la justifient sous la forme `{"code"}` plus, quand la raison les a, `ratio`, `k`, `n`,
 `usual_share` et `value` (un champ sans valeur est omis), et `rules_version` est la version
-des règles qui l'ont calculé. Un incident dont les sept jours couverts précèdent tous le
-premier jour que son daemon a envoyé découpé garde les liens que la version 4 lui a donnés, à
-côté de la version 5 sur les autres. Une raison `recurrence` compte les incidents de toutes les sources
+des règles qui l'ont calculé, 6 aujourd'hui. Chaque incident
+évalué par une version antérieure est évalué de nouveau une fois : tous les liens se lisent en
+version 6. La raison `intensity_unknown` vaut aussi quand une ligne figée du finding n'a pas de
+`seen_count`, ou en a un qui n'est pas un entier positif : les règles d'avant la version 6 le
+comptaient pour 1. Le finding ne pèse alors dans aucun des deux totaux, et `LIMITATIONS-FR.md`
+dit ce que compare une intensité. Une raison `recurrence` compte les incidents de toutes les sources
 de l'environnement de l'incident : ses `k`, `n` et `usual_share` sont donc omis pour un
 appelant dont l'accès ne tient pas chacune de ces sources entière (un motif de service ou
 d'attribut ne suffit pas), le code reste. La liste ne porte jamais `links`, et un champ `links`
@@ -717,7 +720,8 @@ La réponse est un instantané, `schema_version` `1`, avec `view`, `generated_at
 et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `notes[]`,
 `sampling_rate`, `truncated_to_days`), `filters`, `comparison_exact`,
 `tiles`, `priorities[]`, `more_priorities`, `movements`, `nothing_moved`,
-`sources_without_volume[]`, `truncated` et `late_sources[]`.
+`sources_without_volume[]`, `truncated`, `late_sources[]`, `incidents` et `trend_rule` (`"rate"`
+quand les tendances sont le test de taux, absent d'un rapport figé avant lui).
 
 - **Filtres.** `filters` reprend la requête : `environment`, `source_id`, `service`, `grouping` et
   `service_label`. Avec un seul service, `service` est cette chaîne, comme avant, et de même
@@ -727,24 +731,48 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   stocké avant les listes se lisent exactement comme avant. Le rapport figé d'un abonnement porte
   aussi `excluded_services[]`, trié, les services que son `ExcludedServices` laisse de côté, absent
   quand il n'y en a aucun.
-- **Comparer.** Une période en cours se compare sur ses jours clos : du premier jour à hier
-  contre le même nombre de premiers jours de la période précédente, indiqué dans
-  `previous.truncated_to_days`. Aujourd'hui est partiel et se lirait comme une baisse face à
-  un jour entier. Le premier jour d'une période, il n'y a aucun jour clos : toutes les
-  tendances valent `unknown`, les listes `new`, `gone`, `up` et `down` sont vides, la période
-  précédente n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le classement
-  gardent le volume partiel d'aujourd'hui et sont signalés en cours par `period.in_progress`.
+- **Comparer.** Une tendance compare des détections, jamais l'I/O évitable, que les tuiles et le
+  classement montrent toujours comme contexte. Les détections sont un taux rapporté à une
+  exposition : les traces où apparaît le service du finding, sur ses sources et sur les mêmes jours
+  (`exposure: "service"`). À défaut, l'exposition est le trafic total analysé
+  (`exposure: "total"`), et à défaut encore, les sources couvertes chaque jour clos
+  (`exposure: "days"`, `normalized: false`). Avec du trafic, une période en cours compte le jour
+  en cours d'un côté et autant de premiers jours de la période précédente de l'autre : un jour
+  partiel est rapporté à un taux, il ne se lit pas comme une baisse. Sans trafic, elle compare ses
+  jours clos, du premier jour à hier, au même nombre de premiers jours de la période précédente,
+  indiqué dans `previous.truncated_to_days`. Un jour de registre qui a envoyé des détections à son
+  débordement sort de toutes les tendances, comptes et exposition compris. Le premier jour d'une
+  période, toutes les tendances valent `unknown`, les listes `new`, `gone`, `up` et `down` sont
+  vides, la période précédente n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le
+  classement gardent le volume partiel d'aujourd'hui et sont signalés en cours par
+  `period.in_progress` ; la tuile d'I/O ajoute une ligne avec `closed_avoidable_io_ops`, le volume
+  des jours clos auquel on peut la comparer.
 - **Classement.** Les findings non acquittés seulement. D'abord ceux qui ont des I/O
   évitables sur la période, par ce volume, puis les autres par sévérité (critical, warning,
   info) ; à égalité, le finding le plus souvent détecté, puis la signature. `rank` commence à
   `1`. La vue `tech` liste les findings classés jusqu'au plafond ci-dessous, `pilotage` les cinq
   premiers ; `more_priorities` compte le reste dans l'une et l'autre vue.
-- **Tendances.** Chaque finding classé est `new` (absent de la période précédente), `up`,
-  `down` ou `flat` face à son propre volume de la période précédente, `change` étant l'écart
-  relatif. La mesure est l'I/O évitable quand l'un des deux côtés en a, les détections sinon.
-  `Hub:Recaps:MovementThreshold` (`0.2` par défaut, au-dessus de `0` et au plus `10`) est
-  l'écart à partir duquel un finding vaut `up` ou `down`. Un finding que les données ne
-  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `up` ni `down`.
+- **Tendances.** Chaque finding classé est `new` (absent de la période précédente), `up`, `down`,
+  `flat`, `not_enough_data`, `not_comparable` ou `unknown`. Sachant les détections des deux
+  périodes, le compte courant suit une loi binomiale, et le Hub applique le test conditionnel exact
+  (Przyborowski & Wilenski 1940) : la p-value centrale, et l'intervalle de Clopper-Pearson ramené à
+  un rapport de taux, à 95 % (Fay 2010). Le finding vaut `up` quand tout l'intervalle est au-dessus
+  de 1, `down` quand il est en dessous, et `flat` sinon. Sous un plancher de détections, le test ne
+  pourrait jamais atteindre 5 %, et le finding vaut `not_enough_data` : le plancher est le plus
+  petit total `n` tel que `max(θ, 1 − θ)^n` passe sous 2,5 %, `θ` étant la part de l'exposition
+  qui revient à la période courante, soit 6 à exposition égale. Des jours plus dispersés qu'un
+  compte de Poisson élargissent l'intervalle en échelle logarithmique de `√φ`, `φ` étant le
+  chi-deux de Pearson des comptes quotidiens face au taux de chaque période, par degré de liberté,
+  jamais sous 1. Un finding vaut `not_comparable` quand le seuil de son propre détecteur a changé
+  sur les jours comparés : `n_plus_one_threshold` ou `n_plus_one_window_ms` pour `n_plus_one_*`,
+  le seuil lent, fanout, chatty, pool ou serialized pour le type qui lui correspond, aucun pour
+  `redundant_*`. Un finding sans détection d'un côté comme de l'autre, ou sans exposition que les
+  données puissent donner, vaut `unknown`, jamais `up` ni `down`. `rate_ratio`, `ci_low`,
+  `ci_high`, `p_value`, `normalized` et `exposure` portent le test pour `up`, `down`, `flat` et
+  `not_enough_data`, et sont absents sinon. `rate_ratio` est absent quand rien n'a été détecté
+  avant, et `ci_high` quand l'intervalle n'a pas de borne haute. `p_value` est la p-value exacte,
+  non ajustée par `φ`. `change` vaut `rate_ratio − 1`. La vue `pilotage` et son webhook omettent
+  les six clés du test ; `trend` et `change` restent.
 - **Mouvements.** `new`, `up` et `down` suivent les tendances, dans l'ordre du classement.
   `gone` liste les findings non acquittés de la période précédente que la courante ne
   contient plus du tout, un finding acquitté n'étant pas parti, dans leur classement précédent,
@@ -773,8 +801,11 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   période reste, et laisse la période d'avant non couverte. Absent d'un rapport figé avant ce champ.
 - **Tuiles.** `avoidable_io_ops` est la somme des findings classés, `null` quand aucun n'a de
   volume connu, à côté de `previous_avoidable_io_ops`, `null` quand la période précédente n'a
-  pas été lue. `active_findings` compte les findings classés, `acked_findings` les acquittés de
-  la période, et `actions` compte les actions des findings de la période par statut (`todo`,
+  pas été lue. `closed_avoidable_io_ops` est la même somme sur les seuls jours clos, ceux
+  auxquels `previous_avoidable_io_ops` est tronquée. Il n'est présent que sur une période en
+  cours passé son premier jour, et absent quand aucun de ces findings n'a de volume connu ou d'un
+  rapport figé avant lui. `active_findings` compte les findings classés, `acked_findings` les
+  acquittés de la période, et `actions` compte les actions des findings de la période par statut (`todo`,
   `in_progress`, `done`) et, parmi les `done`, les confirmations `confirmed`, `contradicted`
   et `came_back`.
 - **Carbone.** `co2_grams` est un contexte, jamais une clé de tri : une estimation, arrondie à
@@ -793,20 +824,34 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   partielle. Elles ne figurent que si chaque jour chiffré porte ses deux bornes (perf-sentinel
   0.51.0 et au-delà). `co2_basis` vaut `proxy` quand tous les jours chiffrés viennent du proxy
   d'E/S non calibré, d'incertitude ×/÷10, `mixed` quand les jours mêlent des modèles d'énergie,
-  et `null` sinon ou si on l'ignore. `co2_trend` et `co2_change` comparent les totaux non
-  arrondis des deux périodes au seuil de mouvement, comme le `trend` et le `change` d'une
-  priorité, et seulement entre deux totaux complets : `null` dès qu'une des périodes a une source
-  sans coefficient. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
+  et `null` sinon ou si on l'ignore. `co2_trend` compare la plage des jours clos à celle de la
+  période précédente, chaque borne arrondie comme la tuile l'arrondit : `up` quand la borne basse
+  passe au-dessus de la borne haute précédente, `down` quand la borne haute passe sous la borne
+  basse précédente, `flat` quand les deux plages se recouvrent. `co2_change` est l'écart relatif
+  des totaux centraux non arrondis. Les deux valent `null` sauf entre deux totaux complets qui
+  portent une plage : dès qu'une des périodes a une source sans coefficient, ou un jour chiffré
+  sans bornes. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
   période précédente. Les sept champs sont absents d'un rapport figé avant eux.
 - **Actions et confirmation.** Une priorité porte son `action` (statut, responsable, `owner_display`,
   dates et, en `tech`, les `events`). Une action `done` est jugée sur les jours après celui où elle a
-  été marquée faite : `confirmed` dès qu'un jour scellé dans une source joignable du finding
-  ne contient aucune détection, `contradicted` quand il est détecté avant tout jour propre,
-  `came_back` quand il l'est après un, `awaiting` tant qu'aucun jour n'est scellé. Une source
-  injoignable ne confirme jamais. Le jugement reste dans les filtres de la requête. Avec
-  `Hub:Jira`, une action qui suit un ticket porte aussi `jira`, le ticket tel que lu en dernier
-  (voir [Le lien Jira](#le-lien-jira)), et ses jours comptent à partir du jour où elle est passée à
-  terminé plus `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
+  été marquée faite, par rapport aux 7 jours qui le précèdent. `contradicted` signifie qu'il est
+  détecté après ce jour avant tout jour scellé propre, `came_back` qu'il l'est après un. Sans
+  détection depuis, les détections des jours scellés dans une source joignable du finding pendant
+  les 7 jours d'avant sont comparées aux jours scellés d'après, en rapport de taux sur les traces
+  où le service du finding est apparu, sinon sur les traces analysées, sinon sur les sources
+  scellées : la première que chaque jour comparé connaît, l'ordre que suit une tendance. Le trafic
+  du service est inconnu un jour où il n'a pas de compte à lui à côté d'un compartiment `_other`
+  et une fois que le Hub ne garde plus le finding, le total un jour sans nombre de traces. Quand ce trafic est nul d'un des deux
+  côtés, l'action se lit `awaiting`, et de même quand le seuil du détecteur du finding diffère
+  entre les jours comparés. `confirmed` exige que la limite haute de l'intervalle à 95 % du rapport soit
+  inférieure à 1. `awaiting` couvre le reste : aucun jour scellé dans les 7 jours qui précèdent
+  l'action, aucun encore après, ou pas encore assez de preuves. Une source injoignable ne
+  confirme jamais. `rate_tested: true` marque une confirmation issue de ce test ; il est absent
+  d'un rapport figé avant lui, dont le `confirmed` voulait dire un jour scellé propre et qui
+  garde ce libellé. Le jugement reste dans les filtres de la requête. Avec `Hub:Jira`, une action
+  qui suit un ticket porte aussi `jira`, le ticket tel que lu en dernier (voir [Le lien
+  Jira](#le-lien-jira)), et ses jours comptent à partir du jour où elle est passée à terminé plus
+  `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
   qui en est membre montre cette action, avec `member: true`, et l'écran n'en offre aucune commande
   sur cette ligne : le finding suit l'action de son jumeau, dont il montre le ticket quand il y en a
   un. Avec `Hub:Jira`, les vues `tech` ajoutent à cette action `member_of: {finding_type, reason}`, le
@@ -824,7 +869,12 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
 - **Deux vues.** `pilotage` est l'instantané `tech` avec `view: "pilotage"`, les cinq premières
   priorités, une phrase en langage courant fixe par type de finding dans `plain`, et aucune
   clé technique : `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
-  `confidence` et les `events` de l'action sont absentes, pas `null`. `endpoint` l'est aussi,
+  `confidence`, `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` et `exposure` du test de
+  tendance, et les `events` de l'action sont absentes, pas `null`. Le `rate_tested` de l'action
+  reste, dans le webhook aussi, puisqu'un rapport de gestion figé en a besoin pour formuler sa
+  confirmation. De même pour `trend_rule: "rate"`, que les deux vues portent en tête de l'instantané
+  quand les tendances sont le test de taux : un rapport figé qui ne le porte pas précède ce test et
+  garde l'aide de la période et des priorités et l'indication qu'il avait alors. `endpoint` l'est aussi,
   sauf sur une priorité ou un élément de mouvement dont le `label` est `null` : deux lignes du
   même type restent distinguées par la seule valeur technique qui reste. Un rapport figé et un
   webhook du récap retirent aussi `endpoint` de ces lignes (voir [Rapports de récap](#rapports-de-récap)).

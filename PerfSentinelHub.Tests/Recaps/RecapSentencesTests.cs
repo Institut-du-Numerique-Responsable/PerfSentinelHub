@@ -83,8 +83,9 @@ public sealed class RecapSentencesTests
         AssertPlain(RecapText.Truncated("pilotage"));
         AssertPlain(RecapText.SourcesWithoutVolume(["svc-quiet"], "pilotage"));
         AssertPlain(RecapText.LateSources(["svc-quiet"]));
-        foreach (var (term, text) in RecapText.Help("pilotage"))
-            AssertPlain(term + " " + text);
+        foreach (var tested in new[] { true, false })
+            foreach (var (term, text) in RecapText.Help("pilotage", rateTested: tested, trendsTested: tested))
+                AssertPlain(term + " " + text);
     }
 
     internal static void AssertPlainFrench(string text)
@@ -119,7 +120,8 @@ public sealed class RecapSentencesTests
         AssertPlainFrench(RecapText.Truncated("pilotage", fr));
         AssertPlainFrench(RecapText.SourcesWithoutVolume(["svc-quiet"], "pilotage", fr));
         AssertPlainFrench(RecapText.LateSources(["svc-quiet"], fr));
-        foreach (var (term, text) in RecapText.Help("pilotage", fr))
-            AssertPlainFrench(term + " " + text);
+        foreach (var tested in new[] { true, false })
+            foreach (var (term, text) in RecapText.Help("pilotage", fr, tested, tested))
+                AssertPlainFrench(term + " " + text);
     }
 }

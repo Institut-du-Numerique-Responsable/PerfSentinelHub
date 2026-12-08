@@ -462,6 +462,8 @@ export interface RecapAction {
     member?: boolean;
     /** On a member row, in the tech views with Hub:Jira: the type of the action it follows and why. */
     member_of?: RecapMemberOf;
+    /** True when `confirmation` comes from the rate test against the week before. Absent from older reports. */
+    rate_tested?: boolean;
 }
 
 /** Why a finding follows an action, and the type of the finding that action is on, `RecapMemberOf`. */
@@ -493,7 +495,7 @@ export interface RecapPeriodInfo {
     truncated_to_days: number | null;
 }
 
-/** One ranked finding of a recap, `RecapPriority`. The last seven are omitted when null. */
+/** One ranked finding of a recap, `RecapPriority`. The last thirteen are omitted when null. */
 export interface RecapPriority {
     rank: number;
     finding_type: string;
@@ -517,6 +519,12 @@ export interface RecapPriority {
     suggested_fix?: SuggestedFix;
     code_location?: CodeLocation;
     confidence?: string;
+    rate_ratio?: number;
+    ci_low?: number;
+    ci_high?: number;
+    p_value?: number;
+    normalized?: boolean;
+    exposure?: 'service' | 'total' | 'days';
 }
 
 /** One coloured piece of a recap priority's SQL, as `PSL.sqlTokens` cuts it. Joined, the texts are the statement. */
@@ -525,7 +533,7 @@ export interface SqlToken {
     text: string;
 }
 
-/** One finding that moved, `RecapMove`. */
+/** A finding's move in a recap, `RecapMove`. The last eight are omitted when null. */
 export interface RecapMove {
     finding_type: string;
     service: string;
@@ -536,6 +544,12 @@ export interface RecapMove {
     service_label: string | null;
     signature?: string;
     endpoint?: string;
+    rate_ratio?: number;
+    ci_low?: number;
+    ci_high?: number;
+    p_value?: number;
+    normalized?: boolean;
+    exposure?: 'service' | 'total' | 'days';
 }
 
 /** What moved since the previous period, `RecapMovements`. */
@@ -575,9 +589,11 @@ export interface RecapTiles {
     previous_co2_high_grams?: number | null;
     /** `proxy` or `mixed`, see co2Tail. */
     co2_basis?: string | null;
-    /** The comparison of the unrounded totals, only between two whole ones. */
+    /** Up or down when the closed days' range clears the previous one, between two whole ranged totals; the change is the central one's. */
     co2_trend?: string | null;
     co2_change?: number | null;
+    /** The avoidable I/O over the closed days only, what the previous period's cut days compare with; absent on a period that is over, on its first day and on a report frozen before it. */
+    closed_avoidable_io_ops?: number;
     active_findings: number;
     previous_active_findings: number;
     acked_findings: number;
@@ -628,6 +644,8 @@ export interface RecapSnapshot {
     late_sources: string[] | null;
     /** Absent from a snapshot taken before the recap counted incidents. */
     incidents?: RecapIncidents | null;
+    /** `rate` when trends are the rate-ratio test; absent from a report frozen before it. */
+    trend_rule?: 'rate';
 }
 
 /** The period's incidents, `RecapIncidents`: counted once per id, by kind, with their recurring suspects. */

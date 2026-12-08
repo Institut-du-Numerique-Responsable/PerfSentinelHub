@@ -686,7 +686,8 @@ test("the Disclosures walk reads the rail, the legend and the first report", asy
     await openOn(page, "/#/disclosures", '[data-guide="disc.card"]');
     await goTo(page, "A report");
     expect(await framed(page, ["disc.card"])).toBe(true);
-    await expect(card(page).locator("#guide-body")).toContainText("from half to twice the figure");
+    // The seeded first report is on schema v1.9 with its bounds, so the step reads them, not the old ~2× band.
+    await expect(card(page).locator("#guide-body")).toContainText("comes with the bounds its report publishes");
     await page.keyboard.press("Escape");
     await screenGuide(page);
     expect(await walkTitles(page)).toEqual(["Energy and carbon, period by period", "The quarters", "Declared or checked",

@@ -151,7 +151,7 @@
           "if": { "properties": { "subscriptions": { "contains": { "anyOf": [{ "properties": { "emails": { "minItems": 1 } }, "required": ["emails"] }, { "properties": { "recipients": { "minItems": 1 } }, "required": ["recipients"] }] } } }, "required": ["subscriptions"] },
           "then": { "properties": { "smtp": { "properties": { "host": { "minLength": 1 } }, "required": ["host"] } }, "required": ["smtp"] },
           "properties": {
-            "movementThreshold": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+            "movementThreshold": { "type": "number", "description": "Deprecated and ignored: a finding's trend reads a rate-ratio test, not a share of change. Still accepted so an existing values file validates." },
             "retention": { "type": "string", "minLength": 1 },
             "maxDelay": { "type": "string", "minLength": 1 },
             "publicUrl": { "type": "string", "pattern": "^$|^https?://" },

@@ -315,9 +315,11 @@ assessed the incident, which a background worker does some time after the copy i
 It maps each frozen finding's signature to `{"level", "reasons", "rules_version"}`: `level`
 is `strong`, `medium` or `weak`, `reasons` lists the facts behind it as `{"code"}` plus,
 when the reason has them, `ratio`, `k`, `n`, `usual_share` and `value` (a field with no
-value is omitted), and `rules_version` is the version of the rules that computed it. An
-incident whose seven covered days all predate the first day its daemon sent split keeps the
-links version 4 gave it, beside version 5 on the others. A `recurrence` reason counts incidents across every source of the incident's environment, so
+value is omitted), and `rules_version` is the version of the rules that computed it, 6 today. Every
+incident assessed by an older version is assessed again once, so all links read version 6. The `intensity_unknown` reason also stands when
+a frozen row of the finding has no `seen_count`, or one that is not a positive integer: rules
+before version 6 counted it as 1. The finding then weighs in neither total, and
+`LIMITATIONS.md` says what an intensity compares. A `recurrence` reason counts incidents across every source of the incident's environment, so
 its `k`, `n` and `usual_share` are omitted for a caller whose access does not hold each of
 those sources whole (a service or attribute pattern does not): the code stays. The
 listing never carries `links`, and a `links` field in a daemon's own document is not relayed.
@@ -663,7 +665,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
 `previous` (each `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `notes[]`,
 `sampling_rate`, `truncated_to_days`), `filters`, `comparison_exact`, `tiles`,
 `priorities[]`, `more_priorities`, `movements`, `nothing_moved`, `sources_without_volume[]`,
-`truncated` and `late_sources[]`.
+`truncated`, `late_sources[]`, `incidents` and `trend_rule` (`"rate"` when the trends are the rate
+test, absent from a report frozen before it).
 
 - **Filters.** `filters` echoes the request: `environment`, `source_id`, `service`, `grouping` and
   `service_label`. With one service, `service` is that string, as it always was, and likewise
@@ -672,24 +675,45 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   while one value or none is chosen, so a script that reads `filters` and a report stored before
   the lists read exactly as they did. A subscription's frozen report also carries
   `excluded_services[]`, sorted, the services its `ExcludedServices` leaves out, absent when none is.
-- **Comparing.** A period in progress is compared on its closed days: `FromDay` to
-  yesterday against the same number of first days of the previous period, reported in
-  `previous.truncated_to_days`. Today is partial and would read as a drop against a full
-  day. On the first day of a period there is no closed day: every trend is `unknown`, the
-  `new`, `gone`, `up` and `down` lists are empty, the previous period is not read and
-  `truncated_to_days` is `0`. The tiles and the ranking keep today's partial volume and
-  are labelled in progress by `period.in_progress`.
+- **Comparing.** A trend compares detections, never the avoidable I/O, which the tiles and the
+  ranking still show as context. The detections are a rate over an exposure: the traces the
+  finding's service appeared in, at its sources and on the same days (`exposure: "service"`).
+  Failing that, the exposure is all the traces analyzed (`exposure: "total"`), and failing that,
+  the sources covered on each closed day (`exposure: "days"`, `normalized: false`). With traffic,
+  a period in progress counts today on one side and as many first days of the previous period on
+  the other, so a partial day is set against a rate, not read as a drop. Without traffic, it
+  compares its closed days, `FromDay` to yesterday, against the same number of first days of the
+  previous period, reported in `previous.truncated_to_days`. A ledger day that sent detections to
+  its overflow is left out of every trend, counts and exposure alike. On the first day of a period
+  every trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous
+  period is not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's
+  partial volume and are labelled in progress by `period.in_progress`; the I/O tile adds a line
+  with `closed_avoidable_io_ops`, the volume of the closed days it can be compared with.
 - **Ranking.** Unacknowledged findings only. First those with avoidable I/O on the period,
   by that volume, then the others by severity (critical, warning, info); ties go to the
   finding detected more often, then to the signature. `rank` starts at `1`. The `tech` view
   lists the ranked findings up to the cap below, `pilotage` the first five; `more_priorities`
   counts the rest in either view.
-- **Trends.** Each ranked finding is `new` (absent from the previous period), `up`, `down`
-  or `flat` against its own volume in the previous period, `change` being the relative
-  difference. The metric is the avoidable I/O when either side has it, the detections
-  otherwise. `Hub:Recaps:MovementThreshold` (default `0.2`, above `0` and at most `10`)
-  is the change past which a finding reads `up` or `down`. A finding the data cannot
-  compare, or seen today only, reads `unknown`, never `up` or `down`.
+- **Trends.** Each ranked finding is `new` (absent from the previous period), `up`, `down`,
+  `flat`, `not_enough_data`, `not_comparable` or `unknown`. Given the detections of both
+  periods, the current count is binomial, and the Hub runs the exact conditional test
+  (Przyborowski & Wilenski 1940): the central p-value, and the Clopper-Pearson interval mapped
+  back to a rate ratio, at 95 % (Fay 2010). The finding reads `up` when the whole interval lies
+  above 1, `down` when it lies below 1, and `flat` otherwise. Under a floor of detections the
+  test could never reach 5 %, and the finding reads `not_enough_data`: the floor is the smallest
+  total `n` with `max(θ, 1 − θ)^n` under 2.5 %, `θ` being the current period's share of the
+  exposure, so 6 at equal exposures. Days more scattered than a Poisson count widen the interval
+  on the log scale by `√φ`, `φ` being the Pearson chi-square of the daily counts against each
+  period's own rate, per degree of freedom, never below 1. A finding reads `not_comparable` when
+  its own detector's threshold changed over the days compared: `n_plus_one_threshold` or
+  `n_plus_one_window_ms` for `n_plus_one_*`, the slow, fanout, chatty, pool or serialized
+  threshold for the matching type, none for `redundant_*`. One with no detection on either side,
+  or without an exposure the data can give, reads `unknown`, never `up` or `down`. `rate_ratio`,
+  `ci_low`, `ci_high`, `p_value`, `normalized` and `exposure` carry the test for `up`, `down`,
+  `flat` and `not_enough_data`, and are absent otherwise. `rate_ratio` is absent when nothing was
+  detected before, and `ci_high` when the interval has no upper end. `p_value` is the exact
+  p-value, not adjusted by `φ`. `change` is `rate_ratio − 1`. The `pilotage` view and its webhook
+  omit the six test keys; `trend` and `change` stay.
 - **Movements.** `new`, `up` and `down` follow the trends, in ranking order. `gone` lists the
   unacknowledged findings of the previous period that the current period does not hold at
   all, an acknowledged finding not being gone, in their previous ranking, with the trend
@@ -716,7 +740,10 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   and leaves the period before uncovered. Absent from a report frozen before the field existed.
 - **Tiles.** `avoidable_io_ops` is the sum over the ranked findings, `null` when none has a
   known volume, next to `previous_avoidable_io_ops`, `null` when the previous period was
-  not read. `active_findings` counts the ranked findings, `acked_findings` the
+  not read. `closed_avoidable_io_ops` is the same sum over the closed days alone, the days
+  `previous_avoidable_io_ops` is cut to. It is present only on a period in progress past its
+  first day, and absent when none of those findings has a known volume or from a report frozen
+  before it. `active_findings` counts the ranked findings, `acked_findings` the
   acknowledged ones of the period, and `actions` counts the actions of the period's
   findings by status (`todo`, `in_progress`, `done`) and, among the `done` ones, the
   confirmations `confirmed`, `contradicted` and `came_back`.
@@ -735,17 +762,31 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   are present only when every priced day carries both bounds (perf-sentinel 0.51.0 and later).
   `co2_basis` is `proxy` when every priced day comes from the uncalibrated I/O proxy, whose
   uncertainty is ×/÷10, `mixed` when the days combine energy models, and `null` otherwise or
-  when unknown. `co2_trend` and `co2_change` compare the unrounded totals of the two periods
-  with the movement threshold, as a priority's `trend` and `change` do, and only between two
-  whole totals: `null` when either period has a source without a coefficient. `previous_co2_low_grams`
+  when unknown. `co2_trend` compares the range of the closed days with the previous period's,
+  each bound rounded as the tile rounds it: `up` when the low bound lies above the previous
+  high bound, `down` when the high bound lies under the previous low bound, `flat` when the two
+  ranges overlap. `co2_change` is the relative change of the unrounded central totals. Both are
+  `null` unless both totals are whole and carry a range: when either period has a source
+  without a coefficient, or a priced day without bounds. `previous_co2_low_grams`
   and `previous_co2_high_grams` give the previous period's range. All seven are absent from a
   report frozen before them.
 - **Actions and confirmation.** A priority carries its `action` (status, owner, `owner_display`,
   times and, in `tech`, the `events`). A `done` action is judged on the days after the one it was
-  marked done: `confirmed` once a day sealed at a reachable source of the finding holds no
-  detection, `contradicted` when it is detected before any clean day, `came_back` when it
-  is detected after one, `awaiting` while no day is sealed yet. A source that is
-  unreachable never confirms. The judgment stays within the filters of the request. With
+  marked done, against the 7 days before that one. `contradicted` means it is detected after the
+  done day before any clean sealed day, `came_back` that it is detected after one. With no
+  detection since, the detections of the days sealed at a reachable source of the finding in the
+  7 days before are compared with the sealed days after, as a rate ratio over the traces the
+  finding's service appeared in, else over the traces analyzed, else over the sealed sources: the
+  first one every compared day knows, the order a trend follows. The service's traffic is unknown
+  on a day it has no count of its own beside an `_other` bucket and once the Hub no longer holds the
+  finding, the total on a day
+  without a trace count. When that traffic is zero on either side, the action reads `awaiting`, and
+  so it does when the threshold of the finding's detector differs between the compared days. `confirmed`
+  needs the upper end of the ratio's 95 % interval below 1. `awaiting` covers the rest: no
+  sealed day in the 7 days before the action, none after it yet, or not enough evidence yet. A
+  source that is unreachable never confirms. `rate_tested: true` marks a confirmation from this
+  test; it is absent from a report frozen before it, whose `confirmed` meant one clean sealed day
+  and which keeps that label. The judgment stays within the filters of the request. With
   `Hub:Jira`, an action that follows a ticket also carries `jira`, the ticket as last read (see
   [The Jira link](#the-jira-link)), and its days count from the done day plus `Hub:Jira:GraceDays`,
   over its own signature and its members'. A finding that is a member shows that action, with
@@ -765,7 +806,11 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
 - **Two views.** `pilotage` is the `tech` snapshot with `view: "pilotage"`, the top five
   priorities, a fixed plain-language sentence per finding type in `plain`, and none of the
   technical keys: `signature`, `template`, `suggestion`, `suggested_fix`, `code_location`,
-  `confidence` and the action `events` are absent, not `null`. So is `endpoint`, except on a
+  `confidence`, the trend test's `rate_ratio`, `ci_low`, `ci_high`, `p_value`, `normalized` and
+  `exposure`, and the action `events` are absent, not `null`. The action's `rate_tested` stays, in the webhook too, since
+  a frozen management report needs it to word its confirmation. So does `trend_rule: "rate"`, which
+  both views carry at the top of the snapshot when the trends are the rate test: a frozen report
+  without it predates that test and keeps the period and priorities help and the hint it had then. So is `endpoint`, except on a
   priority or a movement item whose `label` is `null`: two rows of the same type stay apart
   by the one technical value left. A frozen report and a recap webhook drop `endpoint` on those
   rows too (see [Recap reports](#recap-reports)).

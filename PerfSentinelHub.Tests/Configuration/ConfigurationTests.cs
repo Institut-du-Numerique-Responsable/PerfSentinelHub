@@ -429,29 +429,28 @@ public sealed class ConfigurationTests
             permission => Assert.DoesNotContain(permission, AccessPermissions.MachineTokenPermissions));
     }
 
-    [Fact]
-    public void Movement_threshold_defaults_to_a_fifth()
-    {
-        Assert.Equal(0.2, new HubOptions().Recaps.MovementThreshold);
-        Assert.Empty(AccessFailures(ValidOptions()));
-    }
-
+    // Recap trends read a rate-ratio test now: a value still set in a settings file is only logged (RecapLoop).
     [Theory]
     [InlineData(0)]
-    [InlineData(-0.1)]
     [InlineData(10.5)]
     [InlineData(double.NaN)]
-    public void A_movement_threshold_of_zero_or_above_ten_is_refused(double threshold)
+    public void A_movement_threshold_is_ignored_and_never_refused(double threshold)
     {
-        Assert.Equal("Hub:Recaps:MovementThreshold must be above 0 and at most 10.",
-            Assert.Single(AccessFailures(ValidOptions() with
-            {
-                Recaps = new RecapsOptions { MovementThreshold = threshold }
-            })));
+        Assert.Null(new HubOptions().Recaps.MovementThreshold);
         Assert.Empty(AccessFailures(ValidOptions() with
         {
-            Recaps = new RecapsOptions { MovementThreshold = 10 }
+            Recaps = new RecapsOptions { MovementThreshold = threshold }
         }));
+    }
+
+    [Fact]
+    public void A_movement_threshold_in_the_settings_binds_so_the_deprecation_can_be_logged()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Hub:Recaps:MovementThreshold"] = "0.2" })
+            .Build();
+
+        Assert.Equal(0.2, configuration.GetSection(HubOptions.SectionName).Get<HubOptions>()!.Recaps.MovementThreshold);
     }
 
     private static RecapSubscriptionOptions Subscription()

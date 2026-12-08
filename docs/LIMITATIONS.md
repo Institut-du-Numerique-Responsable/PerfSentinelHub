@@ -96,6 +96,23 @@ a spike. Three things follow:
   against that namespace's past, not the whole source's. Below-threshold passes stay counted per
   signature.
 
+The intensity is a ratio of two shares, not a test, and each share comes from one collector: the
+window's from the findings the daemon froze on the incident, the usual one from the detection
+ledger. The two scales cancel, which is why a busy hour does not move it. Where the window's share
+cannot be told, the intensity reads unknown (`intensity_unknown`) and the finding weighs in
+neither total: a frozen row whose `seen_count` is absent, not an integer or not positive does
+that, as does any signature of the incident with such a row. A finding new to the ledger still
+reads `intensity_new` whatever its `seen_count`. Rules before version 6 counted such a
+row as seen once, so every incident they assessed is assessed again, once.
+
+The cut-offs are ranking heuristics the product chose, not results of a test. An intensity of at
+least 1.5 times the usual share reads medium and of at least 3 times high (`MediumIntensityRatio`,
+`HighIntensityRatio`); with a compatible mechanism, a saturation of 0.9 or more lifts a medium
+signal to high (`SaturationBoost`). A recurrence reads high from 2 earlier incidents
+(`RecurrenceMinEarlier`), with the finding in half of them or more (`RecurrenceHighShare`) and
+in at least twice the share of covered days it is usually seen on (`RecurrenceHighFactor`).
+None of them claims more than an order in which to look.
+
 The move to counts per grouping takes a few days to settle, and the daemon's upgrade is the one
 that counts:
 
@@ -105,9 +122,9 @@ that counts:
   carries a grouping, the whole incident reads only the split days, its findings without a
   grouping too: on a grouped fleet that is every incident, not only the narrowed ones, and the
   per-grouping comparison then improves day by day up to the 7-day baseline;
-- an incident assessed before the upgrade whose seven covered days all predate the first day its
-  daemon sent split keeps its earlier link levels, since its baseline has not changed. One with
-  a split day among them is assessed again;
+- an incident assessed before the upgrade is assessed again once under version 6, split day or
+  not. One whose seven covered days all predate the first day its daemon sent split reads the
+  same baseline as before, so its levels move only where a `seen_count` was unknown;
 - the intended order is the Hub first, then the daemon. A daemon upgraded before the Hub finds
   no per-grouping route, falls back to the older one and keeps pushing per-signature totals
   until it restarts, even once the Hub is upgraded: restart the daemon after upgrading the Hub.
@@ -178,8 +195,9 @@ with a day of more than 1,025 service keys, its own defence ceiling above the en
 models the one whose labels, joined, make the longer string is kept, the one that sorts
 last when they are the same length. The energy models and the high bound feed the
 recap's range and basis, below. The Hub stores the trace counts, the per-service counts and the
-N+1 threshold and window so that a count can later be read against the traffic and the
-threshold behind it, and does not do so yet: no figure it serves is divided by them.
+N+1 threshold and window, and reads a count against them: the recap's trends and the
+confirmation of done actions divide detections by that traffic and set aside a comparison whose
+threshold moved (see [What a trend claims](#what-a-trend-claims)).
 
 A poll reaches one pod per request, so several pods behind one Service cannot all be
 read. Two polled ledgers of one source alive at once read `multi_instance`, and that
@@ -235,10 +253,15 @@ outside that case, those days name two or more energy models between them. A sin
 calibrated model shows no basis, and neither does a period with a day that names no model.
 These are the engineering view's words, which the management view puts in plain terms.
 The ×/÷10 names the proxy's energy factor. The range already carries it, combined with the
-other factors of the daemon's model. The CO2 tile compares the period with the previous
-one on the unrounded totals, so 151 g against 149 g reads stable even though, with no
-range, they print as ~200 g and ~100 g. It compares only two complete totals: when either period has a day
-without a coefficient, the previous figure shows without a trend.
+other factors of the daemon's model. The CO2 tile reads up or down only when the
+range of the closed days lies wholly above or wholly under the previous period's range, and
+stable while the two overlap; the percentage beside it is the change of the unrounded central
+figures. It compares only two complete totals that both carry a range: when either period has
+a day without a coefficient or without bounds, the previous figure shows without a trend.
+With `co2_basis: proxy` each range spans at least the proxy's ×/÷10 around its figure, so two
+ranges stop overlapping only past a change of about a hundredfold, and the tile almost always
+reads stable. The tile is an absolute total, where a finding's trend is a rate per trace: more
+traffic can read CO2 up while every finding reads stable.
 
 `gone` is a presumption, like `likely_resolved`: a finding the period no longer holds may
 have been fixed, or the traffic that produced it may have stopped. `gone_with_confirmed_action`
@@ -252,24 +275,59 @@ A period reads incomplete, and its comparison is not exact, for four reasons:
 leave the comparison standing: `sampling` and `shed` (the count is what the daemon
 analyzed), `ingest_rejected` (the daemon refused part of the ingest) and `multi_instance`
 (two polled ledgers of one source alive at once). See
-[API.md](API.md#recap). Months of different lengths compare as they
-are, 31 days against 28, so a monthly trend is a ratio of volumes, not of daily rates. A
-period in progress compares its closed days with the same number of first days of the
-previous period. Today counts in the tiles and the ranking only, and on the first day of
+[API.md](API.md#recap). A trend compares rates, not volumes: a finding's detections over the
+traces its service appeared in, else over all the traces analyzed, else over the sources
+covered on each closed day, so a month of 31 days and one of 28 compare on what each one saw.
+The CO2 tile does not: it compares totals as they are, 31 days against 28, so its monthly trend
+is a ratio of totals, not of daily rates.
+With traffic, a period in progress counts today against as many first days of the previous
+period. Without traffic, it compares its closed days with the same number of first days of
+the previous period, and today counts in the tiles and the ranking only. On the first day of
 a period nothing is compared, which the recap says instead of reading nothing moved.
 
-Several rules of the recap are product choices, not statistical results. A finding reads
-up or down when its volume moved by at least 20 % of the previous volume
-(`Hub:Recaps:MovementThreshold`, 0.2 by default), and stable within that, whatever the size of the counts
-or the traffic behind them: no movement is tested statistically. The volume compared is
-the avoidable I/O when either period has one, the detections otherwise. A finding the
-previous period does not hold reads new. One with no known volume on one side or the other, or seen
-only today, gets the trend `unknown` and shows none, never up, and one that rose from zero
-reads up with no percentage. The priorities rank the
+Several rules of the recap are product choices. A finding the previous period does not hold
+reads new. One with no detection on either side, or without an exposure the data can give,
+gets the trend `unknown` and shows none, never up, and one that rose from zero shows no
+percentage, since its ratio has no value. The priorities rank the
 findings with avoidable I/O first, by that volume, then the others by severity, then by
 detections, and carbon never enters the ranking. "Nothing moved" looks at the first ten
 priorities only, together with the findings that appeared, left, came back or were detected
 after their action was done.
+
+### What a trend claims
+
+A trend is a test on two rates (see [API.md](API.md#recap), Trends), and the test rests on
+assumptions the ledgers do not check. It treats each detection as independent of the others,
+a Poisson count, while detections come in bursts: one deployment, one slow night, one client
+retrying. The dispersion `φ` widens the interval to take those bursts in, but it is estimated
+on the days of at most two periods, a week holding seven, so it is noisy itself: a calm
+previous period can understate it and let one burst read as a move.
+
+The overdispersion is modelled as a factor on the variance, the quasi-Poisson way.
+Spiegelhalter 2005 finds an additive model, a random effect between days, better founded for
+counts compared this way, but it needs more days to estimate than a recap holds. The exact
+conditional test keeps its 5 % and is conservative, more so on small counts: it reads `flat` or
+`not_enough_data` longer than an approximate test would, so a real move needs more detections
+to show (Gu et al. 2008). `p_value` is the exact test's and ignores `φ`, while the interval
+is widened by `√φ`: a finding can show a p-value under 0.05 and still read `flat` when the
+dispersion takes the change in. The trend follows the interval.
+
+The 95 % level is per finding. A recap tests every finding it can compare, with no correction
+for testing many at once, so about 5 in 100 findings with no real change still read `up` or `down`:
+fewer when the test is conservative, more when a burst the dispersion missed reads as a move.
+
+Sampling leaves the rate as it is, since the daemon counts the detections and the traces after
+it samples. The `days` exposure (`normalized: false`) is a rate per source and covered day: it
+assumes each covered day carried the same traffic, which a weekend, a holiday or a release
+breaks. A day a ledger overflowed its signature cap can hide a finding's detections: a
+signature first seen after the table filled lands wholly in the overflow, not under its own
+name, and nothing says which one it was. The trend leaves such a day out for every finding, its
+counts and its exposure alike, so it compares fewer days and never reads a move from the gap.
+The period still reads incomplete with `overflow`.
+
+A trend and the confirmation of a done action can disagree on one row: a trend compares two
+whole periods, the confirmation the 7 days before the done day against the days after it. A
+finding can read `flat` beside a confirmed action, or `down` beside one still `awaiting`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">
@@ -278,14 +336,45 @@ after their action was done.
 
 An action is global to the signature, as an ack is, whichever source holds the finding.
 Its confirmation is judged within the request's filters, so the same action can read
-differently in a filtered and in an unfiltered recap. A single sealed day without a
-detection, after the done day (plus `GraceDays` when a Jira ticket tracks the action),
-confirms it. Any detection after that day contradicts it (it reads `came_back` if a clean
-sealed day came first), a straggling trace or a slow
-deployment included, so mark it done again once the fix has actually shipped. Actions and their events are
-never purged, not with their finding and not by retention, so the tables only grow. Labels
-are Hub-wide as well, and are not purged either: an endpoint's name and a service's name both
-outlive the findings they named.
+differently in a filtered and in an unfiltered recap. It is confirmed when the sealed days
+after the done day (plus `GraceDays` when a Jira ticket tracks the action) hold no detection
+and the drop against the 7 days before the done day is clear: the upper end of the 95 %
+interval of the rate ratio is below 1. A finding detected three times a day needs two clean
+sealed days. A finding seen once or twice in the week before can take weeks or months of
+clean sealed days to confirm, and reads `awaiting` until then: that is intended. The rate is
+taken over the traces the finding's service appeared in, else over all the traces analyzed,
+else over the sealed sources, the order a trend follows: the service's traffic is unknown on a
+day it has no count of its own beside an `_other` bucket, since it may sit in that bucket, and on
+every day once the Hub no longer holds the finding, and the total is unknown on a day without a trace count. A service that ran no
+traffic after the fix stays `awaiting` too, a retired one included, even while its source stays
+busy, but only when the service's own traffic is known on every compared day. The comparison
+falls back to the total traffic on a day the service is folded into `_other` (every day on a
+fleet of more than 256 services), for a finding purged by retention, and when the signatures name
+more than one service, and a retired service on a busy source can then confirm. An action whose
+finding's threshold differs between the week before and the days
+after stays `awaiting` as well, since a raised threshold silences detections as surely as a fix. The recap, the share cards and the
+Jira comment apply this one rule. Any detection after that day contradicts it (it reads
+`came_back` if a clean sealed day came first), a straggling trace or a slow deployment
+included, so mark it done again once the fix has actually shipped. Actions and their events
+are never purged, not with their finding and not by retention, so the tables only grow.
+Labels are Hub-wide as well, and are not purged either: an endpoint's name and a service's
+name both outlive the findings they named.
+
+The live recap, the share cards and the Jira sync judge every done action again under this
+rule, so an action that read confirmed after one clean sealed day can now read `awaiting`, for
+example when the finding is rare, when only one or two clean days follow the action, or when
+the week before it is missing (a source or a ledger added that week, or days already past the
+retention purge). A report frozen before this rule keeps the label its confirmation had then,
+and the actions line of its glossary. A report frozen before the rate test of trends, one without
+`trend_rule`, also keeps the period and priorities lines of its glossary and its closed days hint;
+its other glossary lines read as today's.
+
+A day a ledger overflowed its signature cap counts in the confirmation, while trends leave it
+out. A detection hidden in that overflow after a fix is not seen, so it can let the fix
+confirm. A threshold change, by contrast, keeps the action `awaiting`: when the week before the
+done day and the days after it carry two settings of the finding's detector, the confirmation
+does not compare them, as a trend reads `not_comparable`. A day that did not send its threshold
+changes nothing.
 
 A recap reads the findings in up to four reads: the period with its acknowledged findings,
 the period without them, the closed days of a period in progress, and the previous window.

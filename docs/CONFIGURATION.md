@@ -26,7 +26,7 @@ produces no error and reads like a bug in the Hub rather than a typo in your fil
 | `Hub:NewSignaturesPerHourWarning`   | `1000`                                                                      | 0 or more, 0 turning it off. A daemon past it is flagged on `/api/sources` and logged           |
 | `Hub:DefaultReadLimit`              | `1000`                                                                      | 1 to `MaxReadLimit`                                                                             |
 | `Hub:MaxReadLimit`                  | `10000`                                                                     | 1 to 10000                                                                                      |
-| `Hub:Recaps:MovementThreshold`      | `0.2`                                                                       | Above 0, at most 10. A finding moves up or down on the recap past this share of change          |
+| `Hub:Recaps:MovementThreshold`      | none                                                                        | Deprecated and ignored: a finding's trend reads a rate-ratio test. A value still set is logged once at start |
 | `Hub:MetricsPort`                   | none                                                                        | 1 to 65535. The only port `/metrics` answers on, see [OPERATIONS.md](OPERATIONS.md#metrics)     |
 | `Hub:Analysis:EngineBinaryPath`     | none                                                                        | Optional, absolute path to the perf-sentinel binary. Absent means analysis runs are unavailable |
 | `Hub:Analysis:ReportDirectory`      | `/data/reports`                                                             | Absolute, writable. Rendered reports live here                                                  |
@@ -293,7 +293,7 @@ A recap of a closed period can be frozen into a stored report, served as self-co
 management and an engineering version, and delivered by signed webhook and by e-mail. Nothing here
 is on by default: a Hub with no `Hub:Recaps:Subscriptions` generates no report on its own and sends
 nothing. Each rule below is checked at startup and its message names the key. `Hub:Recaps` also
-holds `MovementThreshold`, in the settings table above.
+holds `MovementThreshold`, deprecated and ignored, in the settings table above.
 
 | Setting                      | Default                      | Validation                                                                                                                                     |
 |------------------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -353,8 +353,9 @@ and one the clocks go back over leaves at its first occurrence.
 The report itself is stored and readable on the Hub as soon as it is frozen; only its webhooks and
 e-mails wait, and a restart in between keeps them waiting.
 
-Under Helm the block is `hub.recaps`. `movementThreshold`, `retention`, `maxDelay` and
-`publicUrl` follow the settings above. `subscriptions` passes its items as they are, keys in
+Under Helm the block is `hub.recaps`. `retention`, `maxDelay` and `publicUrl` follow the
+settings above. `movementThreshold` is still accepted so an existing values file validates, but the
+chart no longer passes it to the Hub. `subscriptions` passes its items as they are, keys in
 camel case: `{ name, cadences, views, environment, sourceId, service, services,
 excludedServices, grouping, webhooks, emails, language, recipients, deliverAt, timeZone }`, a recipient being `{ address, language }`. A webhook is `{ name, secretName, urlKey, secretKey }`: its URL and its secret both
 come from that Secret. `smtp` takes `host`, `port`, `startTls`, `userName` and `from`, and the

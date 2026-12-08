@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Recaps;
 
@@ -14,15 +15,17 @@ public sealed partial class RecapReportRendererTests
     private const string ThemeScript =
         "if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';";
 
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private static string Html(RecapSnapshot snapshot)
     {
         return Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot));
+    }
+
+    private static string Decoded(string html)
+    {
+        return WebUtility.HtmlDecode(html);
     }
 
     private static string Management()
@@ -566,8 +569,8 @@ public sealed partial class RecapReportRendererTests
         foreach (Match title in TitleAttribute().Matches(html))
             RecapSentencesTests.AssertPlain(WebUtility.HtmlDecode(title.Groups[1].Value));
         var visible = Visible(html);
-        Assert.Contains("Done, confirmed by observation", visible, StringComparison.Ordinal);
-        Assert.Contains("Done, waiting for a full day of observation", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation: detections dropped clearly", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, not detected since, too early to confirm", visible, StringComparison.Ordinal);
         Assert.Contains("order of magnitude, part of the activity has no CO2 estimate", visible,
             StringComparison.Ordinal);
         Assert.Contains("Incomplete: days with no data, a day not finished yet, a restart of the measuring tool, " +
@@ -583,10 +586,154 @@ public sealed partial class RecapReportRendererTests
     {
         var visible = Visible(Html(Everything()));
 
-        Assert.Contains("Done, confirmed by the engine", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed: detections dropped clearly", visible, StringComparison.Ordinal);
         Assert.Contains("2 sources without a coefficient", visible, StringComparison.Ordinal);
         Assert.Contains("Incomplete: days the ledger does not cover", visible, StringComparison.Ordinal);
         Assert.Contains("Sources without a detection volume: svc-quiet.", visible, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_report_frozen_before_the_rate_test_keeps_its_confirmed_label()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var old = BeforeTheRateTest(snapshot);
+
+        string Label(RecapSnapshot frozen, string lang) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
+
+        Assert.Contains("Done, confirmed by the engine", Label(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation ", Label(RecapViews.Frozen(old), HubLang.En),
+            StringComparison.Ordinal);
+        Assert.Contains("confirmée par l'observation ", Label(RecapViews.Frozen(old), HubLang.Fr),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("dropped clearly", Label(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed: detections dropped clearly", Label(snapshot, HubLang.En),
+            StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation: detections dropped clearly",
+            Label(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_report_frozen_before_the_rate_test_keeps_its_glossary_of_actions()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var old = BeforeTheRateTest(snapshot);
+        // The glossary of a report with no done action says nothing of a verdict: it reads as today's.
+        var idle = snapshot with { Priorities = [snapshot.Priorities[0] with { Action = null }] };
+
+        string Glossary(RecapSnapshot frozen, string lang) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
+
+        const string techOld = "confirmed after a sealed day with no detection";
+        const string techNew = "confirmed once detections drop clearly against the 7 days before the action";
+        const string pilotageOld = "went unseen for a full day after the action was marked done";
+        const string pilotageNew = "clearly went down after the action was marked done, compared with the week before";
+        const string techOldFr = "confirmées après un jour scellé sans détection";
+        const string techNewFr = "confirmées quand les détections baissent nettement par rapport aux 7 jours";
+        const string pilotageOldFr = "n'a plus été vu pendant une journée complète";
+        const string pilotageNewFr = "a nettement baissé une fois l'action";
+
+        Assert.Contains(techOld, Glossary(old, HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(techNew, Glossary(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(techNew, Glossary(snapshot, HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(techOld, Glossary(snapshot, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageOld, Glossary(RecapViews.Frozen(old), HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotageNew, Glossary(RecapViews.Frozen(old), HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageNew, Glossary(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotageOld, Glossary(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(techOldFr, Glossary(old, HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(techNewFr, Glossary(snapshot, HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(pilotageOldFr, Glossary(RecapViews.Frozen(old), HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(pilotageNewFr, Glossary(RecapViews.Frozen(snapshot), HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(techNew, Glossary(idle, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageNew, Glossary(RecapViews.Frozen(idle), HubLang.En), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_report_frozen_before_the_rate_test_of_trends_keeps_its_period_and_priorities_help()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        // A new snapshot whose trends carry no exposure, a fleet's first week for one: the marker decides.
+        var open = snapshot with { Period = snapshot.Period with { InProgress = true } };
+        Assert.DoesNotContain(open.Priorities, priority => priority.Exposure is not null);
+        var exposed = open with { Priorities = [open.Priorities[0] with { Exposure = "service" }] };
+        var old = open with { TrendRule = null };
+
+        string Page(RecapSnapshot frozen, string lang = HubLang.En) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
+
+        const string techPeriodOld = "trends compare its closed days with the same days of the previous period";
+        const string techPeriodNew = "Trends compare detections per trace, today included";
+        const string techPrioOld = "Trends compare closed days only.";
+        const string techPrioNew = "A trend moves only when its 95% interval excludes no change.";
+        const string pilotagePeriodOld = "comparisons only use the days already finished";
+        const string pilotagePeriodNew = "taking traffic into account where it is known";
+        Assert.Contains(techPeriodOld, Page(old), StringComparison.Ordinal);
+        Assert.Contains(techPrioOld, Page(old), StringComparison.Ordinal);
+        Assert.Contains(", trends on closed days", Page(old), StringComparison.Ordinal);
+        Assert.DoesNotContain(techPeriodNew, Page(old), StringComparison.Ordinal);
+        Assert.DoesNotContain(techPrioNew, Page(old), StringComparison.Ordinal);
+        foreach (var tested in new[] { open, exposed })
+        {
+            Assert.Contains(techPeriodNew, Page(tested), StringComparison.Ordinal);
+            Assert.Contains(techPrioNew, Page(tested), StringComparison.Ordinal);
+            Assert.Contains(", trends per trace where the traffic is known", Page(tested), StringComparison.Ordinal);
+            Assert.DoesNotContain(techPrioOld, Page(tested), StringComparison.Ordinal);
+            // The Management view keeps the marker it reads: it drops the exposure, not the rule.
+            Assert.Contains(pilotagePeriodNew, Page(RecapViews.Frozen(tested)), StringComparison.Ordinal);
+            Assert.Contains(", trends set against the traffic where it is known", Page(RecapViews.Frozen(tested)),
+                StringComparison.Ordinal);
+        }
+
+        // The Management view printed the same hint as the engineering view then.
+        Assert.Contains(pilotagePeriodOld, Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.Contains(", trends on closed days", Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotagePeriodNew, Page(RecapViews.Frozen(old)), StringComparison.Ordinal);
+        Assert.Contains("Les tendances ne comparent que les jours clos.", Page(old, HubLang.Fr),
+            StringComparison.Ordinal);
+        Assert.Contains("les comparaisons n'utilisent que les jours déjà terminés",
+            Page(RecapViews.Frozen(old), HubLang.Fr), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_trend_rule_is_left_out_of_an_old_snapshot_and_reads_back_from_a_new_one()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var context = HubJsonContext.Default.RecapSnapshot;
+
+        var json = JsonSerializer.Serialize(RecapViews.Frozen(snapshot), context);
+        var oldJson = JsonSerializer.Serialize(snapshot with { TrendRule = null }, context);
+
+        Assert.Contains("\"trend_rule\":\"rate\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("trend_rule", oldJson, StringComparison.Ordinal);
+        Assert.Null(JsonSerializer.Deserialize(oldJson, context)!.TrendRule);
+        Assert.Equal(RecapSnapshot.RateTrendRule, JsonSerializer.Deserialize(json, context)!.TrendRule);
+    }
+
+    [Fact]
+    public void The_rate_tested_flag_is_left_out_of_the_json_when_null_and_an_old_snapshot_reads_back()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var context = HubJsonContext.Default.RecapSnapshot;
+
+        var json = JsonSerializer.Serialize(snapshot, context);
+        var oldJson = JsonSerializer.Serialize(BeforeTheRateTest(snapshot), context);
+        var back = JsonSerializer.Deserialize(oldJson, context);
+
+        Assert.Contains("\"rate_tested\":true", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("rate_tested", oldJson, StringComparison.Ordinal);
+        Assert.Equal("confirmed", back!.Priorities[0].Action!.Confirmation);
+        Assert.Null(back.Priorities[0].Action!.RateTested);
+        Assert.True(JsonSerializer.Deserialize(json, context)!.Priorities[0].Action!.RateTested);
+    }
+
+    // What a report frozen before the rate test holds: the verdict, with no mark that a rate test gave it.
+    private static RecapSnapshot BeforeTheRateTest(RecapSnapshot snapshot)
+    {
+        return snapshot with
+        {
+            Priorities = [.. snapshot.Priorities.Select(p => p with { Action = p.Action! with { RateTested = null } })]
+        };
     }
 
     // Every gap, every action state, a partial carbon figure, a cut read and an unnamed row.
@@ -688,6 +835,57 @@ public sealed partial class RecapReportRendererTests
     }
 
     [Fact]
+    public void The_hint_of_a_period_in_progress_says_trends_follow_the_traffic_in_words_each_view_can_read()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        var open = snapshot with { Period = snapshot.Period with { InProgress = true } };
+
+        Assert.Contains(", trends per trace where the traffic is known", Visible(Html(open)),
+            StringComparison.Ordinal);
+        Assert.Contains(", trends set against the traffic where it is known", Visible(Html(RecapViews.Frozen(open))),
+            StringComparison.Ordinal);
+        Assert.Contains(", tendances rapportées au trafic quand il est connu",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(RecapViews.Frozen(open), HubLang.Fr))),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("trends per trace", Visible(Html(snapshot)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_io_tile_of_a_period_in_progress_adds_the_closed_days_it_compares()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        var open = snapshot with
+        {
+            Period = snapshot.Period with { InProgress = true },
+            Previous = snapshot.Previous with { TruncatedToDays = 3 },
+            Tiles = snapshot.Tiles with { ClosedAvoidableIoOps = 100 }
+        };
+
+        Assert.Contains("100 over the 3 closed days", Visible(Html(open)), StringComparison.Ordinal);
+        // The pilotage view the frozen reports carry compares the same days, so it says it too, in its own words.
+        Assert.Contains("100 over the 3 days already finished", Visible(Html(RecapViews.Frozen(open))),
+            StringComparison.Ordinal);
+        Assert.Contains("100 sur les 3 jours déjà terminés",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(RecapViews.Frozen(open), HubLang.Fr))),
+            StringComparison.Ordinal);
+        Assert.Contains("100 sur les 3 jours clos",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(open, HubLang.Fr))),
+            StringComparison.Ordinal);
+        var oneDay = open with { Previous = open.Previous with { TruncatedToDays = 1 } };
+        Assert.Contains("100 over the closed day", Visible(Html(oneDay)), StringComparison.Ordinal);
+        Assert.Contains("100 sur le jour clos",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(oneDay, HubLang.Fr))),
+            StringComparison.Ordinal);
+        // A report frozen before the figure, or one whose previous period was not cut, has no such line.
+        Assert.DoesNotContain("100 over",
+            Visible(Html(open with { Tiles = open.Tiles with { ClosedAvoidableIoOps = null } })),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("100 over",
+            Visible(Html(open with { Previous = open.Previous with { TruncatedToDays = null } })),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Co2_reads_as_an_estimate()
     {
         var visible = Visible(Html(RecapSnapshots.Distinctive()));
@@ -728,6 +926,92 @@ public sealed partial class RecapReportRendererTests
         Assert.Equal("400\u00a0g à 20\u00a0kg",
             Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
         Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
+    }
+
+    private static RecapSnapshot WithTestedTrend()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        return snapshot with
+        {
+            Priorities =
+            [
+                snapshot.Priorities[0] with
+                {
+                    Trend = "down", Change = -0.5, RateRatio = 0.5, CiLow = 0.3144, CiHigh = 0.7952,
+                    PValue = 0.001, Normalized = true, Exposure = "service"
+                }
+            ],
+            Movements = snapshot.Movements with
+            {
+                Down =
+                [
+                    RecapSnapshots.Move() with
+                    {
+                        Trend = "down", Change = -0.5, RateRatio = 0.5, CiLow = 0.3144, CiHigh = null,
+                        Normalized = false, Exposure = "days"
+                    }
+                ]
+            }
+        };
+    }
+
+    [Fact]
+    public void A_trend_title_gives_the_ratio_and_the_interval_and_a_reader_who_hears_it_gets_them_too()
+    {
+        var html = Decoded(Html(WithTestedTrend()));
+
+        const string title = "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.314 to 0.795";
+        Assert.Contains("data-trend=\"down\" title=\"" + title + "\">-50%<span class=\"visually-hidden\"> " + title +
+                        "</span></span>", html, StringComparison.Ordinal);
+        // A move without an upper end says so, and never prints one.
+        Assert.Contains("Detections per day covered and per source, not normalised on traffic, against the previous " +
+                        "period: ×0.5, 95% interval from 0.314, no upper limit", html, StringComparison.Ordinal);
+        var visible = Visible(html);
+        Assert.DoesNotContain("Infinity", visible, StringComparison.Ordinal);
+        Assert.DoesNotContain("NaN", visible, StringComparison.Ordinal);
+        Assert.Contains(".visually-hidden", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_trend_frozen_before_the_statistics_keeps_its_plain_title_and_adds_no_hidden_text()
+    {
+        var html = Decoded(Html(RecapSnapshots.Distinctive()));
+
+        Assert.Contains("data-trend=\"up\" title=\"against the previous period\">+35%</span>", html,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("<span class=\"visually-hidden\">", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_trend_title_reads_in_french()
+    {
+        var html = Decoded(Encoding.UTF8.GetString(RecapReportRenderer.Render(WithTestedTrend(), HubLang.Fr)));
+
+        Assert.Contains("Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, " +
+                        "intervalle à 95\u202f% de 0,314 à 0,795", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_management_report_words_a_trend_without_enough_data_plainly_and_drops_the_statistics()
+    {
+        var tested = WithTestedTrend();
+        var snapshot = tested with
+        {
+            Priorities = [tested.Priorities[0] with { Trend = "not_enough_data", Change = 1.5, RateRatio = 2.5 }]
+        };
+
+        var html = Decoded(Html(RecapViews.Frozen(snapshot)));
+        var french = Decoded(Encoding.UTF8.GetString(RecapReportRenderer.Render(RecapViews.Frozen(snapshot), HubLang.Fr)));
+
+        Assert.Contains("data-trend=\"not_enough_data\" title=\"against the previous period\">too little to compare</span>",
+            html, StringComparison.Ordinal);
+        Assert.Contains(">trop peu pour comparer</span>", french, StringComparison.Ordinal);
+        Assert.DoesNotContain("95% interval", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("visually-hidden\">", html, StringComparison.Ordinal);
+        // The engineering report names the cause and keeps the figures.
+        Assert.Contains("data-trend=\"not_enough_data\" title=\"Detections per trace of the service, against the " +
+                        "previous period: ×2.5, 95% interval 0.314 to 0.795\">too few detections<span",
+            Decoded(Html(snapshot)), StringComparison.Ordinal);
     }
 
     [Fact]

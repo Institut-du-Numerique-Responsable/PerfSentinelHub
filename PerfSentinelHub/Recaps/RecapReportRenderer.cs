@@ -189,7 +189,7 @@ public static partial class RecapReportRenderer
         var actions = tiles.Actions;
         html.Append("<div class=\"tiles\">\n");
         Tile(html, page, labels.Io, snapshot.Period.InProgress, Count(page, tiles.AvoidableIoOps) ?? "—",
-            [PreviousText(page, Count(page, tiles.PreviousAvoidableIoOps))]);
+            [PreviousText(page, Count(page, tiles.PreviousAvoidableIoOps)), ClosedIoText(page)]);
         Co2Tile(html, page);
         Tile(html, page, labels.Findings, false, N(tiles.ActiveFindings),
         [
@@ -293,12 +293,32 @@ public static partial class RecapReportRenderer
         return value is null ? "" : RecapText.Previous(page.Snapshot.Previous, value, page.Lang);
     }
 
+    // The volume of the closed days, the figure the previous period's cut days compare with: the tile's own
+    // figure still holds today's partial one.
+    private static string ClosedIoText(Page page)
+    {
+        var snapshot = page.Snapshot;
+        var view = page.Management ? "pilotage." : "";
+        return snapshot.Tiles.ClosedAvoidableIoOps is { } io && snapshot.Previous.TruncatedToDays is > 0 and var days
+            ? page.T("recap.tile.io.closed." + view + page.Plural(days),
+                ("value", page.Number(io)),
+                (CountName, N(days)))
+            : "";
+    }
+
     private static string? Count(Page page, long? value)
     {
         return value is { } count ? page.Number(count) : null;
     }
 
     // ---- the priorities
+
+    // Before the rate test of trends both views said trends compared closed days.
+    private static string ClosedHintKey(Page page)
+    {
+        if (!page.TrendsTested) return "recap.prio.hint.closed.volume";
+        return page.Management ? "recap.prio.hint.closed.pilotage" : "recap.prio.hint.closed";
+    }
 
     private static void Priorities(StringBuilder html, Page page)
     {
@@ -307,7 +327,7 @@ public static partial class RecapReportRenderer
         var all = snapshot.Priorities;
         var hint = page.T("recap.prio.hint", ("io", RecapText.IoInSentence(snapshot.View, page.Lang))) +
                    (management ? "" : page.T("recap.prio.hint.co2")) +
-                   (snapshot.Period.InProgress ? page.T("recap.prio.hint.closed") : "");
+                   (snapshot.Period.InProgress ? page.T(ClosedHintKey(page)) : "");
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.prio.overline")))
             .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.prio.title"))).Append(SmallStart)
             .Append(E(hint)).Append("</small></h2>\n");
@@ -524,17 +544,21 @@ public static partial class RecapReportRenderer
                 .Append(SpanEnd);
         }
 
-        html.Append(TrendHtml(page, priority.Trend, priority.Change)).Append(DivEndLine);
+        html.Append(TrendHtml(page, priority.Trend, priority.Change, priority.RateRatio, priority.CiLow,
+            priority.CiHigh, priority.Exposure)).Append(DivEndLine);
     }
 
-    private static string TrendHtml(Page page, string trend, double? change)
+    // The title says how the Hub compared the periods. With a basis it also goes in text a screen reader reads,
+    // since a title alone shows to a pointer only.
+    private static string TrendHtml(
+        Page page, string trend, double? change, double? ratio, double? low, double? high, string? exposure)
     {
-        var text = RecapText.Trend(trend, change, page.Lang);
-        return text.Length == 0
-            ? ""
-            : "<span class=\"trend\" data-trend=\"" + E(trend) +
-              "\" title=\"" + E(page.T("recap.trend.title")) + "\">" +
-              E(text) + SpanEnd;
+        var text = RecapText.Trend(trend, change, page.Lang, page.Snapshot.View);
+        if (text.Length == 0)
+            return "";
+        var title = RecapText.TrendTitle(trend, ratio, low, high, exposure, page.Snapshot.View, page.Lang);
+        return "<span class=\"trend\" data-trend=\"" + E(trend) + "\" title=\"" + E(title) + "\">" + E(text) +
+               (exposure is null ? "" : "<span class=\"visually-hidden\"> " + E(title) + SpanEnd) + SpanEnd;
     }
 
     // ---- the folded technical detail (engineering)
@@ -626,7 +650,7 @@ public static partial class RecapReportRenderer
         {
             "todo" => State("none", page.T("recap.state.todo")),
             InProgress => State(InProgress, page.T("recap.state.in_progress")),
-            _ => DoneState(page, action.Confirmation)
+            _ => DoneState(page, action)
         };
         var done = action is { Status: "done", DoneAtMs: not null };
         var at = TimeTag(page, done ? action.DoneAtMs!.Value : action.UpdatedAtMs);
@@ -673,9 +697,10 @@ public static partial class RecapReportRenderer
         return "<span class=\"owner\"" + title + ">" + E(owner.Text) + SpanEnd;
     }
 
-    private static string DoneState(Page page, string? confirmation)
+    private static string DoneState(Page page, RecapAction action)
     {
-        var label = RecapText.Confirmation(confirmation, page.Snapshot.View, page.Lang);
+        var confirmation = action.Confirmation;
+        var label = RecapText.Confirmation(confirmation, page.Snapshot.View, page.Lang, action.RateTested is true);
         return label.Length > 0
             ? State(confirmation!, page.T("recap.state.done_with", ("label", label.ToLowerInvariant())))
             : State("none", page.T("recap.state.done"));
@@ -776,7 +801,9 @@ public static partial class RecapReportRenderer
                 html.Append("<span class=\"chip\">").Append(E(RecapText.Type(item.FindingType, page.Lang)))
                     .Append("</span><span class=\"strong\">").Append(E(item.Service))
                     .Append("</span><span class=\"endpoint\">").Append(E(item.Endpoint ?? "")).Append(SpanEnd);
-            html.Append(SpanEnd).Append(TrendHtml(page, item.Trend, item.Change)).Append("</li>");
+            html.Append(SpanEnd)
+                .Append(TrendHtml(page, item.Trend, item.Change, item.RateRatio, item.CiLow, item.CiHigh, item.Exposure))
+                .Append("</li>");
         }
 
         html.Append("</ul>");
@@ -797,7 +824,10 @@ public static partial class RecapReportRenderer
     {
         html.Append("<section class=\"section help\">\n").Append(Overline(page.T("recap.help.overline")))
             .Append("<h2>").Append(E(page.T("recap.help.title"))).Append("</h2>\n<dl>\n");
-        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang))
+        // A report frozen before the rate test has done actions with a verdict and none from the rate test.
+        var rateTested = !page.Snapshot.Priorities.Any(
+            item => item.Action is { Confirmation: not null, RateTested: not true });
+        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang, rateTested, page.TrendsTested))
             html.Append("<dt>").Append(E(term)).Append("</dt><dd>").Append(E(text)).Append("</dd>\n");
         html.Append("</dl>\n</section>\n");
     }
@@ -854,6 +884,9 @@ public static partial class RecapReportRenderer
     // What every part of the page reads: the snapshot, the language and the text in that language.
     private sealed record Page(RecapSnapshot Snapshot, string Lang)
     {
+        // A report frozen before the rate test of trends keeps the help and the hint it had then.
+        public bool TrendsTested => Snapshot.TrendRule is not null;
+
         public bool Management => Snapshot.View == RecapViewNames.Pilotage;
 
         public string T(string key, params (string Name, string Value)[] values)

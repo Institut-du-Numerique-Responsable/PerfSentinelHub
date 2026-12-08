@@ -1,15 +1,13 @@
 using System.Text.Json;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Tests.Recaps;
 
 public sealed class RecapViewsTests
 {
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private static RecapPriority Priority(int rank, string? label = "Showing a cart")
     {
@@ -18,12 +16,13 @@ public sealed class RecapViewsTests
             new RecapAction("done", "ana", "Ana", 1, 2, "confirmed",
                 [new RecapActionEvent(null, "done", "ana", "Ana", "me", 2)]),
             $"sig-{rank}", "GET /x", "SELECT ?", "batch it", new RecapFix("do it", "ef", "https://e.x"),
-            new RecapCodeLocation("F", "a.cs", 3, "N"), "daemon_production");
+            new RecapCodeLocation("F", "a.cs", 3, "N"), "daemon_production", 1.5, 1.1, 2.0, 0.01, true, "service");
     }
 
     private static RecapMove Move(string? label = "Placing an order")
     {
-        return new RecapMove("n_plus_one_sql", "svc", "plain", "up", null, label, null, "sig-m", "GET /m");
+        return new RecapMove("n_plus_one_sql", "svc", "plain", "up", 0.5, label, null, "sig-m", "GET /m",
+            1.5, 1.1, 2.0, 0.01, true, "service");
     }
 
     private static RecapSnapshot Tech(int priorities)
@@ -126,9 +125,14 @@ public sealed class RecapViewsTests
         foreach (var key in new[]
                  {
                      "signature", "endpoint", "template", "suggestion", "suggested_fix", "code_location",
-                     "confidence", "events"
+                     "confidence", "events", "rate_ratio", "ci_low", "ci_high", "p_value", "normalized", "exposure"
                  })
             Assert.DoesNotContain($"\"{key}\"", json);
+        // The frozen report and its webhook read the same projection.
+        var frozen = JsonSerializer.Serialize(RecapViews.Frozen(Tech(3)), Wire);
+        foreach (var key in new[] { "rate_ratio", "ci_low", "ci_high", "p_value", "normalized", "exposure" })
+            Assert.DoesNotContain($"\"{key}\"", frozen);
+        Assert.Contains("\"rate_ratio\"", JsonSerializer.Serialize(Tech(3), Wire));
     }
 
     [Fact]

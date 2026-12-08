@@ -17,6 +17,7 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
     private const string ApiKey = "0123456789abcdef0123456789abcdef"; // gitleaks:allow -- synthetic test credential
     private const string Source = "test";
     private const long AtMs = 100 * 86_400_000L;
+    private static readonly string[] UnknownSeenCountTails = ["\"seen_count\":3", "\"seen_count\":3", "\"stored_at_ms\":1"];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -129,6 +130,30 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
         Assert.Equal(10.0, Assert.Single(links["sig-0"].Reasons, r => r.Code == "intensity").Ratio!.Value, 0.01);
         Assert.Equal(LinkLevel.Weak, links["sig-1"].Level);
         Assert.Contains(links["sig-2"].Reasons, r => r.Code == "intensity_new");
+    }
+
+    [Fact]
+    public async Task A_signature_of_unknown_seen_count_weighs_in_neither_total()
+    {
+        var id = NewId();
+        // 200 days past the other tests' incidents, and 40 past the last one's.
+        const long at = AtMs + 200 * 86_400_000L;
+        // sig-u has a usual share but no seen_count in the incident: it counts for neither total.
+        var findings = "[" + string.Join(",", UnknownSeenCountTails.Select((tail, index) =>
+                $$"""{"finding":{"type":"n_plus_one_sql","signature":"{{(index == 2 ? "sig-u" : "sig-" + index)}}"},"first_seen_ms":1,{{tail}}}""")) + "]";
+        await SeedIncidentAsync(id, 0, at, findings);
+        for (var day = at / 86_400_000L - 7; day < at / 86_400_000L; day++)
+            await SeedLedgerDayAsync(day, false, ("sig-0", "", 5), ("sig-1", "", 95), ("sig-u", "", 100));
+
+        using var worker = NewWorker();
+        Assert.True(await worker.ProcessAsync(new IncidentKey(id, Source), Token));
+
+        // Without sig-u, sig-0 is half of the window and 5 % of the usual findings, as in the test above.
+        var links = (await factory.Database.ListLinksAsync(new IncidentKey(id, Source), Token))
+            .ToDictionary(link => link.Signature);
+        Assert.Equal(10.0, Assert.Single(links["sig-0"].Reasons, r => r.Code == "intensity").Ratio!.Value, 0.01);
+        Assert.Equal(LinkLevel.Weak, links["sig-u"].Level);
+        Assert.Contains(links["sig-u"].Reasons, r => r.Code == "intensity_unknown");
     }
 
     [Fact]

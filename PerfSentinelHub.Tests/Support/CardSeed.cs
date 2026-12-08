@@ -75,8 +75,20 @@ internal sealed class CardSeed(HubDatabase database)
         await database.UpsertBatchAsync(
             new SourceSnapshot(source, source, "prod", "0.38.0"), FindingJson.Batch(envelope),
             doneDay * DayMs + 3_600_000, token);
-        await LedgerAsync(source, [], new DetectionCountRow(doneDay, signature, 3, null));
+        await LedgerAsync(source, [], Detected(signature, doneDay));
         await DoneAsync(signature, doneDay);
+    }
+
+    // Seen once a day over the week before the done day, then 3 times on it: once the days after
+    // seal clean, the drop confirms the fix.
+    private static DetectionCountRow[] Detected(string signature, int doneDay)
+    {
+        return
+        [
+            .. Enumerable.Range(doneDay - ActionConfirmation.PreDays, ActionConfirmation.PreDays)
+                .Select(day => new DetectionCountRow(day, signature, 1, null)),
+            new DetectionCountRow(doneDay, signature, 3, null)
+        ];
     }
 
     public Task DoneAsync(string signature, int doneDay)
@@ -92,7 +104,7 @@ internal sealed class CardSeed(HubDatabase database)
     public async Task UnkeptAsync(string source, string signature, int doneDay)
     {
         var token = TestContext.Current.CancellationToken;
-        await LedgerAsync(source, [], new DetectionCountRow(doneDay, signature, 3, null));
+        await LedgerAsync(source, [], Detected(signature, doneDay));
         await DoneAsync(signature, doneDay);
         await using var connection = await database.OpenConnectionAsync(token);
         await using var command = connection.CreateCommand();

@@ -392,8 +392,10 @@ bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les
 l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de grandeur,
 "at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings actifs avec
 les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la période est en
-cours, les deux premières le disent, et les tendances ne comparent que ses jours clos aux mêmes jours de
-la période précédente. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
+cours, les deux premières le disent. Les tendances comparent les détections par trace, jour en cours compris, à autant de
+premiers jours de la période précédente, et se rabattent sur les seuls jours clos quand aucun chiffre de trafic n'existe. Dans la vue
+Technique, le titre d'une tendance donne son rapport de taux et son intervalle à 95 %. Dans les deux vues, la tuile des I/O
+évitables d'une période en cours ajoute le volume des jours clos, comparable au chiffre de la période précédente. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
 
 What to fix first liste les findings non acquittés, ceux qui ont des I/O évitables d'abord par volume, les
 autres par sévérité sous un séparateur, dix au départ et tous derrière Show all. Une carte porte le type, le
@@ -407,7 +409,7 @@ paramètres et les colonnes prennent quatre couleurs du thème, chacune au contr
 Seuls les blancs bougent, aucun jeton ne change, donc ce qu'on copie est la même requête. Une requête de plus
 de 600 caractères est colorée sans être coupée en lignes, et une route ou un topic s'affiche tel quel. Take déclare l'action au nom sous lequel le Hub vous connaît, le
 sélecteur à côté la fait passer entre to do, in progress et done, et le verdict du moteur sur une action
-terminée (confirmed, still detected, came back, waiting for a sealed day) apparaît à côté. À côté du
+terminée (confirmed, still detected, came back, not enough evidence yet) apparaît à côté. À côté du
 propriétaire, Take over vous confie l'action et garde son statut, Unassign me ou Unassign efface le
 propriétaire, et Assign… ouvre un champ qui le donne à n'importe qui, en proposant les personnes que les
 actions du récap nomment déjà (le Hub ne tient pas d'annuaire) ; sur un finding sans action, Assign… en

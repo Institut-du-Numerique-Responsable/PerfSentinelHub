@@ -429,6 +429,18 @@ h3 {
     color: var(--info-fg);
 }
 
+/* Text for a screen reader only: the title of a trend says nothing without a pointer. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .divider {
     padding: 6px 2px 0;
     font-size: 12px;

@@ -71,7 +71,7 @@ data:
     {{- range $recaps.webhooks | default list }}
     {{- $recapWebhooks = append $recapWebhooks (dict "Name" .name) }}
     {{- end }}
-    {{- $recapSection := dict "MovementThreshold" (default 0.2 $recaps.movementThreshold) "Retention" (default "365.00:00:00" $recaps.retention) "MaxDelay" (default "06:00:00" $recaps.maxDelay) "Webhooks" $recapWebhooks "Subscriptions" ($recaps.subscriptions | default list) }}
+    {{- $recapSection := dict "Retention" (default "365.00:00:00" $recaps.retention) "MaxDelay" (default "06:00:00" $recaps.maxDelay) "Webhooks" $recapWebhooks "Subscriptions" ($recaps.subscriptions | default list) }}
     {{- if $recaps.publicUrl }}{{- $_ := set $recapSection "PublicUrl" $recaps.publicUrl }}{{- end }}
     {{- $smtpValues := $recaps.smtp | default dict }}
     {{- if $smtpValues.host }}

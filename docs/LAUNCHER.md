@@ -363,8 +363,11 @@ comparison is not exact. Four tiles follow: the avoidable I/O, the carbon estima
 attributed to the avoidable I/O in proportion to its count, an order of magnitude, "at least" when a
 source sends no coefficient, never a ranking key), the active findings with the acknowledged ones
 counted apart, and the actions with what the engine confirmed. While the period is in progress the
-first two say so, and trends compare only its closed days with the same days of the previous period.
-Seven "?" explain the period, the tiles, the ranking and what moved.
+first two say so. Trends compare detections per trace, today included, with as many first days of the
+previous period, and fall back to the closed days alone when no traffic figure exists. In the engineering
+view, the title of a trend gives its rate ratio and its 95 % interval. In both views, the avoidable I/O
+tile of a period in progress adds the volume of the closed days, comparable with the previous period's
+figure. Seven "?" explain the period, the tiles, the ranking and what moved.
 
 What to fix first lists the unacknowledged findings, those with avoidable I/O first by volume, the
 others by severity below a separator, ten at first and every one behind Show all. A card carries the
@@ -378,8 +381,8 @@ take four theme colors, each at AA contrast in light and dark. Only blanks move,
 what is copied is the same query. A statement over 600 characters is colored but not cut into lines,
 and a route or a topic prints as it is. Take declares the action in the
 name the Hub knows you by, the select beside it moves it between to do, in progress and done, and
-the engine's verdict on a done action (confirmed, still detected, came back, waiting for a sealed
-day) appears beside it. Beside the owner, Take over hands the action to you and keeps its status,
+the engine's verdict on a done action (confirmed, still detected, came back, or not
+enough evidence yet) appears beside it. Beside the owner, Take over hands the action to you and keeps its status,
 Unassign me or Unassign clears the owner, and Assign… opens a field that sets it to anyone, offering
 the people the recap's actions already name (the Hub keeps no directory); on a finding with no action,
 Assign… declares one to do. Acknowledge opens the ack page. Name this, or Rename, gives the endpoint a

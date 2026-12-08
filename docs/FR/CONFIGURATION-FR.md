@@ -27,7 +27,7 @@ un bug du Hub plutôt que comme une faute de frappe dans votre fichier.
 | `Hub:NewSignaturesPerHourWarning`   | `1000`                                                                         | 0 ou plus, 0 le désactive. Un daemon au-delà est signalé sur `/api/sources` et journalisé               |
 | `Hub:DefaultReadLimit`              | `1000`                                                                         | 1 à `MaxReadLimit`                                                                                      |
 | `Hub:MaxReadLimit`                  | `10000`                                                                        | 1 à 10000                                                                                               |
-| `Hub:Recaps:MovementThreshold`      | `0.2`                                                                          | Au-dessus de 0, au plus 10. Un finding monte ou descend sur le récap au-delà de cette part de variation |
+| `Hub:Recaps:MovementThreshold`      | aucun                                                                          | Dépréciée et ignorée : la tendance d'un finding lit un test de rapport de taux. Une valeur encore posée est journalisée une fois au démarrage |
 | `Hub:MetricsPort`                   | aucun                                                                          | 1 à 65535. Le seul port où répond `/metrics`, voir [OPERATIONS-FR.md](OPERATIONS-FR.md#métriques)        |
 | `Hub:Analysis:EngineBinaryPath`     | aucun                                                                          | Optionnel, chemin absolu vers le binaire perf-sentinel. Absent, les runs d'analyse sont indisponibles   |
 | `Hub:Analysis:ReportDirectory`      | `/data/reports`                                                                | Absolu, accessible en écriture. Les rapports rendus vivent ici                                          |
@@ -315,7 +315,7 @@ Le récap d'une période close peut être figé en rapport stocké, servi en HTM
 version de pilotage et une version technique, et livré par webhook signé et par e-mail. Rien ici
 n'est actif par défaut : un Hub sans `Hub:Recaps:Subscriptions` ne génère aucun rapport de lui-même
 et n'envoie rien. Chaque règle ci-dessous est contrôlée au démarrage et son message nomme la clé.
-`Hub:Recaps` porte aussi `MovementThreshold`, dans le tableau des réglages plus haut.
+`Hub:Recaps` porte aussi `MovementThreshold`, dépréciée et ignorée, dans le tableau des réglages plus haut.
 
 | Réglage                      | Défaut                       | Validation                                                                                                                                     |
 |------------------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -378,8 +378,9 @@ vivre deux fois part à sa première occurrence. Le rapport lui-même est rangé
 Hub dès qu'il est figé ; seuls ses webhooks et ses e-mails attendent, et un redémarrage entre-temps
 les laisse attendre.
 
-Sous Helm le bloc est `hub.recaps`. `movementThreshold`, `retention`, `maxDelay` et
-`publicUrl` suivent les réglages ci-dessus. `subscriptions` transmet ses éléments tels quels,
+Sous Helm le bloc est `hub.recaps`. `retention`, `maxDelay` et `publicUrl` suivent les
+réglages ci-dessus. `movementThreshold` reste accepté pour qu'un fichier de valeurs existant
+valide, mais le chart ne le transmet plus au Hub. `subscriptions` transmet ses éléments tels quels,
 clés en camel case : `{ name, cadences, views, environment, sourceId, service, services,
 excludedServices, grouping, webhooks, emails, language, recipients, deliverAt, timeZone }`, un destinataire valant `{ address, language }`. Un webhook vaut `{ name, secretName, urlKey, secretKey }` : son URL et son
 secret viennent tous deux de ce Secret. `smtp` prend `host`, `port`, `startTls`, `userName` et

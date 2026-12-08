@@ -50,6 +50,9 @@ public static class HubText
         ["recap.label.pilotage.moved"] = "What changed",
         ["recap.label.pilotage.io_lower"] = "unnecessary operations",
         ["recap.help.tech.period"] =
+            "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. Trends compare detections per trace, today included, with the same days of the previous period; without traffic figures they compare closed days only. Times elsewhere on the page are in your local time, with the zone.",
+        // A report frozen before the rate test of trends: they compared closed days only (v0.26.0).
+        ["recap.help.tech.period.volume"] =
             "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. While the period is in progress, trends compare its closed days with the same days of the previous period; today counts in the tiles only. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.tech.io"] =
             "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Counted from traces, not modelled. A lower bound when traces are sampled or dropped, summed over findings that can overlap.",
@@ -58,19 +61,27 @@ public static class HubText
         ["recap.help.tech.findings"] =
             "Findings seen on this period and not acknowledged. Acknowledged ones are counted apart and left out of the priorities.",
         ["recap.help.tech.actions"] =
+            "Declared by the team, checked by the engine: confirmed once detections drop clearly against the 7 days before the action, still detected when it shows up after the done day.",
+        // A report frozen before the rate test: its confirmed meant one clean sealed day.
+        ["recap.help.tech.actions.day"] =
             "Declared by the team, checked by the engine: confirmed after a sealed day with no detection, still detected when it shows up after the done day.",
         ["recap.help.tech.prio"] =
+            "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when its 95% interval excludes no change.",
+        ["recap.help.tech.prio.volume"] =
             "Findings with avoidable calls first, by volume; then the others by severity. Trends compare closed days only.",
         ["recap.help.tech.moved"] =
             "Gone means not detected this period: a presumption, not proof that the fix shipped.",
         ["recap.help.pilotage.period"] =
+            "A week runs Monday to Sunday, counted in UTC days. While it is not over, it is compared with the same days of the week before, taking traffic into account where it is known. Times elsewhere on the page are in your local time, with the zone.",
+        ["recap.help.pilotage.period.volume"] =
             "A week runs Monday to Sunday, counted in UTC days. While it is not over, comparisons only use the days already finished. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.pilotage.io"] =
             "Work the application did for nothing on this period. Counted by Perf Sentinel, not modelled: some of it is missed when not all the traffic is observed, and one operation can count in two problems.",
         ["recap.help.pilotage.co2"] =
             "A rough estimate of the share of carbon that falls to this unnecessary work, in proportion to its operations. It gives a scale, not an exact figure or what a fix would cut.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
-        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem went unseen for a full day after the action was marked done.",
+        ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem clearly went down after the action was marked done, compared with the week before.",
+        ["recap.help.pilotage.actions.day"] = "What the team said it would fix, and whether the problem went unseen for a full day after the action was marked done.",
         ["recap.help.pilotage.prio"] =
             "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
@@ -96,6 +107,10 @@ public static class HubText
         ["recap.previous.month"] = "previous month{cut} {value}",
         ["recap.previous.cut.one"] = " (first {count} day)",
         ["recap.previous.cut.other"] = " (first {count} days)",
+        ["recap.tile.io.closed.one"] = "{value} over the closed day",
+        ["recap.tile.io.closed.other"] = "{value} over the {count} closed days",
+        ["recap.tile.io.closed.pilotage.one"] = "{value} over the day already finished",
+        ["recap.tile.io.closed.pilotage.other"] = "{value} over the {count} days already finished",
         ["recap.tile.co2"] = "CO2 estimate",
         ["recap.tile.magnitude"] = "order of magnitude{tail}",
         ["recap.tile.magnitude.partial"] = "partial estimate, order of magnitude{tail}",
@@ -131,18 +146,35 @@ public static class HubText
         ["recap.trend.flat"] = "stable",
         ["recap.trend.up"] = "up",
         ["recap.trend.down"] = "down",
-        ["recap.trend.title"] = "against the previous period, on closed days",
-        ["recap.confirm.confirmed"] = "Confirmed by the engine",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation",
+        ["recap.trend.not_enough_data"] = "too few detections",
+        ["recap.trend.not_enough_data.pilotage"] = "too little to compare",
+        ["recap.trend.not_comparable"] = "thresholds changed",
+        ["recap.trend.not_comparable.pilotage"] = "settings changed",
+        ["recap.trend.title"] = "against the previous period",
+        ["recap.trend.title.basis"] = "against the previous period, {basis}",
+        ["recap.trend.title.stats"] =
+            "Detections {basis}, against the previous period: ×{ratio}, 95% interval {low} to {high}",
+        ["recap.trend.title.stats.open"] =
+            "Detections {basis}, against the previous period: ×{ratio}, 95% interval from {low}, no upper limit",
+        ["recap.trend.basis.service"] = "per trace of the service",
+        ["recap.trend.basis.total"] = "per trace across all services",
+        ["recap.trend.basis.days"] = "per day covered and per source, not normalised on traffic",
+        ["recap.confirm.confirmed"] = "Confirmed: detections dropped clearly",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation: detections dropped clearly",
+        // A report frozen before the rate test: its confirmed meant one clean sealed day.
+        ["recap.confirm.confirmed.day"] = "Confirmed by the engine",
+        ["recap.confirm.confirmed.day.pilotage"] = "Confirmed by observation",
         ["recap.confirm.contradicted"] = "Still detected",
         ["recap.confirm.came_back"] = "Came back",
-        ["recap.confirm.awaiting"] = "Waiting for a sealed day",
-        ["recap.confirm.awaiting.pilotage"] = "Waiting for a full day of observation",
+        ["recap.confirm.awaiting"] = "No detection yet, not enough evidence",
+        ["recap.confirm.awaiting.pilotage"] = "Not detected since, too early to confirm",
         ["recap.prio.overline"] = "// priorities",
         ["recap.prio.title"] = "What to fix first",
         ["recap.prio.hint"] = "ranked by {io} over the period",
         ["recap.prio.hint.co2"] = ", CO2 never ranks",
-        ["recap.prio.hint.closed"] = ", trends on closed days",
+        ["recap.prio.hint.closed"] = ", trends per trace where the traffic is known",
+        ["recap.prio.hint.closed.pilotage"] = ", trends set against the traffic where it is known",
+        ["recap.prio.hint.closed.volume"] = ", trends on closed days",
         ["recap.prio.divider.tech"] = "Below, no avoidable I/O to count: ranked by severity",
         ["recap.prio.divider.pilotage"] = "Below, slowness rather than extra work: ranked by severity",
         ["recap.prio.empty"] = "Nothing ranks in this period.",
@@ -319,7 +351,7 @@ public static class HubText
         ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
         ["jira.verdict.contradicted.one"] = "Still detected on {day}, {count} time, after it was marked done",
         ["jira.verdict.contradicted.other"] = "Still detected on {day}, {count} times, after it was marked done",
-        ["jira.verdict.came_back"] = "Detected again on {day} after confirmation"
+        ["jira.verdict.came_back"] = "Detected again on {day} after a clean day"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static readonly FrozenDictionary<string, string> French = new Dictionary<string, string>
@@ -362,6 +394,9 @@ public static class HubText
         ["recap.label.pilotage.moved"] = "Ce qui a changé",
         ["recap.label.pilotage.io_lower"] = "opérations inutiles",
         ["recap.help.tech.period"] =
+            "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Les tendances comparent les détections par trace, jour en cours compris, aux mêmes jours de la période précédente\u00a0; sans chiffres de trafic, elles ne comparent que les jours clos. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
+        // A report frozen before the rate test of trends: they compared closed days only (v0.26.0).
+        ["recap.help.tech.period.volume"] =
             "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Tant que la période est en cours, les tendances comparent ses jours clos aux mêmes jours de la période précédente. Le jour en cours ne compte que dans les tuiles. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.tech.io"] =
             "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Compté dans les traces, pas modélisé. Une borne basse quand des traces sont échantillonnées ou perdues, additionnée sur des findings qui peuvent se recouper.",
@@ -370,19 +405,26 @@ public static class HubText
         ["recap.help.tech.findings"] =
             "Les findings vus sur cette période et non acquittés. Les findings acquittés sont comptés à part et laissés hors des priorités.",
         ["recap.help.tech.actions"] =
+            "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées quand les détections baissent nettement par rapport aux 7 jours qui précèdent l'action, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
+        ["recap.help.tech.actions.day"] =
             "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées après un jour scellé sans détection, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
         ["recap.help.tech.prio"] =
+            "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si son intervalle à 95\u202f% exclut l'absence de changement.",
+        ["recap.help.tech.prio.volume"] =
             "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Les tendances ne comparent que les jours clos.",
         ["recap.help.tech.moved"] =
             "«\u00a0Disparu\u00a0» veut dire non détecté sur cette période\u00a0: une présomption, pas la preuve que le correctif est en production.",
         ["recap.help.pilotage.period"] =
+            "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, elle est comparée aux mêmes jours de la semaine d'avant, en tenant compte du trafic quand il est connu. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
+        ["recap.help.pilotage.period.volume"] =
             "Une semaine va du lundi au dimanche, en jours UTC. Tant qu'elle n'est pas finie, les comparaisons n'utilisent que les jours déjà terminés. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.pilotage.io"] =
             "Le travail que l'application a fait pour rien sur cette période. Compté par Perf Sentinel, pas modélisé\u00a0: une partie échappe au comptage quand le trafic n'est pas observé en entier, et une même opération peut compter dans deux problèmes.",
         ["recap.help.pilotage.co2"] =
             "Une estimation grossière de la part du carbone qui revient à ce travail inutile, au prorata de ses opérations. Elle donne un ordre de grandeur, pas un chiffre exact ni ce qu'une correction retirerait.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
-        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème n'a plus été vu pendant une journée complète une fois l'action passée à «\u00a0Terminée\u00a0».",
+        ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème a nettement baissé une fois l'action passée à «\u00a0Terminée\u00a0», par rapport à la semaine d'avant.",
+        ["recap.help.pilotage.actions.day"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème n'a plus été vu pendant une journée complète une fois l'action passée à «\u00a0Terminée\u00a0».",
         ["recap.help.pilotage.prio"] =
             "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =
@@ -409,6 +451,10 @@ public static class HubText
         ["recap.previous.month"] = "mois précédent{cut} {value}",
         ["recap.previous.cut.one"] = " ({count}er jour)",
         ["recap.previous.cut.other"] = " ({count} premiers jours)",
+        ["recap.tile.io.closed.one"] = "{value} sur le jour clos",
+        ["recap.tile.io.closed.other"] = "{value} sur les {count} jours clos",
+        ["recap.tile.io.closed.pilotage.one"] = "{value} sur le jour déjà terminé",
+        ["recap.tile.io.closed.pilotage.other"] = "{value} sur les {count} jours déjà terminés",
         ["recap.tile.co2"] = "Estimation CO2",
         ["recap.tile.magnitude"] = "ordre de grandeur{tail}",
         ["recap.tile.magnitude.partial"] = "estimation partielle, ordre de grandeur{tail}",
@@ -446,18 +492,34 @@ public static class HubText
         ["recap.trend.flat"] = "stable",
         ["recap.trend.up"] = "en hausse",
         ["recap.trend.down"] = "en baisse",
-        ["recap.trend.title"] = "par rapport à la période précédente, sur les jours clos",
-        ["recap.confirm.confirmed"] = "Confirmée par le moteur",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation",
+        ["recap.trend.not_enough_data"] = "trop peu de détections",
+        ["recap.trend.not_enough_data.pilotage"] = "trop peu pour comparer",
+        ["recap.trend.not_comparable"] = "seuils modifiés",
+        ["recap.trend.not_comparable.pilotage"] = "réglages modifiés",
+        ["recap.trend.title"] = "par rapport à la période précédente",
+        ["recap.trend.title.basis"] = "par rapport à la période précédente, {basis}",
+        ["recap.trend.title.stats"] =
+            "Détections {basis}, par rapport à la période précédente\u00a0: ×{ratio}, intervalle à 95\u202f% de {low} à {high}",
+        ["recap.trend.title.stats.open"] =
+            "Détections {basis}, par rapport à la période précédente\u00a0: ×{ratio}, intervalle à 95\u202f% à partir de {low}, sans borne haute",
+        ["recap.trend.basis.service"] = "par trace du service",
+        ["recap.trend.basis.total"] = "par trace, tous services confondus",
+        ["recap.trend.basis.days"] = "par jour couvert et par source, sans normalisation sur le trafic",
+        ["recap.confirm.confirmed"] = "Confirmée\u00a0: les détections ont nettement baissé",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation\u00a0: les détections ont nettement baissé",
+        ["recap.confirm.confirmed.day"] = "Confirmée par le moteur",
+        ["recap.confirm.confirmed.day.pilotage"] = "Confirmée par l'observation",
         ["recap.confirm.contradicted"] = "Toujours détecté",
         ["recap.confirm.came_back"] = "Revenu",
-        ["recap.confirm.awaiting"] = "En attente d'un jour scellé",
-        ["recap.confirm.awaiting.pilotage"] = "En attente d'une journée complète d'observation",
+        ["recap.confirm.awaiting"] = "Pas de détection pour l'instant, pas encore assez de preuves",
+        ["recap.confirm.awaiting.pilotage"] = "Plus détecté depuis, trop tôt pour confirmer",
         ["recap.prio.overline"] = "// priorités",
         ["recap.prio.title"] = "À corriger en premier",
         ["recap.prio.hint"] = "classés par {io} sur la période",
         ["recap.prio.hint.co2"] = ", le CO2 ne sert jamais au classement",
-        ["recap.prio.hint.closed"] = ", tendances sur les jours clos",
+        ["recap.prio.hint.closed"] = ", tendances par trace quand le trafic est connu",
+        ["recap.prio.hint.closed.pilotage"] = ", tendances rapportées au trafic quand il est connu",
+        ["recap.prio.hint.closed.volume"] = ", tendances sur les jours clos",
         ["recap.prio.divider.tech"] = "Plus bas, aucune I/O évitable à compter\u00a0: classés par sévérité",
         ["recap.prio.divider.pilotage"] =
             "Plus bas, de la lenteur plutôt que du travail en trop\u00a0: classés par gravité",
@@ -643,7 +705,7 @@ public static class HubText
         ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
         ["jira.verdict.contradicted.one"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
         ["jira.verdict.contradicted.other"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
-        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après confirmation"
+        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après un jour propre"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>True when either table has the key.</summary>

@@ -72,7 +72,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         var incidents = await ReadIncidentsAsync(request, span, scope, cancellationToken);
 
         progress?.Enter(RecapStage.Assemble);
-        var trends = TrendsOf(reads);
+        var trends = await TrendsAsync(reads, span, scope, cancellationToken);
         var priorities = PrioritiesOf(reads, trends, current, actions, labels);
         var movements = MovementsOf(reads, trends, actions, labels);
         return new RecapSnapshot(
@@ -83,7 +83,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             coverage.Previous,
             request.Filters with { ServiceLabel = labels.OfService(request.Filters.Service) },
             coverage.Current.Incomplete.Count == 0 && coverage.Previous.Incomplete.Count == 0,
-            TilesOf(reads, current, closed, previous, actions, options.Value.Recaps.MovementThreshold),
+            TilesOf(reads, span, current, closed, previous, actions),
             priorities,
             reads.Ranked.Count - priorities.Count,
             movements,
@@ -91,7 +91,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             SourcesWithoutVolume(request, reads, coverage.Covered),
             reads.Truncated,
             NamesOf(request, coverage.Late),
-            incidents);
+            incidents,
+            RecapSnapshot.RateTrendRule);
     }
 
     /// <summary>
@@ -423,12 +424,12 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         var bases = await ActionVerdict.BasesAsync(
             database, [.. done.Select(action => (action.Signature, action.DoneAtMs!.Value))],
             options.Value.Jira?.GraceDays ?? 0, cancellationToken);
-        var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
+        var evidence = await database.ReadActionEvidenceAsync(
             [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], scope,
-            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+            bases.Values.Min(basis => basis.ReferenceDay), ActionVerdict.FromDay(bases.Values), cancellationToken);
         return bases.ToDictionary(
             pair => pair.Key,
-            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), detected, sealedReachable),
+            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), evidence),
             StringComparer.Ordinal);
     }
 
@@ -454,7 +455,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                     new RecapActionEvent(item.FromStatus, item.ToStatus, item.Owner, item.OwnerDisplay, item.By,
                         item.AtMs))
             ],
-            jira);
+            jira,
+            RateTested: confirmation is null ? null : true);
     }
 
     // ------------------------------------------------------------ labels
@@ -477,7 +479,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
 
     private static IReadOnlyList<RecapPriority> PrioritiesOf(
         Reads reads,
-        Dictionary<string, (string Trend, double? Change)> trends,
+        Dictionary<string, RecapTrend> trends,
         Carbon? carbon,
         IReadOnlyDictionary<string, RecapAction> actions,
         Labels labels)
@@ -486,7 +488,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         [
             .. reads.Ranked.Take(MaxFindings).Select((finding, index) =>
             {
-                var (trend, change) = trends[finding.Signature];
+                var trend = trends[finding.Signature];
                 var co2 = carbon?.PerFinding.GetValueOrDefault(finding.Signature);
                 return new RecapPriority(
                     index + 1,
@@ -500,8 +502,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                     co2?.Grams,
                     co2 is { SourcesWithoutCoefficient: > 0 },
                     finding.VolumeKnown,
-                    trend,
-                    change,
+                    trend.Trend,
+                    trend.Change,
                     labels.Of(finding),
                     labels.OfService(finding),
                     actions.GetValueOrDefault(finding.Signature),
@@ -511,22 +513,42 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
                     finding.Suggestion,
                     finding.SuggestedFix,
                     finding.CodeLocation,
-                    finding.Confidence);
+                    finding.Confidence,
+                    trend.RateRatio,
+                    trend.CiLow,
+                    trend.CiHigh,
+                    trend.PValue,
+                    trend.Normalized,
+                    trend.Exposure);
             })
         ];
     }
 
     // Every active finding's move, not only the kept priorities': one ranked past the cap still moved.
-    // Both sides from closed days; a finding seen today only has no closed side and reads unknown.
-    private Dictionary<string, (string Trend, double? Change)> TrendsOf(Reads reads)
+    // One read of the ledger days from the start of the previous period to today, for the findings both
+    // reads hold: a finding only the current one holds is new and needs no count.
+    private async Task<Dictionary<string, RecapTrend>> TrendsAsync(
+        Reads reads,
+        Span span,
+        IReadOnlyList<string> scope,
+        CancellationToken cancellationToken)
     {
+        if (span.TrendWindows is not { } windows)
+            return reads.Ranked.ToDictionary(
+                finding => finding.Signature, _ => new RecapTrend(Unknown), StringComparer.Ordinal);
+
+        var compared = reads.Ranked.Where(finding => reads.PreviousBySignature.ContainsKey(finding.Signature))
+            .ToList();
+        var days = await database.ReadTrendDaysAsync(
+            [.. compared.Select(finding => finding.Signature)],
+            [.. compared.Select(finding => finding.Service).Distinct(StringComparer.Ordinal)],
+            scope, span.PreviousFull.FromDay, Math.Min(span.Period.ToDay, span.Today), cancellationToken);
+        var index = TrendIndex.Of(days);
         return reads.Ranked.ToDictionary(
             finding => finding.Signature,
-            finding => reads.Closed.TryGetValue(finding.Signature, out var closed)
-                ? RecapMoves.Trend(
-                    closed, reads.PreviousBySignature.GetValueOrDefault(finding.Signature),
-                    options.Value.Recaps.MovementThreshold)
-                : (Unknown, null),
+            finding => RecapTrends.Of(
+                finding, reads.PreviousBySignature.GetValueOrDefault(finding.Signature),
+                reads.Closed.ContainsKey(finding.Signature), windows, index),
             StringComparer.Ordinal);
     }
 
@@ -534,7 +556,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
     // how long it was once one is cut.
     private static RecapMovements MovementsOf(
         Reads reads,
-        Dictionary<string, (string Trend, double? Change)> trends,
+        Dictionary<string, RecapTrend> trends,
         IReadOnlyDictionary<string, RecapAction> actions,
         Labels labels)
     {
@@ -549,7 +571,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             news.Count, gone.Count, ups.Count, downs.Count, cameBack.Count, contradicted.Count);
         return new RecapMovements(
             Kept(news),
-            [.. gone.Take(MaxFindings).Select(finding => Move(finding, "gone", null, labels))],
+            [.. gone.Take(MaxFindings).Select(finding => Move(finding, new RecapTrend("gone"), labels))],
             gone.Count(finding => actions.GetValueOrDefault(finding.Signature)?.Confirmation == "confirmed"),
             Kept(ups),
             Kept(downs),
@@ -564,9 +586,8 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         {
             return
             [
-                .. findings.Take(MaxFindings).Select(finding => trends.TryGetValue(finding.Signature, out var moved)
-                    ? Move(finding, moved.Trend, moved.Change, labels)
-                    : Move(finding, Unknown, null, labels))
+                .. findings.Take(MaxFindings).Select(finding =>
+                    Move(finding, trends.GetValueOrDefault(finding.Signature) ?? new RecapTrend(Unknown), labels))
             ];
         }
     }
@@ -581,30 +602,27 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             actions.GetValueOrDefault(finding.Signature)?.Confirmation == confirmation));
     }
 
-    private static RecapMove Move(RecapFinding finding, string trend, double? change, Labels labels)
+    private static RecapMove Move(RecapFinding finding, RecapTrend trend, Labels labels)
     {
         return new RecapMove(
-            finding.FindingType, finding.Service, RecapSentences.For(finding.FindingType, HubLang.En), trend, change,
-            labels.Of(finding), labels.OfService(finding), finding.Signature, finding.Endpoint);
+            finding.FindingType, finding.Service, RecapSentences.For(finding.FindingType, HubLang.En), trend.Trend,
+            trend.Change, labels.Of(finding), labels.OfService(finding), finding.Signature, finding.Endpoint,
+            trend.RateRatio, trend.CiLow, trend.CiHigh, trend.PValue, trend.Normalized, trend.Exposure);
     }
 
     // ------------------------------------------------------------ tiles
 
     private static RecapTiles TilesOf(
         Reads reads,
+        Span span,
         Carbon? current,
         Carbon? closed,
         Carbon? previous,
-        IReadOnlyDictionary<string, RecapAction> actions,
-        double movementThreshold)
+        IReadOnlyDictionary<string, RecapAction> actions)
     {
         var estimate = current?.Total;
         var before = previous?.Total;
-        // On the unrounded grams, and only whole against whole: 151 g and 149 g print as ~200 g and ~100 g.
-        var (trend, change) = closed?.Total is { RawGrams: { } now, SourcesWithoutCoefficient: 0 } &&
-                              before is { RawGrams: { } then, SourcesWithoutCoefficient: 0 }
-            ? RecapMoves.Compare(now, then, movementThreshold)
-            : ((string?)null, (double?)null);
+        var (trend, change) = Co2Move(closed?.Total, before);
         return new RecapTiles(
             SumIo(reads.Ranked),
             reads.Previous is null ? null : SumIo(reads.Previous),
@@ -626,11 +644,28 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
             before?.HighGrams,
             estimate?.Basis,
             trend,
-            change);
+            change,
+            // The previous side is cut to the closed days, so the figure to set against it leaves today out.
+            span is { InProgress: true, PreviousWindow: not null } ? SumIo(reads.Closed.Values) : null);
+    }
+
+    // Whole against whole, and only with a range on both sides: up or down when the closed days' range clears
+    // the previous period's, flat when they overlap. The change is that of the unrounded central grams.
+    private static (string? Trend, double? Change) Co2Move(Co2Estimate? now, Co2Estimate? then)
+    {
+        if (now is not { SourcesWithoutCoefficient: 0, RawGrams: { } grams, LowGrams: { } low, HighGrams: { } high } ||
+            then is not
+            {
+                SourcesWithoutCoefficient: 0, RawGrams: { } before, LowGrams: { } beforeLow, HighGrams: { } beforeHigh
+            })
+            return (null, null);
+        var change = before > 0 ? (grams - before) / before : (double?)null;
+        if (low > beforeHigh) return ("up", change);
+        return (high < beforeLow ? "down" : "flat", change);
     }
 
     // Null when no finding has a known I/O: an unknown volume is not a zero.
-    private static long? SumIo(IReadOnlyList<RecapFinding> findings)
+    private static long? SumIo(IEnumerable<RecapFinding> findings)
     {
         return findings.Any(finding => finding.AvoidableIoOps is not null)
             ? findings.Sum(finding => finding.AvoidableIoOps ?? 0)
@@ -663,11 +698,31 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
 
         public int? TruncatedToDays => InProgress ? ClosedDays : null;
 
+        // A trend over traffic counts today too, against as many days of the previous period; one over
+        // covered days reads the closed windows. None on the first day of a period.
+        public TrendWindows? TrendWindows
+        {
+            get
+            {
+                if (ClosedWindow is not { } closed || PreviousWindow is not { } previous)
+                    return null;
+                var (current, before) = InProgress
+                    ? (Period.Truncated(ClosedDays + 1), PreviousFull.Truncated(ClosedDays + 1))
+                    : (Period, PreviousFull);
+                return new TrendWindows(VolumeOf(current), VolumeOf(before), VolumeOf(closed), VolumeOf(previous));
+            }
+        }
+
         private RecapPeriod? Window(RecapPeriod whole)
         {
             if (!InProgress)
                 return whole;
             return ClosedDays >= 1 ? whole.Truncated(ClosedDays) : null;
+        }
+
+        private static VolumeWindow VolumeOf(RecapPeriod period)
+        {
+            return new VolumeWindow(period.FromDay, period.ToDay);
         }
 
         public static Span Of(RecapRequest request, int today)
@@ -691,7 +746,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         IReadOnlyList<RecapFinding>? Previous,
         bool Truncated)
     {
-        public IReadOnlyDictionary<string, RecapFinding> PreviousBySignature { get; } =
+        public Dictionary<string, RecapFinding> PreviousBySignature { get; } =
             (Previous ?? []).ToDictionary(finding => finding.Signature, StringComparer.Ordinal);
     }
 

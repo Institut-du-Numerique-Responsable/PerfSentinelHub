@@ -33,7 +33,7 @@ public static class RecapSnapshots
                 [
                     new RecapActionEvent("todo", "done", "alice.martin@acme.com", null, "alice",
                         GeneratedAtMs - 3600000)
-                ]),
+                ], RateTested: true),
             $"sig-TECH-{rank}", Endpoint, template, $"{Suggestion} with `batch_size` set",
             new RecapFix($"{Fix} use a join", "ef", "https://example.test/ref"),
             new RecapCodeLocation("TechOnly.load", File, 42, null), Confidence);
@@ -55,7 +55,7 @@ public static class RecapSnapshots
                 new RecapActionCounts(1, 1, 1, 1, 0, 0)),
             [.. Enumerable.Range(1, priorities).Select(rank => Priority(rank))], 0,
             new RecapMovements([Move()], [Move()], 1, [Move()], [Move()], [Move()], [Move()]), false, ["svc-quiet"],
-            false);
+            false, TrendRule: RecapSnapshot.RateTrendRule);
     }
 
     public const string TicketKey = "OPS-7";

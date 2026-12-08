@@ -56,6 +56,19 @@ public sealed record DetectionVolume(
 public sealed record VolumeWindow(int FromDay, int ToDay);
 
 /// <summary>
+///     What a done action is judged on: the days its signatures were detected or observed after the
+///     reference day, the sealed ledger days of the reachable sources with their traffic and thresholds,
+///     the detections per signature, source and sealed day, the traffic of the signatures' services and
+///     <c>_other</c> on those ledger days, and each signature's service when the Hub still holds it.
+/// </summary>
+public sealed record ActionEvidence(
+    IReadOnlyList<(string Signature, string SourceId, int Day)> Detected,
+    IReadOnlyList<TrendLedgerDay> SealedReachable,
+    IReadOnlyList<(string Signature, string SourceId, int Day, long Detections)> Counts,
+    IReadOnlyList<TrendServiceDay> Services,
+    IReadOnlyDictionary<string, string> ServiceOf);
+
+/// <summary>
 ///     Flattened view of a finding's mutation chain: the earliest predecessor
 ///     birth (surviving the predecessors' retention purge, since it is copied
 ///     at link time) and how many hops the chain holds.
@@ -520,6 +533,24 @@ public sealed record DayTotals(
 /// </summary>
 public sealed record SignalDay(string Signature, string SourceId, int Day, DetectionThresholds Thresholds);
 
+/// <summary>
+///     One day a ledger covers: the traces it analyzed and the thresholds it applied, each null when unknown, and
+///     the detections it sent to the overflow once its signature table was full.
+/// </summary>
+public sealed record TrendLedgerDay(
+    string SourceId, string LedgerId, int Day, long? TracesAnalyzed, DetectionThresholds Thresholds,
+    long OverflowDetections = 0);
+
+/// <summary>The traces a service appeared in on one ledger day, <c>_other</c> being the engine's overflow bucket.</summary>
+public sealed record TrendServiceDay(string SourceId, string LedgerId, int Day, string Service, long Traces);
+
+/// <summary>A signature's detections on one ledger day, every grouping summed.</summary>
+public sealed record TrendCount(string Signature, string SourceId, string LedgerId, int Day, long Detections);
+
+/// <summary>What a trend reads: the days the ledgers cover, the traffic per service, and the counts on those days.</summary>
+public sealed record TrendDays(
+    IReadOnlyList<TrendLedgerDay> Days, IReadOnlyList<TrendServiceDay> Services, IReadOnlyList<TrendCount> Counts);
+
 /// <summary>A done action with the finding as it stood when it moved to done, as a share card reads it.</summary>
 public sealed record DoneAction(string Signature, long DoneAtMs, string FrozenFindingJson);
 
@@ -603,9 +634,11 @@ public sealed record IncidentKey(string Id, string SourceId);
 /// <summary>
 ///     The frozen rows of one signature, summed: empty signatures are dropped before this.
 ///     <c>KnownSeenCount</c> sums the rows whose history has a usual share, the part its share is compared on.
+///     <c>SeenCount</c> and <c>KnownSeenCount</c> are null and 0 when a row has no usable <c>seen_count</c>:
+///     the signature then weighs in no total and its intensity reads unknown.
 /// </summary>
 public sealed record FrozenSignature(
-    string Signature, string FindingType, long SeenCount, long FirstSeenMs, long KnownSeenCount);
+    string Signature, string FindingType, long? SeenCount, long FirstSeenMs, long KnownSeenCount);
 
 public sealed record LinkContext(
     string Service,

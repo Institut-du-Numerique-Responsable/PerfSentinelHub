@@ -466,6 +466,7 @@ pending until retention purges them: the delivery pass only runs while a subscri
 | `2506` | Warning     | One subscription's report could not be generated. The others went on                                |
 | `2507` | Information | A recap job finished, with its period, its total time and the time of each step                    |
 | `2508` | Warning     | A recap job failed. The screen that follows it says so                                             |
+| `2509` | Warning     | `Hub:Recaps:MovementThreshold` is still set. It is ignored: recap trends read a statistical test   |
 
 ## Jira link
 
@@ -501,7 +502,10 @@ contradicted, came back. The text is in `Hub:Jira:Language` and carries a link t
 so a restart posts nothing again. A comment Jira did not take is forgotten and tried at the next
 pass, which makes the posting at least once: a timeout on the post can leave Jira with the comment
 while the Hub tries again, and the ticket then holds it twice. A ticket done for more than 30
-days is no longer read, and gets no more comments.
+days is no longer read, and gets no more comments. A rare finding, seen once or twice in the week
+before its action, needs weeks or months of clean days to confirm (see
+[LIMITATIONS.md](LIMITATIONS.md#what-a-trend-claims)), so its ticket usually gets no `confirmed`
+comment.
 
 **The token expires.** A Cloud API token expires after one year at most, and a Data Center personal
 access token has the expiry it was created with. That is the ordinary end of the first year, not a

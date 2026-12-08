@@ -106,6 +106,26 @@ comptes pareil, ne se lit donc pas comme un pic. Il en découle trois choses :
   namespace, lit ses findings face au passé de ce namespace, pas de toute la source. Les passages
   sous le seuil restent comptés par signature.
 
+L'intensité est un rapport de deux parts, pas un test, et chaque part vient d'un seul collecteur :
+celle de la fenêtre, des findings que le daemon a figés sur l'incident, la part habituelle, du
+registre des détections. Les deux échelles s'annulent, c'est pourquoi une heure chargée ne la
+fait pas bouger. Quand la part de la fenêtre ne peut pas se connaître, l'intensité se lit inconnue
+(`intensity_unknown`) et le finding ne pèse dans aucun des deux totaux : c'est le cas d'une ligne
+figée dont le `seen_count` est absent, n'est pas un entier ou n'est pas positif, et de toute
+signature de l'incident qui a une telle ligne. Un finding nouveau pour le registre se lit
+toujours `intensity_new`, quel que soit son `seen_count`. Les règles d'avant la version 6
+comptaient une telle ligne pour une seule fois vue : chaque incident qu'elles ont évalué est donc
+évalué de nouveau, une fois.
+
+Les seuils sont des heuristiques de classement que le produit a choisies, pas les résultats d'un
+test. Une intensité d'au moins 1,5 fois la part habituelle se lit moyenne, d'au moins 3 fois
+élevée (`MediumIntensityRatio`, `HighIntensityRatio`) ; avec un mécanisme compatible, une
+saturation de 0,9 ou plus remonte un signal moyen à élevé (`SaturationBoost`). Une récurrence se
+lit élevée à partir de 2 incidents antérieurs (`RecurrenceMinEarlier`), avec le finding dans la
+moitié d'entre eux ou plus (`RecurrenceHighShare`) et dans au moins deux fois la part des jours
+couverts où il est d'ordinaire vu (`RecurrenceHighFactor`). Aucun n'affirme plus qu'un ordre dans
+lequel regarder.
+
 Le passage aux comptes par regroupement met quelques jours à se stabiliser, et c'est la mise à
 jour du daemon qui compte :
 
@@ -116,9 +136,10 @@ jour du daemon qui compte :
   découpés, ses findings sans regroupement compris : sur une flotte à regroupements, c'est le cas
   de chaque incident, pas seulement des incidents restreints, et la comparaison par regroupement
   s'améliore ensuite jour après jour jusqu'à la base de 7 jours ;
-- un incident évalué avant la mise à jour dont les sept jours couverts précèdent tous le premier
-  jour que son daemon a envoyé découpé garde ses niveaux de lien précédents, car sa base n'a pas
-  changé. Celui dont un de ces jours est découpé est évalué de nouveau ;
+- un incident évalué avant la mise à jour est évalué de nouveau une fois avec la version 6, jour
+  découpé ou non. Celui dont les sept jours couverts précèdent tous le premier jour que son daemon
+  a envoyé découpé lit la même base qu'avant : ses niveaux ne bougent que là où un `seen_count`
+  était inconnu ;
 - l'ordre prévu est le Hub d'abord, puis le daemon. Un daemon mis à jour avant le Hub ne trouve
   pas la route par regroupement, se replie sur l'ancienne et continue de pousser des totaux par
   signature jusqu'à son redémarrage, même une fois le Hub mis à jour : redémarrez le daemon
@@ -191,9 +212,10 @@ d'un jour se fusionnent en gardant le maximum, et de deux listes de modèles d'�
 Hub garde celle dont les libellés, mis bout à bout, forment la chaîne la plus longue, ou
 celle qui se trie en dernier à longueur égale. Les modèles d'énergie et la borne haute
 alimentent la plage et la base du récap, plus bas. Le Hub stocke les nombres de traces, les comptes
-par service ainsi que le seuil et la fenêtre N+1 pour pouvoir un jour lire un compte au
-regard du trafic et du seuil qui l'ont produit, et ne le fait pas encore : aucun chiffre
-qu'il sert n'est divisé par ces valeurs.
+par service ainsi que le seuil et la fenêtre N+1, et lit un compte au regard de ces valeurs :
+les tendances du récap et la confirmation des actions terminées divisent les détections par ce
+trafic et écartent une comparaison dont le seuil a bougé (voir
+[Ce qu'affirme une tendance](#ce-quaffirme-une-tendance)).
 
 Un poll atteint un pod par requête, donc plusieurs pods derrière un Service ne peuvent
 pas tous être lus. Deux registres d'une source lus par poll et vivants en même temps
@@ -252,11 +274,17 @@ ce cas, ces jours nomment ensemble deux modèles d'énergie ou plus. Un seul mod
 calibré n'affiche aucune base, pas plus qu'une période dont un jour ne nomme aucun modèle.
 Ce sont les mots de la vue `tech`, que la vue `pilotage` dit en termes simples.
 Le ×/÷10 désigne le facteur d'énergie du proxy. La plage le porte déjà, combiné aux autres
-facteurs du modèle du daemon. La tuile CO2 compare la période à la précédente sur les totaux
-non arrondis : 151 g contre 149 g se lit stable, même si, sans plage, ils s'affichent
-~200 g et ~100 g.
-Elle ne compare que deux totaux complets : quand l'une des deux périodes a un jour sans
-coefficient, le chiffre précédent s'affiche sans tendance.
+facteurs du modèle du daemon. La tuile CO2 ne se lit en hausse ou en baisse que quand la
+plage des jours clos passe tout entière au-dessus ou au-dessous de celle de la période
+précédente, et stable tant que les deux se recouvrent ; le pourcentage affiché à côté est
+l'écart des chiffres centraux non arrondis. Elle ne compare que deux totaux complets qui portent
+chacun une plage : quand l'une des deux périodes a un jour sans coefficient ou sans bornes, le
+chiffre précédent s'affiche sans tendance.
+Avec `co2_basis: proxy`, chaque plage couvre au moins le ×/÷10 du proxy autour de son chiffre :
+deux plages ne se séparent qu'au-delà d'un écart d'environ cent fois, et la tuile se lit presque
+toujours stable. La tuile est un total absolu, alors que la tendance d'un finding est un taux par
+trace : davantage de trafic peut faire lire le CO2 en hausse pendant que chaque finding se lit
+stable.
 
 `gone` est une présomption, comme `likely_resolved` : un finding que la période ne porte plus
 peut avoir été corrigé, ou le trafic qui l'a produit peut s'être arrêté.
@@ -270,24 +298,65 @@ Une période se lit incomplète, et sa comparaison n'est pas exacte, pour quatre
 Quatre notes laissent la comparaison tenir : `sampling` et `shed` (le compte est ce que le
 daemon a analysé), `ingest_rejected` (le daemon a refusé une partie de l'ingestion) et
 `multi_instance` (deux ledgers interrogés d'une même source vivants en même temps). Voir
-[API-FR.md](API-FR.md#recap). Des mois de longueurs
-différentes se comparent tels quels, 31 jours contre 28, donc une tendance mensuelle est un
-rapport de volumes, pas de débits quotidiens. Une période en cours compare ses jours clos aux
-mêmes premiers jours de la période précédente. Aujourd'hui ne compte que dans les tuiles et le
-classement, et le premier jour d'une période rien n'est comparé, ce que le récap dit au lieu
-de lire que rien n'a bougé.
+[API-FR.md](API-FR.md#recap). Une tendance compare des taux, pas
+des volumes : les détections d'un finding rapportées aux traces où apparaît son service, sinon à
+toutes les traces analysées, sinon aux sources couvertes chaque jour clos, si bien qu'un mois
+de 31 jours et un mois de 28 se comparent sur ce que chacun a vu. La tuile CO2, elle, compare
+ses totaux tels quels, 31 jours contre 28 : sa tendance mensuelle est un rapport de totaux, pas
+de débits quotidiens. Avec du trafic, une période en
+cours compte le jour en cours face à autant de premiers jours de la période précédente. Sans
+trafic, elle compare ses jours clos au même nombre de premiers jours de la période précédente,
+et le jour en cours ne compte que dans les tuiles et le classement. Le premier jour d'une
+période, rien n'est comparé, ce que le récap dit au lieu de lire que rien n'a bougé.
 
-Plusieurs règles du récap sont des choix de produit, pas des résultats statistiques. Un
-finding se lit en hausse ou en baisse quand son volume a varié d'au moins 20 % du volume
-précédent (`Hub:Recaps:MovementThreshold`, 0,2 par défaut), et stable en deçà, quelles que soient la taille des comptes ou le trafic derrière eux : aucun mouvement
-n'est testé statistiquement. Le volume comparé est celui des E/S évitables quand l'une des
-deux périodes en a, celui des détections sinon. Un finding que la période précédente ne porte
-pas se lit nouveau. Celui dont le volume est inconnu d'un côté ou de l'autre, ou qui n'est
-vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et
-celui qui part de zéro se lit en hausse, sans pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
+Plusieurs règles du récap sont des choix de produit. Un finding que la période précédente ne
+porte pas se lit nouveau. Celui qui n'a de détection d'aucun côté, ou sans exposition que les
+données puissent donner, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse,
+et celui qui part de zéro n'affiche aucun pourcentage, puisque son rapport n'a pas de valeur.
+Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
 volume, puis les autres par sévérité, puis par détections, et le carbone n'entre jamais dans
 le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
 apparus, disparus, revenus ou détectés après que leur action a été terminée.
+
+### Ce qu'affirme une tendance
+
+Une tendance est un test sur deux taux (voir [API-FR.md](API-FR.md#recap), Tendances), et ce
+test repose sur des hypothèses que les registres ne vérifient pas. Il traite chaque détection
+comme indépendante des autres, un compte de Poisson, alors que les détections viennent par
+rafales : un déploiement, une nuit lente, un client qui réessaie. La dispersion `φ` élargit
+l'intervalle pour absorber ces rafales, mais elle est estimée sur les jours d'au plus deux
+périodes, sept pour une semaine, donc elle est elle-même bruitée : une période précédente calme
+peut la sous-estimer et laisser une seule rafale se lire comme un mouvement.
+
+La surdispersion est modélisée comme un facteur sur la variance, à la manière quasi-Poisson.
+Spiegelhalter 2005 juge un modèle additif, un effet aléatoire entre les jours, mieux fondé pour
+des comptes comparés ainsi, mais il demande plus de jours qu'un récap n'en contient. Le test
+conditionnel exact tient ses 5 % et il est conservateur, davantage sur de petits comptes : il
+reste `flat` ou `not_enough_data` plus longtemps qu'un test approché, si bien qu'un vrai
+mouvement demande plus de détections pour apparaître (Gu et al. 2008). `p_value` est celle du
+test exact et ignore `φ`, alors que l'intervalle est élargi de `√φ` : un finding peut afficher
+une p-value sous 0,05 et se lire `flat` quand la dispersion absorbe l'écart. La tendance suit
+l'intervalle.
+
+Le niveau de 95 % s'applique à chaque finding. Un récap teste chaque finding qu'il peut
+comparer, sans correction pour le grand nombre de tests simultanés : environ 5 findings sur 100 sans changement réel se
+lisent donc quand même `up` ou `down`, moins quand le test est conservateur, plus quand une
+rafale que la dispersion n'a pas vue se lit comme un mouvement.
+
+L'échantillonnage laisse le taux tel quel, puisque le daemon compte les détections et les
+traces après lui. L'exposition `days` (`normalized: false`) est un taux par source et par jour
+couvert : elle suppose que chaque jour couvert a porté le même trafic, ce qu'un week-end, un
+jour férié ou une mise en production démentent. Un jour où un registre a dépassé son plafond de
+signatures peut cacher des détections d'un finding : une signature vue pour la première fois
+après que la table s'est remplie tombe tout entière dans le débordement, pas sous son propre
+nom, et rien ne dit laquelle c'était. La tendance laisse ce jour de côté pour tous les findings,
+ses comptes comme son exposition : elle compare moins de jours et ne lit jamais un mouvement
+dans ce trou. La période se lit toujours incomplète avec `overflow`.
+
+Une tendance et la confirmation d'une action terminée peuvent se contredire sur une même ligne :
+une tendance compare deux périodes entières, la confirmation les 7 jours qui précèdent le jour où
+l'action a été terminée aux jours qui le suivent. Un finding peut se lire `flat` à côté d'une
+action confirmée, ou `down` à côté d'une action encore `awaiting`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">
@@ -296,15 +365,50 @@ apparus, disparus, revenus ou détectés après que leur action a été terminé
 
 Une action est globale à la signature, comme un acquittement, quelle que soit la source qui
 porte le finding. Sa confirmation est jugée dans les filtres de la requête : une même action
-peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Un seul jour
-scellé sans détection, après le jour où elle a été terminée (plus les `GraceDays` quand un
-ticket Jira suit l'action), la confirme. Toute détection après ce jour la contredit (elle se
-lit `came_back` si un jour scellé sans détection l'a précédée), une trace
-retardataire ou un déploiement lent compris : marquez-la de nouveau terminée une fois le
-correctif réellement livré. Les actions et leurs événements ne sont jamais purgés, ni avec
-leur finding ni par la rétention, donc les tables ne font que grossir. Les libellés sont
-aussi communs à tout le Hub et jamais purgés : le nom d'un endpoint comme celui d'un service
-survit aux findings qu'il nommait.
+peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Elle est
+confirmée quand les jours scellés après le jour où elle a été terminée (plus les `GraceDays`
+quand un ticket Jira suit l'action) ne portent aucune détection et que la baisse par rapport
+aux 7 jours qui précèdent ce jour est nette : la limite haute de l'intervalle à 95 % du
+rapport de taux est inférieure à 1. Un finding détecté trois fois par jour demande deux jours
+scellés propres. Un finding vu une ou deux fois dans la semaine d'avant peut demander des
+semaines ou des mois de jours scellés propres avant d'être confirmé, et se lit `awaiting`
+jusque-là : c'est voulu. Le taux est
+pris sur les traces où le service du finding est apparu, sinon sur toutes les traces analysées,
+sinon sur les sources scellées, l'ordre que suit une tendance : le trafic du service est inconnu
+un jour où il n'a pas de compte à lui à côté d'un compartiment `_other`, puisqu'il peut s'y
+trouver, et tous les jours une fois que le Hub ne garde plus le finding, et le total est inconnu un jour sans nombre de traces. Un service qui n'a
+eu aucun trafic après la correction reste aussi `awaiting`, un service retiré compris, même si
+sa source reste chargée, mais seulement quand le trafic propre du service est connu chaque jour
+comparé. La comparaison retombe sur le trafic total un jour où le service est replié dans `_other`
+(tous les jours sur une flotte de plus de 256 services), pour un finding purgé par la rétention et
+quand les signatures nomment plus d'un service, et un service retiré sur une source chargée peut
+alors être confirmé. Une action dont le seuil du finding diffère entre la
+semaine d'avant et les jours d'après reste aussi `awaiting`, puisqu'un seuil relevé fait taire les détections aussi
+sûrement qu'une correction. Le récap, les cartes à partager et le commentaire Jira appliquent cette même
+règle. Toute détection après ce jour la contredit (elle se lit `came_back` si un jour scellé
+sans détection l'a précédée), une trace retardataire ou un déploiement lent compris :
+marquez-la de nouveau terminée une fois le correctif réellement livré. Les actions et leurs
+événements ne sont jamais purgés, ni avec leur finding ni par la rétention, donc les tables ne
+font que grossir. Les libellés sont aussi communs à tout le Hub et jamais purgés : le nom d'un
+endpoint comme celui d'un service survit aux findings qu'il nommait.
+
+Le récap en direct, les cartes à partager et la synchronisation Jira jugent de nouveau chaque
+action terminée avec cette règle : une action qui se lisait confirmée après un jour scellé
+propre peut maintenant se lire `awaiting`, par exemple quand le finding est rare, quand un ou
+deux jours propres seulement suivent l'action, ou quand la semaine qui la précède manque (une
+source ou un registre ajouté cette semaine-là, ou des jours déjà passés sous la purge de
+rétention). Un rapport figé avant cette règle garde le libellé que sa confirmation avait alors,
+et la ligne des actions de son glossaire. Un rapport figé avant le test de taux des tendances, sans
+`trend_rule`, garde aussi les lignes de la période et des priorités de son glossaire et son
+indication sur les jours clos ; ses autres lignes se lisent comme aujourd'hui.
+
+Un jour où un registre a dépassé son plafond de signatures compte dans la confirmation, alors
+que les tendances l'écartent. Une détection cachée dans ce dépassement après une correction
+n'est pas vue, et peut donc laisser la correction se confirmer. Un changement de seuil, lui,
+garde l'action `awaiting` : quand la semaine qui précède le jour où elle a été terminée et les
+jours qui suivent portent deux réglages du détecteur du finding, la confirmation ne les compare
+pas, comme une tendance se lit `not_comparable`. Un jour qui n'a pas envoyé son seuil ne change
+rien.
 
 Un récap lit les findings en quatre lectures au plus : la période avec ses findings acquittés,
 la période sans eux, les jours clos d'une période en cours, et la fenêtre précédente. Les priorités

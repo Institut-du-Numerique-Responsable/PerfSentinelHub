@@ -1,3 +1,4 @@
+using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Recaps;
 
@@ -65,16 +66,113 @@ public sealed class RecapTextTests
     [InlineData("new", null, "new")]
     [InlineData("gone", null, "gone")]
     [InlineData("unknown", null, "")]
+    [InlineData("not_enough_data", null, "too few detections")]
+    [InlineData("not_enough_data", 0.5, "too few detections")]
+    [InlineData("not_comparable", null, "thresholds changed")]
     public void Trend_matches_the_launcher(string trend, double? change, string expected)
     {
         Assert.Equal(expected, RecapText.Trend(trend, change));
     }
 
     [Theory]
-    [InlineData("confirmed", "Confirmed by the engine")]
+    [InlineData("not_enough_data", "en", "too little to compare")]
+    [InlineData("not_comparable", "en", "settings changed")]
+    [InlineData("not_enough_data", "fr", "trop peu pour comparer")]
+    [InlineData("not_comparable", "fr", "réglages modifiés")]
+    [InlineData("up", "en", "+35%")]
+    public void The_management_view_words_the_new_trends_plainly(string trend, string lang, string expected)
+    {
+        Assert.Equal(expected, RecapText.Trend(trend, 0.35, lang, RecapViewNames.Pilotage));
+    }
+
+    [Theory]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.314 to 0.795")]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage", "en",
+        "against the previous period, per trace of the service")]
+    // No upper end: the interval reads "from {low}", never "to" a limit.
+    [InlineData("up", 2.5, 1.4, null, "total", "tech", "en",
+        "Detections per trace across all services, against the previous period: ×2.5, 95% interval from 1.4, no upper limit")]
+    [InlineData("up", 2.0, 1.5, double.PositiveInfinity, "total", "tech", "en",
+        "Detections per trace across all services, against the previous period: ×2, 95% interval from 1.5, no upper limit")]
+    [InlineData("flat", 1.04, 0.9, 1.2, "days", "tech", "en",
+        "Detections per day covered and per source, not normalised on traffic, against the previous period: ×1.04, 95% interval 0.9 to 1.2")]
+    [InlineData("flat", 1.0, 0.9, 1.1, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1, 95% interval 0.9 to 1.1")]
+    [InlineData("up", 12.34, 0.0, 1234.5, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×12.3, 95% interval 0 to 1,230")]
+    // Three significant figures, one more while a bound would round to 1 and read as no change.
+    [InlineData("up", 1.04, 1.01, 1.07, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.04, 95% interval 1.01 to 1.07")]
+    [InlineData("up", 1.05, 1.0004, 1.1, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.05, 95% interval 1.0004 to 1.1")]
+    [InlineData("down", 0.97, 0.9, 0.9996, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.97, 95% interval 0.9 to 0.9996")]
+    // The ceiling of six figures: a bound that still rounds to 1 prints as 1.
+    [InlineData("up", 1.5, 1.0000004, 2.0, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.5, 95% interval 1 to 2")]
+    // A small rate ratio keeps its figures: no three-decimal cap.
+    [InlineData("down", 0.00042, 0.00031, 0.0006, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.00042, 95% interval 0.00031 to 0.0006")]
+    // An exact tie rounds up, as toPrecision does, so the live and the frozen title print the same.
+    [InlineData("up", 1.125, 1.0125, 2.125, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.13, 95% interval 1.01 to 2.13")]
+    // 2.675 is stored a hair under the tie, so it rounds down on both sides.
+    [InlineData("up", 2.675, 2.125, 3.0, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×2.67, 95% interval 2.13 to 3")]
+    // No ratio when nothing was detected before: the interval has nothing to say about a factor.
+    [InlineData("up", null, 1.4, 9.0, "days", "tech", "en",
+        "against the previous period, per day covered and per source, not normalised on traffic")]
+    [InlineData("up", 2.0, null, 3.0, "service", "tech", "en", "against the previous period, per trace of the service")]
+    // A report frozen before the statistics carries no exposure.
+    [InlineData("up", null, null, null, null, "tech", "en", "against the previous period")]
+    [InlineData("new", null, null, null, null, "tech", "en", "against the previous period")]
+    // Not a trend the test ran on: the figures never show.
+    [InlineData("not_comparable", 2.0, 1.0, 3.0, "service", "tech", "en",
+        "against the previous period")]
+    public void TrendTitle_says_the_basis_and_the_interval_in_english(string trend, double? ratio, double? low,
+        double? high, string? exposure, string view, string lang, string expected)
+    {
+        Assert.Equal(expected, RecapText.TrendTitle(trend, ratio, low, high, exposure, view, lang));
+    }
+
+    [Theory]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, intervalle à 95\u202f% de 0,314 à 0,795")]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage",
+        "par rapport à la période précédente, par trace du service")]
+    [InlineData("up", 2.5, 1.4, null, "total", "tech",
+        "Détections par trace, tous services confondus, par rapport à la période précédente\u00a0: ×2,5, intervalle à 95\u202f% à partir de 1,4, sans borne haute")]
+    [InlineData("up", 12.34, 0.0, 1234.5, "days", "tech",
+        "Détections par jour couvert et par source, sans normalisation sur le trafic, par rapport à la période précédente\u00a0: ×12,3, intervalle à 95\u202f% de 0 à 1\u202f230")]
+    [InlineData("up", 1.04, 1.01, 1.07, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×1,04, intervalle à 95\u202f% de 1,01 à 1,07")]
+    [InlineData("down", 0.00042, 0.00031, 0.0006, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,00042, intervalle à 95\u202f% de 0,00031 à 0,0006")]
+    [InlineData("up", null, null, null, null, "tech", "par rapport à la période précédente")]
+    public void TrendTitle_matches_the_launcher_in_french(string trend, double? ratio, double? low, double? high,
+        string? exposure, string view, string expected)
+    {
+        Assert.Equal(expected, RecapText.TrendTitle(trend, ratio, low, high, exposure, view, HubLang.Fr));
+    }
+
+    [Theory]
+    [InlineData(double.PositiveInfinity, 1.0, double.PositiveInfinity)]
+    [InlineData(double.NaN, double.NaN, double.NaN)]
+    public void TrendTitle_never_prints_a_figure_that_is_not_a_number(double ratio, double low, double high)
+    {
+        var title = RecapText.TrendTitle("up", ratio, low, high, "service", "tech", HubLang.En);
+
+        Assert.DoesNotContain("Infinity", title, StringComparison.Ordinal);
+        Assert.DoesNotContain("NaN", title, StringComparison.Ordinal);
+        Assert.DoesNotContain("∞", title, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("confirmed", "Confirmed: detections dropped clearly")]
     [InlineData("contradicted", "Still detected")]
     [InlineData("came_back", "Came back")]
-    [InlineData("awaiting", "Waiting for a sealed day")]
+    [InlineData("awaiting", "No detection yet, not enough evidence")]
     [InlineData("later", "")]
     [InlineData(null, "")]
     public void Confirmation_matches_the_launcher(string? state, string expected)
@@ -160,10 +258,10 @@ public sealed class RecapTextTests
         Assert.Equal("", RecapText.Co2Tail(0, "tech", basis: "mixed"));
         Assert.Equal(", from operation counts, hence the wide range, part of the activity has no CO2 estimate",
             RecapText.Co2Tail(1, "pilotage", low: 100, high: 5000, basis: "proxy"));
-        Assert.Equal("Confirmed by observation", RecapText.Confirmation("confirmed", "pilotage"));
+        Assert.Equal("Confirmed by observation: detections dropped clearly", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
-        Assert.Equal("Waiting for a full day of observation", RecapText.Confirmation("awaiting", "pilotage"));
+        Assert.Equal("Not detected since, too early to confirm", RecapText.Confirmation("awaiting", "pilotage"));
         Assert.Equal("", RecapText.Confirmation("later", "pilotage"));
         Assert.Equal("The Hub read the first 50,000 problems and stopped there. Narrow the filters to see the others.",
             RecapText.Truncated("pilotage"));
@@ -175,7 +273,7 @@ public sealed class RecapTextTests
             RecapText.LateSources(["a", "b"]));
         // The Engineering view keeps the engine's words.
         Assert.Equal("Incomplete: a day still open, x", RecapText.Incomplete(["open_day", "x"]));
-        Assert.Equal("Confirmed by the engine", RecapText.Confirmation("confirmed"));
+        Assert.Equal("Confirmed: detections dropped clearly", RecapText.Confirmation("confirmed"));
     }
 
     [Fact]
@@ -313,6 +411,8 @@ public sealed class RecapTextTests
     [InlineData("new", null, "nouveau")]
     [InlineData("gone", null, "disparu")]
     [InlineData("unknown", null, "")]
+    [InlineData("not_enough_data", null, "trop peu de détections")]
+    [InlineData("not_comparable", null, "seuils modifiés")]
     public void Trend_matches_the_launcher_in_french(string trend, double? change, string expected)
     {
         Assert.Equal(expected, RecapText.Trend(trend, change, HubLang.Fr));
@@ -333,9 +433,10 @@ public sealed class RecapTextTests
         Assert.Equal(
             "Note\u00a0: seule une partie du trafic a été examinée (taux 0,5), une partie de l'activité a été écartée sous la charge",
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage", fr));
-        Assert.Equal("Confirmée par le moteur", RecapText.Confirmation("confirmed", "tech", fr));
-        Assert.Equal("En attente d'une journée complète d'observation",
-            RecapText.Confirmation("awaiting", "pilotage", fr));
+        Assert.Equal("Confirmée\u00a0: les détections ont nettement baissé", RecapText.Confirmation("confirmed", "tech", fr));
+        Assert.Equal("Plus détecté depuis, trop tôt pour confirmer", RecapText.Confirmation("awaiting", "pilotage", fr));
+        Assert.Equal("Confirmée par l'observation\u00a0: les détections ont nettement baissé",
+            RecapText.Confirmation("confirmed", "pilotage", fr));
         Assert.Equal(
             "Le Hub a lu les 50\u202f000 premiers problèmes et s'est arrêté là. Resserrez les filtres pour voir les autres.",
             RecapText.Truncated("pilotage", fr));

@@ -30,7 +30,14 @@ public sealed record RecapSnapshot(
     IReadOnlyList<string>? LateSources = null,
     // The period's incidents and the signatures that keep recurring in them; null on a report
     // frozen before the field existed.
-    RecapIncidents? Incidents = null);
+    RecapIncidents? Incidents = null,
+    // "rate" when the trends are the rate-ratio test, absent from a report frozen before it, whose help
+    // and hint then read as they did.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? TrendRule = null)
+{
+    public const string RateTrendRule = "rate";
+}
 
 /// <summary>
 ///     Incidents of the period, once per id across sources, against the previous period cut to the same
@@ -124,7 +131,9 @@ public sealed record RecapTiles(
     double? PreviousCo2HighGrams = null,
     string? Co2Basis = null,
     string? Co2Trend = null,
-    double? Co2Change = null);
+    double? Co2Change = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    long? ClosedAvoidableIoOps = null);
 
 public sealed record RecapActionCounts(
     int Todo,
@@ -133,6 +142,24 @@ public sealed record RecapActionCounts(
     int Confirmed,
     int Contradicted,
     int CameBack);
+
+/// <summary>
+///     The rate test behind a row's trend, shared by priorities and movements. Written after the row's own
+///     fields, as each record declared them before, and left out when null.
+/// </summary>
+public abstract record RecapTrendStats(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(1)]
+    double? RateRatio,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(2)]
+    double? CiLow,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(3)]
+    double? CiHigh,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(4)]
+    double? PValue,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(5)]
+    bool? Normalized,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(6)]
+    string? Exposure);
 
 public sealed record RecapPriority(
     int Rank,
@@ -163,7 +190,14 @@ public sealed record RecapPriority(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     RecapCodeLocation? CodeLocation,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Confidence);
+    string? Confidence,
+    double? RateRatio = null,
+    double? CiLow = null,
+    double? CiHigh = null,
+    double? PValue = null,
+    bool? Normalized = null,
+    string? Exposure = null)
+    : RecapTrendStats(RateRatio, CiLow, CiHigh, PValue, Normalized, Exposure);
 
 public sealed record RecapFix(string Recommendation, string? Framework, string? ReferenceUrl);
 
@@ -188,7 +222,11 @@ public sealed record RecapAction(
     // What a member row follows, with Hub:Jira and in the tech views only: the type of the action it shows
     // and why it is a member. Never the signature of that action, which the caller may not read.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    RecapMemberOf? MemberOf = null);
+    RecapMemberOf? MemberOf = null,
+    // True when Confirmation comes from the rate test against the week before the action. Absent from a
+    // report frozen before it, whose confirmed meant one clean sealed day.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? RateTested = null);
 
 /// <summary>The type of the finding whose action a member follows, and why: <c>twin</c> or <c>lineage</c>.</summary>
 public sealed record RecapMemberOf(string FindingType, string Reason);
@@ -227,4 +265,11 @@ public sealed record RecapMove(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Signature,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Endpoint);
+    string? Endpoint,
+    double? RateRatio = null,
+    double? CiLow = null,
+    double? CiHigh = null,
+    double? PValue = null,
+    bool? Normalized = null,
+    string? Exposure = null)
+    : RecapTrendStats(RateRatio, CiLow, CiHigh, PValue, Normalized, Exposure);

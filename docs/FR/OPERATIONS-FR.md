@@ -501,6 +501,7 @@ abonnement est déclaré.
 | `2506`    | Warning     | Le rapport d'un abonnement n'a pu être généré. Les autres ont continué                                    |
 | `2507`    | Information | Une tâche de récap a fini, avec sa période, sa durée totale et celle de chaque étape                      |
 | `2508`    | Warning     | Une tâche de récap a échoué. L'écran qui la suit le dit                                                   |
+| `2509`    | Warning     | `Hub:Recaps:MovementThreshold` est encore posée et ignorée : les tendances lisent un test statistique     |
 
 ## Lien Jira
 
@@ -539,7 +540,10 @@ enregistre ce qu'il a posté, donc un redémarrage ne reposte rien. Un commentai
 pris est oublié et retenté au passage suivant, ce qui rend la publication au moins une fois : un
 délai dépassé sur le post peut laisser Jira avec le commentaire pendant que le Hub réessaie, et le
 ticket le porte alors deux fois. Un ticket terminé depuis plus de 30 jours n'est plus lu, et ne
-reçoit plus de commentaire.
+reçoit plus de commentaire. Un finding rare, vu une ou deux fois dans la semaine qui précède son
+action, demande des semaines ou des mois de jours propres pour être confirmé (voir
+[LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-une-tendance)) : son ticket ne reçoit donc en
+général aucun commentaire `confirmed`.
 
 **Le jeton expire.** Un jeton d'API Cloud expire au bout d'un an au plus, et un jeton d'accès
 personnel Data Center a l'expiration avec laquelle il a été créé. C'est la fin ordinaire de la

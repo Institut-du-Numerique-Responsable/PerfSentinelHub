@@ -66,6 +66,65 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task Action_evidence_reads_the_sealed_ledgers_of_a_day()
+    {
+        const string signature = "slow_sql:evidence:a";
+        DetectionDayRow Day(int day, bool sealedDay, long? traces) =>
+            new(day, sealedDay, false, 0, null, 0, 0, 1.0, TracesAnalyzed: traces);
+        await PageAsync("evidence", LedgerA, Day(Today - 2, true, 100), new DetectionCountRow(Today - 2, signature, 2, null));
+        await PageAsync("evidence", LedgerB, Day(Today - 2, true, 50), new DetectionCountRow(Today - 2, signature, 3, null));
+        await PageAsync("evidence", LedgerA, Day(Today - 1, true, 100), new DetectionCountRow(Today - 1, signature, 4, null));
+        await PageAsync("evidence", LedgerB, Day(Today - 1, true, null));
+        // An open ledger proves nothing: neither its detections nor its traffic count.
+        await PageAsync("evidence", LedgerA, Day(Today, false, 100), new DetectionCountRow(Today, signature, 7, null));
+
+        var evidence = await Database.ReadActionEvidenceAsync([signature], ["evidence"], Today, Today - 2, Token);
+
+        Assert.Equal(
+            [(LedgerA, Today - 2, (long?)100), (LedgerB, Today - 2, 50), (LedgerA, Today - 1, 100), (LedgerB, Today - 1, null)],
+            evidence.SealedReachable.OrderBy(item => item.Day).ThenBy(item => item.LedgerId, StringComparer.Ordinal)
+                .Select(item => (item.LedgerId, item.Day, item.TracesAnalyzed)).ToList());
+        Assert.Equal([(signature, "evidence", Today - 2, 5L), (signature, "evidence", Today - 1, 4L)],
+            evidence.Counts.OrderBy(item => item.Day).ToList());
+    }
+
+    [Fact]
+    public async Task Action_evidence_reads_the_service_traffic_and_thresholds_of_sealed_days()
+    {
+        const string signature = "slow_sql:checkout:a";
+        await using (var connection = await Database.OpenConnectionAsync(Token))
+        await using (var seed = connection.CreateCommand())
+        {
+            seed.CommandText = """
+                               INSERT INTO findings(
+                                 signature, service, finding_type, severity, endpoint,
+                                 template_hash, sample_trace_id, first_seen_ms, last_seen_ms,
+                                 max_confidence, max_confidence_rank)
+                               VALUES ('slow_sql:checkout:a', 'checkout', 'slow_sql', 'warning',
+                                 'GET /pay', 'hash', 'trace', 500, 900, 'daemon_staging', 2);
+                               """;
+            await seed.ExecuteNonQueryAsync(Token);
+        }
+
+        Dictionary<string, long> byService = new() { ["checkout"] = 40, ["billing"] = 9, ["_other"] = 5 };
+        await PageAsync("services", LedgerA,
+            new DetectionDayRow(Today - 1, true, false, 0, null, 0, 0, 1.0, Thresholds: Slow500, TracesAnalyzed: 60,
+                TracesByService: byService), new DetectionCountRow(Today - 1, signature, 2, null));
+        // An open day's traffic proves nothing either.
+        await PageAsync("services", LedgerA,
+            new DetectionDayRow(Today, false, false, 0, null, 0, 0, 1.0, TracesAnalyzed: 60, TracesByService: byService));
+
+        var evidence = await Database.ReadActionEvidenceAsync([signature], ["services"], Today, Today - 1, Token);
+
+        Assert.Equal(Slow500, Assert.Single(evidence.SealedReachable).Thresholds);
+        Assert.Equal([("_other", 5L), ("checkout", 40L)],
+            evidence.Services.Where(item => item.Day == Today - 1).Select(item => (item.Service, item.Traces))
+                .OrderBy(item => item.Service, StringComparer.Ordinal).ToList());
+        Assert.DoesNotContain(evidence.Services, item => item.Day == Today);
+        Assert.Equal("checkout", evidence.ServiceOf[signature]);
+    }
+
+    [Fact]
     public async Task Signal_days_are_sealed_zero_detection_rows_with_passes()
     {
         const string signature = "slow_sql:signal:a";
@@ -190,7 +249,7 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal(0.45, low, 9);
         Assert.Equal(4.5, high, 9);
         Assert.Equal([(signature, "grouped", Today + 2)],
-            (await Database.ReadActionEvidenceAsync([signature], ["grouped"], Today, Token)).Detected);
+            (await Database.ReadActionEvidenceAsync([signature], ["grouped"], Today, Today, Token)).Detected);
         Assert.Empty(await Database.ReadSignalDaysAsync([signature], ["grouped"], Today, Token));
         Assert.Equal([signature], await Database.ReadWatchAsync("grouped", 10, Token));
 

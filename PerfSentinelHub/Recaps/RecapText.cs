@@ -26,6 +26,7 @@ public static class RecapText
         "A team can name its services and steps in the Hub, so this report speaks its language.";
 
     private const string CountName = "count";
+    private const int MaxSignificantDigits = 6;
 
     private static readonly string[] FrenchMonths =
         ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -137,7 +138,7 @@ public static class RecapText
     }
 
     /// <summary>
-    ///     The previous period's carbon figure with its own range, then how the unrounded totals compared
+    ///     The previous period's carbon figure with its own range, then how the two ranges compared
     ///     (<see cref="Trend" />) when the Hub could compare them, as <c>co2Previous</c> writes it; null with no figure.
     /// </summary>
     public static string? Co2Previous(double? grams, double? low, double? high, string? trend, double? change,
@@ -164,23 +165,88 @@ public static class RecapText
                 (CountName, days.ToString(CultureInfo.InvariantCulture)))));
     }
 
-    public static string Trend(string trend, double? change, string lang = HubLang.En)
+    /// <summary>
+    ///     A row's trend as a person reads it: a word, or the relative change as a signed percentage. The two
+    ///     trends the test could not read have plainer words in the Management <paramref name="view" />.
+    /// </summary>
+    public static string Trend(string trend, double? change, string lang = HubLang.En, string view = RecapViewNames.Tech)
     {
-        if (trend is not ("new" or "gone" or "flat" or "up" or "down"))
+        if (trend is not ("new" or "gone" or "flat" or "up" or "down" or "not_enough_data" or "not_comparable"))
             return "";
         if (trend is not ("up" or "down") || change is not { } value)
-            return T(lang, "recap.trend." + trend);
+            return T(lang,
+                "recap.trend." + trend +
+                (view == RecapViewNames.Pilotage && trend is "not_enough_data" or "not_comparable" ? ".pilotage" : ""));
         // The cast to long also turns -0 into 0, as String(-0) does in JavaScript.
         var percent = (long)Math.Floor(value * 100 + 0.5);
         return (value > 0 ? "+" : "") + percent.ToString(CultureInfo.InvariantCulture) +
                (lang == HubLang.Fr ? "\u202f%" : "%");
     }
 
-    public static string Confirmation(string? state, string view = "tech", string lang = HubLang.En)
+    /// <summary>
+    ///     What a trend chip says when read closely, as <c>trendTitle</c> writes it: the traffic the detections
+    ///     were set against and, in the engineering view, the rate ratio with its 95% interval, which reads
+    ///     <c>from {low}, no upper limit</c> when it has no upper end. A trend the test did not run on, a report
+    ///     frozen before the statistics (no <paramref name="exposure" />) and a figure that is not a number leave
+    ///     less: the basis alone, then the plain title. The server drops the exposure from the Management view, so
+    ///     the basis never reaches it in practice.
+    /// </summary>
+    public static string TrendTitle(string trend, double? ratio, double? low, double? high, string? exposure,
+        string view, string lang)
+    {
+        if (trend is not ("up" or "down" or "flat" or "not_enough_data") ||
+            exposure is not ("service" or "total" or "days"))
+            return T(lang, "recap.trend.title");
+        var basis = ("basis", T(lang, "recap.trend.basis." + exposure));
+        if (view == RecapViewNames.Pilotage || Finite(ratio) is not { } factor || Finite(low) is not { } from)
+            return T(lang, "recap.trend.title.basis", basis);
+        var (ratioText, lowText) = (("ratio", Significant(factor, lang)), ("low", Significant(from, lang)));
+        return Finite(high) is { } to
+            ? T(lang, "recap.trend.title.stats", basis, ratioText, lowText, ("high", Significant(to, lang)))
+            : T(lang, "recap.trend.title.stats.open", basis, ratioText, lowText);
+    }
+
+    // The JSON never carries an infinity or a NaN, but a title that printed one would read as a bug.
+    private static double? Finite(double? value)
+    {
+        return value is { } number && double.IsFinite(number) ? number : null;
+    }
+
+    // Three significant figures, as toPrecision(3) writes them, exact ties rounded up as it does, in the
+    // language's own digits and with no cap on the decimals. A figure that rounds to 1 but is not 1 gets a digit
+    // more, up to six, so a bound of 1.004 never reads as no change.
+    private static string Significant(double value, string lang)
+    {
+        var digits = 3;
+        var rounded = RoundedTo(value, digits);
+        while (rounded is 1.0 && value is not 1.0 && digits < MaxSignificantDigits)
+            rounded = RoundedTo(value, ++digits);
+        return rounded.ToString("#,0.###############", HubLang.Culture(lang));
+    }
+
+    // The E format sends an exact tie to the even digit, toPrecision up: a tie, which 30 exact digits tell apart
+    // from any double beside it, moves up one ulp first.
+    private static double RoundedTo(double value, int digits)
+    {
+        var magnitude = Math.Abs(value);
+        var exact = magnitude.ToString("E30", CultureInfo.InvariantCulture);
+        if (exact[digits + 1] == '5' && exact.AsSpan(digits + 2, 30 - digits).IndexOfAnyExcept('0') < 0)
+            magnitude = Math.BitIncrement(magnitude);
+        return Math.CopySign(double.Parse(magnitude.ToString("E" + (digits - 1), CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture), value);
+    }
+
+    /// <summary>
+    ///     The label of a done action's verdict. A report frozen before the rate test keeps the label its
+    ///     confirmed had then, one clean sealed day: <paramref name="rateTested" /> is false for it.
+    /// </summary>
+    public static string Confirmation(
+        string? state, string view = "tech", string lang = HubLang.En, bool rateTested = true)
     {
         var pilotage = view == RecapViewNames.Pilotage ? ".pilotage" : "";
         return state switch
         {
+            "confirmed" when !rateTested => T(lang, "recap.confirm.confirmed.day" + pilotage),
             "confirmed" or "awaiting" => T(lang, "recap.confirm." + state + pilotage),
             "contradicted" or "came_back" => T(lang, "recap.confirm." + state),
             _ => ""
@@ -386,20 +452,27 @@ public static class RecapText
 
     /// <summary>
     ///     RECAP_HELP of launcher.js: the seven sentences the page shows behind its "?", which a report
-    ///     with no script prints in a closing section. The term of an entry is the heading it explains.
+    ///     with no script prints in a closing section. The term of an entry is the heading it explains. A report
+    ///     frozen before the rate test keeps the actions sentence of its day: <paramref name="rateTested" /> is
+    ///     false for it. One frozen before the rate test of trends keeps the period and priorities sentences of
+    ///     v0.26.0: <paramref name="trendsTested" /> is false for it, and the Management priorities sentence never
+    ///     changed.
     /// </summary>
-    public static IReadOnlyList<(string Term, string Text)> Help(string view, string lang = HubLang.En)
+    public static IReadOnlyList<(string Term, string Text)> Help(
+        string view, string lang = HubLang.En, bool rateTested = true, bool trendsTested = true)
     {
         var (io, findings, moved) = Labels(view, lang);
-        var help = "recap.help." + Audience(view) + ".";
+        var audience = Audience(view);
+        var help = "recap.help." + audience + ".";
+        var volume = trendsTested ? "" : ".volume";
         return
         [
-            (T(lang, "recap.term.period"), T(lang, help + "period")),
+            (T(lang, "recap.term.period"), T(lang, help + "period" + volume)),
             (io, T(lang, help + "io")),
             (T(lang, "recap.tile.co2"), T(lang, help + "co2")),
             (findings, T(lang, help + "findings")),
-            (T(lang, "recap.tile.actions"), T(lang, help + "actions")),
-            (T(lang, "recap.prio.title"), T(lang, help + "prio")),
+            (T(lang, "recap.tile.actions"), T(lang, help + (rateTested ? "actions" : "actions.day"))),
+            (T(lang, "recap.prio.title"), T(lang, help + "prio" + (audience == "tech" ? volume : ""))),
             (moved, T(lang, help + "moved"))
         ];
     }

@@ -220,7 +220,13 @@ public static class RecapViews
             SuggestedFix = null,
             CodeLocation = null,
             Confidence = null,
-            Action = priority.Action is null ? null : priority.Action with { Events = null, MemberOf = null }
+            Action = priority.Action is null ? null : priority.Action with { Events = null, MemberOf = null },
+            RateRatio = null,
+            CiLow = null,
+            CiHigh = null,
+            PValue = null,
+            Normalized = null,
+            Exposure = null
         };
     }
 
@@ -231,7 +237,13 @@ public static class RecapViews
             .. moves.Select(move => move with
             {
                 Signature = null,
-                Endpoint = move.Label is null ? move.Endpoint : null
+                Endpoint = move.Label is null ? move.Endpoint : null,
+                RateRatio = null,
+                CiLow = null,
+                CiHigh = null,
+                PValue = null,
+                Normalized = null,
+                Exposure = null
             })
         ];
     }

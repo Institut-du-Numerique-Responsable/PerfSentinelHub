@@ -98,9 +98,8 @@ public sealed partial class HubDatabase
                 var signature = StringOf(finding, "signature");
                 if (signature.Length == 0)
                     continue;
-                // A row without a seen count was seen once, as the daemon defaults it.
                 yield return new FrozenRow(signature, FirstGroupingValue(finding), StringOf(finding, "type"),
-                    LongOf(row, "seen_count", 1), LongOf(row, "first_seen_ms", 0));
+                    SeenOf(row), LongOf(row, "first_seen_ms", 0));
             }
         }
     }
@@ -121,7 +120,15 @@ public sealed partial class HubDatabase
             ? number
             : fallback;
 
-    private readonly record struct FrozenRow(string Signature, string Grouping, string Type, long Seen, long FirstSeenMs);
+    // A seen_count that is absent, not an integer or not positive is unknown: the daemon always sends one, so
+    // counting it as one would invent a share. The catch-up selection reads the same rule in SQL.
+    private static long? SeenOf(JsonElement row) =>
+        row.TryGetProperty("seen_count", out var value) && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt64(out var number) && number > 0
+            ? number
+            : null;
+
+    private readonly record struct FrozenRow(string Signature, string Grouping, string Type, long? Seen, long FirstSeenMs);
 
     // A source's covered days from fromDay to toDay, one group per day that no ledger flagged a gap or an
     // overflow, for the baseline and the catch-up selection alike so the two read one rule.
@@ -141,6 +148,13 @@ public sealed partial class HubDatabase
     private static readonly string CoveredDaysWithSplitSql =
         $"SELECT d.day, {SplitDaySql} {CoveredDaysSql(SourceIdParameter, "$from_day", "$to_day")};";
 
+    // The detection counts of the signatures an incident froze over its seven days: per signature and day for a
+    // whole read, per grouping too for a per-grouping one, and the signatures seen at all.
+    private sealed record DetectionCounts(
+        Dictionary<(string, long), long> Whole,
+        Dictionary<(string, string, long), long> ByGrouping,
+        HashSet<string> SeenBefore);
+
     // A row with a grouping reads its own history, one without the signature's sum. One day set serves the
     // whole incident, so its shares divide sums over the same days: the split covered days when any
     // signature reads per grouping, every covered day otherwise. With no split covered day, every signature
@@ -149,45 +163,8 @@ public sealed partial class HubDatabase
         SqliteConnection connection, string sourceId, long day, List<FrozenRow> rows, HashSet<string> wanted,
         CancellationToken cancellationToken)
     {
-        var covered = new Dictionary<long, bool>();
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = CoveredDaysWithSplitSql;
-            command.Parameters.AddWithValue(SourceIdParameter, sourceId);
-            command.Parameters.AddWithValue("$from_day", day - BaselineDays);
-            command.Parameters.AddWithValue("$to_day", day - 1);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-                covered[reader.GetInt64(0)] = reader.GetInt64(1) == 1;
-        }
-
-        var whole = new Dictionary<(string, long), long>();
-        var byGrouping = new Dictionary<(string, string, long), long>();
-        var seenBefore = new HashSet<string>(StringComparer.Ordinal);
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = """
-                                  SELECT signature, grouping, day, sum(detections) FROM detection_counts
-                                  WHERE signature IN (SELECT value FROM json_each($wanted))
-                                    AND source_id = $source_id AND day BETWEEN $from_day AND $to_day
-                                    AND detections > 0
-                                  GROUP BY signature, grouping, day;
-                                  """;
-            command.Parameters.AddWithValue("$wanted",
-                JsonSerializer.Serialize([.. wanted], HubJsonContext.Default.StringArray));
-            command.Parameters.AddWithValue(SourceIdParameter, sourceId);
-            command.Parameters.AddWithValue("$from_day", day - BaselineDays);
-            command.Parameters.AddWithValue("$to_day", day - 1);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                var (signature, grouping, countDay, detections) =
-                    (reader.GetString(0), reader.GetString(1), reader.GetInt64(2), reader.GetInt64(3));
-                seenBefore.Add(signature);
-                whole[(signature, countDay)] = whole.GetValueOrDefault((signature, countDay)) + detections;
-                byGrouping[(signature, grouping, countDay)] = detections;
-            }
-        }
+        var covered = await ReadCoveredDaysAsync(connection, sourceId, day, cancellationToken);
+        var counts = await ReadDetectionCountsAsync(connection, sourceId, day, wanted, cancellationToken);
 
         // A signature also frozen without a grouping reads as a whole: its grouped rows are in that sum already.
         var anySplit = covered.ContainsValue(true);
@@ -200,38 +177,96 @@ public sealed partial class HubDatabase
         var baselines = new Dictionary<string, Baseline>(StringComparer.Ordinal);
         foreach (var (group, asWhole) in groups)
         {
-            var signature = group.Key;
-            // Summed by hand, unchecked as before: a malformed seen_count must not fail the whole incident.
-            var populations = new Dictionary<string, long>(StringComparer.Ordinal);
-            long seen = 0, first = long.MaxValue;
-            foreach (var row in group)
-            {
-                var population = asWhole ? "" : row.Grouping;
-                populations[population] = populations.GetValueOrDefault(population) + row.Seen;
-                seen += row.Seen;
-                first = Math.Min(first, row.FirstSeenMs);
-            }
-
-            long Count(string grouping, long countDay) => asWhole
-                ? whole.GetValueOrDefault((signature, countDay))
-                : byGrouping.GetValueOrDefault((signature, grouping, countDay));
-
-            long detections = 0, knownSeen = 0;
-            foreach (var (grouping, populationSeen) in populations)
-            {
-                long sum = 0;
-                foreach (var countDay in days)
-                    sum += Count(grouping, countDay);
-                detections += sum;
-                if (sum > 0) knownSeen += populationSeen;
-            }
-
-            var daysSeen = days.Count(d => populations.Keys.Any(grouping => Count(grouping, d) > 0));
-            signatures.Add(new FrozenSignature(signature, group.First().Type, seen, first, knownSeen));
-            baselines[signature] = new Baseline(days.Count, daysSeen, detections);
+            var (signature, baseline) = BaselineOf(group, asWhole, days, counts);
+            signatures.Add(signature);
+            baselines[signature.Signature] = baseline;
         }
 
-        return (signatures, baselines, seenBefore);
+        return (signatures, baselines, counts.SeenBefore);
+    }
+
+    // The covered days of the seven before the incident's, each with whether every ledger sent it split.
+    private static async Task<Dictionary<long, bool>> ReadCoveredDaysAsync(
+        SqliteConnection connection, string sourceId, long day, CancellationToken cancellationToken)
+    {
+        var covered = new Dictionary<long, bool>();
+        await using var command = connection.CreateCommand();
+        command.CommandText = CoveredDaysWithSplitSql;
+        command.Parameters.AddWithValue(SourceIdParameter, sourceId);
+        command.Parameters.AddWithValue("$from_day", day - BaselineDays);
+        command.Parameters.AddWithValue("$to_day", day - 1);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            covered[reader.GetInt64(0)] = reader.GetInt64(1) == 1;
+        return covered;
+    }
+
+    private static async Task<DetectionCounts> ReadDetectionCountsAsync(
+        SqliteConnection connection, string sourceId, long day, HashSet<string> wanted,
+        CancellationToken cancellationToken)
+    {
+        var counts = new DetectionCounts(new(), new(), new(StringComparer.Ordinal));
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT signature, grouping, day, sum(detections) FROM detection_counts
+                              WHERE signature IN (SELECT value FROM json_each($wanted))
+                                AND source_id = $source_id AND day BETWEEN $from_day AND $to_day
+                                AND detections > 0
+                              GROUP BY signature, grouping, day;
+                              """;
+        command.Parameters.AddWithValue("$wanted",
+            JsonSerializer.Serialize([.. wanted], HubJsonContext.Default.StringArray));
+        command.Parameters.AddWithValue(SourceIdParameter, sourceId);
+        command.Parameters.AddWithValue("$from_day", day - BaselineDays);
+        command.Parameters.AddWithValue("$to_day", day - 1);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var (signature, grouping, countDay, detections) =
+                (reader.GetString(0), reader.GetString(1), reader.GetInt64(2), reader.GetInt64(3));
+            counts.SeenBefore.Add(signature);
+            counts.Whole[(signature, countDay)] = counts.Whole.GetValueOrDefault((signature, countDay)) + detections;
+            counts.ByGrouping[(signature, grouping, countDay)] = detections;
+        }
+
+        return counts;
+    }
+
+    // One signature's frozen rows against its history over the days: summed by hand, unchecked as before, since
+    // a malformed seen_count must not fail the whole incident. One row without a usable seen_count makes the
+    // signature's sum unknown, which null carries through.
+    private static (FrozenSignature, Baseline) BaselineOf(
+        IGrouping<string, FrozenRow> group, bool asWhole, List<long> days, DetectionCounts counts)
+    {
+        var signature = group.Key;
+        var populations = new Dictionary<string, long>(StringComparer.Ordinal);
+        long? seen = 0;
+        var first = long.MaxValue;
+        foreach (var row in group)
+        {
+            var population = asWhole ? "" : row.Grouping;
+            populations[population] = populations.GetValueOrDefault(population) + (row.Seen ?? 0);
+            seen += row.Seen;
+            first = Math.Min(first, row.FirstSeenMs);
+        }
+
+        long Count(string grouping, long countDay) => asWhole
+            ? counts.Whole.GetValueOrDefault((signature, countDay))
+            : counts.ByGrouping.GetValueOrDefault((signature, grouping, countDay));
+
+        long detections = 0, knownSeen = 0;
+        foreach (var (grouping, populationSeen) in populations)
+        {
+            long sum = 0;
+            foreach (var countDay in days)
+                sum += Count(grouping, countDay);
+            detections += sum;
+            if (sum > 0 && seen is not null) knownSeen += populationSeen;
+        }
+
+        var daysSeen = days.Count(d => populations.Keys.Any(grouping => Count(grouping, d) > 0));
+        return (new FrozenSignature(signature, group.First().Type, seen, first, knownSeen),
+            new Baseline(days.Count, daysSeen, detections));
     }
 
     // incident_signatures holds each copy's signatures, kept by the triggers of Schema.V24.
@@ -379,29 +414,20 @@ public sealed partial class HubDatabase
         return links;
     }
 
-    private static readonly string IncidentsNeedingLinksSql = $"""
+    private const string IncidentsNeedingLinksSql = """
         SELECT i.id, i.source_id FROM incidents AS i
         WHERE i.finding_count > 0 AND i.source_id IN (SELECT value FROM json_each($source_ids))
           AND NOT EXISTS (
             SELECT 1 FROM incident_finding_links AS l
             WHERE l.incident_id = i.id AND l.source_id = i.source_id AND l.rules_version >= $rules_version)
-          AND (NOT EXISTS (
-                 SELECT 1 FROM incident_finding_links AS l
-                 WHERE l.incident_id = i.id AND l.source_id = i.source_id AND l.rules_version >= $unsplit_rules_version)
-               OR EXISTS (
-                 SELECT 1 {CoveredDaysSql("i.source_id", "i.at_ms / $day_ms - $baseline_days", "i.at_ms / $day_ms - 1")}
-                   AND {SplitDaySql} = 1))
           AND EXISTS (
             SELECT 1 FROM incident_signatures AS s WHERE s.incident_id = i.id AND s.source_id = i.source_id);
         """;
 
-    // The last rules version before the per-grouping baseline: its links stay while no covered day is split,
-    // since a recompute over unsplit days only would read a narrowed finding's usual share as unknown.
-    private const int UnsplitRulesVersion = 4;
-
     /// <summary>
-    ///     Incidents of <paramref name="sourceIds" /> with no links at all, or links computed by older rules:
-    ///     rules older than v4, or v4 on an incident whose seven covered days hold one its baseline reads as split.
+    ///     Incidents of <paramref name="sourceIds" /> with no links at all, or links computed by older rules.
+    ///     Each is assessed again once: its new links carry the current rules version, so the catch-up never
+    ///     lists it again and reads no frozen row to decide.
     ///     An incident none of whose frozen rows has a signature never gets a link, so it is left out, as
     ///     is a source no longer configured: queueing either would repeat at every catch-up.
     /// </summary>
@@ -412,9 +438,6 @@ public sealed partial class HubDatabase
         await using var command = connection.CreateCommand();
         command.CommandText = IncidentsNeedingLinksSql;
         command.Parameters.AddWithValue("$rules_version", rulesVersion);
-        command.Parameters.AddWithValue("$unsplit_rules_version", UnsplitRulesVersion);
-        command.Parameters.AddWithValue("$day_ms", DayMs);
-        command.Parameters.AddWithValue("$baseline_days", BaselineDays);
         command.Parameters.AddWithValue("$source_ids",
             JsonSerializer.Serialize([.. sourceIds], HubJsonContext.Default.StringArray));
         var keys = new List<IncidentKey>();

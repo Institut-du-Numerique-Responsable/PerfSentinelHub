@@ -3465,7 +3465,7 @@
     }
 
     /**
-     * The previous period's carbon figure with its own range, then how the unrounded totals compared
+     * The previous period's carbon figure with its own range, then how the two ranges compared
      * (`trendText`) when the Hub could compare them; null with no figure.
      * @param {number | null | undefined} grams
      * @param {number | null | undefined} low
@@ -3727,16 +3727,67 @@
     }
 
     /**
-     * A row's trend as a person reads it: a word, or the relative change as a signed percentage.
-     * @param {string} trend `new`, `up`, `down`, `flat`, `gone` or `unknown`
+     * A row's trend as a person reads it: a word, or the relative change as a signed percentage. The two
+     * trends the test could not read have plainer words in the Management view.
+     * @param {string} trend `new`, `up`, `down`, `flat`, `gone`, `not_enough_data`, `not_comparable` or `unknown`
      * @param {number | null | undefined} change
+     * @param {string} [view] `pilotage` for the Management words
      * @returns {string}
      */
-    function trendText(trend, change) {
-        if (['new', 'gone', 'flat', 'up', 'down'].indexOf(trend) < 0) return '';
-        if (trend !== 'up' && trend !== 'down' || change === null || change === undefined) return t('recap.trend.' + trend);
+    function trendText(trend, change, view) {
+        if (['new', 'gone', 'flat', 'up', 'down', 'not_enough_data', 'not_comparable'].indexOf(trend) < 0) return '';
+        if (trend !== 'up' && trend !== 'down' || change === null || change === undefined) {
+            const plain = view === 'pilotage' && (trend === 'not_enough_data' || trend === 'not_comparable');
+            return t('recap.trend.' + trend + (plain ? '.pilotage' : ''));
+        }
         // The narrow space by hand, as pct writes it.
         return (change > 0 ? '+' : '') + Math.round(change * 100) + (LANG === 'fr' ? '\u202f%' : '%');
+    }
+
+    /**
+     * What a trend chip says when read closely, as RecapText.TrendTitle: the traffic the detections were set
+     * against and, in the engineering view, the rate ratio with its 95% interval, `from {low}, no upper limit`
+     * when it has no upper end. A trend the test did not run on, a report frozen before the statistics (no
+     * exposure) and a figure that is not a number leave less: the basis alone, then the plain title. The server
+     * drops the exposure from the Management view, so the basis never reaches it in practice.
+     * @param {{trend: string, rate_ratio?: number | null, ci_low?: number | null, ci_high?: number | null, exposure?: string | null}} item
+     * @param {string} [view] `pilotage` for the Management words
+     * @returns {string}
+     */
+    function trendTitle(item, view) {
+        if (['up', 'down', 'flat', 'not_enough_data'].indexOf(item.trend) < 0
+            || ['service', 'total', 'days'].indexOf(item.exposure) < 0) return t('recap.trend.title');
+        const basis = t('recap.trend.basis.' + item.exposure);
+        const ratio = finiteOrNull(item.rate_ratio);
+        const low = finiteOrNull(item.ci_low);
+        const high = finiteOrNull(item.ci_high);
+        if (view === 'pilotage' || ratio === null || low === null) return t('recap.trend.title.basis', {basis: basis});
+        const figures = {basis: basis, ratio: significant(ratio), low: significant(low)};
+        return high === null
+            ? t('recap.trend.title.stats.open', figures)
+            : t('recap.trend.title.stats', {...figures, high: significant(high)});
+    }
+
+    /**
+     * The JSON never carries an infinity or a NaN, but a title that printed one would read as a bug.
+     * @param {number | null | undefined} value
+     * @returns {number | null}
+     */
+    function finiteOrNull(value) {
+        return typeof value === 'number' && Number.isFinite(value) ? value : null;
+    }
+
+    /**
+     * Three significant figures, in the shown language's own digits and with no cap on the decimals. A figure
+     * that rounds to 1 but is not 1 gets a digit more, up to six, so a bound of 1.004 never reads as no change.
+     * @param {number} value
+     * @returns {string}
+     */
+    function significant(value) {
+        let digits = 3;
+        let rounded = Number(value.toPrecision(digits));
+        while (rounded === 1 && value !== 1 && digits < 6) rounded = Number(value.toPrecision(++digits));
+        return num(rounded, {maximumFractionDigits: 20});
     }
 
     /**
@@ -5935,6 +5986,7 @@
         co2Tail,
         co2Previous,
         trendText,
+        trendTitle,
         hasAvoidableVolume,
         dividesBefore,
         isSqlFinding,

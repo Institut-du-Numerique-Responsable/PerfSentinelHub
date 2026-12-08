@@ -26,7 +26,8 @@ public sealed record LinkInput(
     // What the incident's frozen findings with a usual share add up to, in the window and over the covered days.
     double WindowTotal,
     double BaselineTotal,
-    long SeenCount,
+    // Null when a frozen row of the signature has no usable seen_count: its share cannot be told.
+    long? SeenCount,
     bool AppearedAfterDeploy,
     Baseline Baseline,
     Recurrence Recurrence,

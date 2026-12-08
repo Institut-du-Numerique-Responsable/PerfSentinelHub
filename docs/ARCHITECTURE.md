@@ -246,8 +246,10 @@ The recap, `GET /api/recap`, writes nothing. `RecapService` makes
 up to four windowed reads of the findings, each capped at 50,000 (the snapshot keeps the 5,000 costliest priorities): the period with its acknowledged
 findings, the period without them, the closed days of a period in progress, and the previous
 window, skipped on a period's first day. Then it makes a coverage read of the sources' days and a carbon
-read of their avoidable grams, and joins the actions and the labels last. The folding is pure
-and lives in `Recaps/`: the period, the ranking, the trends, the moves, the coverage judgment,
+read of their avoidable grams, joins the actions and the labels, reads the incidents, and last reads the
+ledger days for the trends (their traces per service, thresholds, overflow and detections, from the start
+of the previous period to the end of the period or to today), also skipped on a period's first day. The folding is pure
+and lives in `Recaps/`: the period, the ranking, the trends (a rate-ratio test, `RateRatio`), the moves, the coverage judgment,
 the carbon pricing and the sentence per type. Share cards add quarter, semester and year
 periods, and the recap API still takes only a day, a week or a month. The service is a plain
 class on purpose: the reports a subscription sends reuse it as it is. `RecapGenerator` freezes the last closed period of
@@ -377,8 +379,10 @@ writes on the card but the three free fields. Its code lives in `Cards/` and in
 recap's `ReadRecapCoverageAsync` and `RecapCoverage.Judge`, keeping only the sources whose ledger
 began before the period ended. Those sources are the signed scope. It then reads the done
 actions with the finding frozen when they moved to done (`frozen_finding_json`), the sources
-that counted each one, and the evidence that confirms a fix: the sealed days at a reachable
-source with no detection of the signature. A story adds the carbon days before the fix and the
+that counted each one, and the evidence that confirms a fix: the days sealed at a reachable
+source, starting the week before the action, with their traces, thresholds and traffic per service
+and the detections of the action's signatures, which `ActionVerdict` judges as the recap does, the 7
+days before the action against the days after. A story adds the carbon days before the fix and the
 signal days after it (`below_threshold_passes` with the thresholds of the day), a curve the
 day totals of up to six periods. `CardRules` holds the refusals and their sentences,
 `CardFigures` the arithmetic, `CardEnvelope` and `CardTypes` what a frozen finding and its type
