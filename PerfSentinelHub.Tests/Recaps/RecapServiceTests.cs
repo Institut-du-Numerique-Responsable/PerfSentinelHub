@@ -724,6 +724,28 @@ public sealed class RecapServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_closed_month_compares_with_the_whole_previous_month_of_another_length()
+    {
+        // 5 March 2026: February (28 days) is over, and January (31 days) came before it.
+        await StartAtAsync(Clock("2026-03-05T10:00:00Z"));
+        const int jan1 = 20454;
+        const int feb1 = jan1 + 31;
+        await SeedAsync("a", S, feb1 - 1);
+        await SeedAsync("a", S, feb1);
+        var page = new DetectionLedgerPage(Ledger, (jan1 - 10L) * DayMs, feb1 + 27, jan1, null,
+            [Count(feb1 - 1, S, 1, 10), Count(feb1, S, 1, 10)], [.. Days(jan1, 59)], null);
+        await _database.MergeDetectionPageAsync("a", page, true, NowMs, Token);
+
+        var priority = Assert.Single((await _service.ComputeAsync(
+            Request() with { Kind = RecapPeriodKind.Month, At = new DateOnly(2026, 2, 10) }, Token)).Priorities);
+
+        // No traffic: 10 detections over February's 28 covered days against 10 over all 31 of January's, so
+        // January's last day counts. Cut to February's length, January would hold none.
+        Assert.Equal("days", priority.Exposure);
+        Assert.Equal(31.0 / 28, priority.RateRatio!.Value, 1e-12);
+    }
+
+    [Fact]
     public async Task A_finding_seen_only_today_and_absent_before_reads_new()
     {
         await SeedAsync("a", S, Thu);

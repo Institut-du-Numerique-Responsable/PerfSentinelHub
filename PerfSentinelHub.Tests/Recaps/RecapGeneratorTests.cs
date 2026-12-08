@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Recaps;
 using PerfSentinelHub.Storage;
@@ -21,11 +22,8 @@ public sealed partial class RecapGeneratorTests : IAsyncLifetime
     private const string Ledger = "00000000-0000-4000-8000-000000000001";
     private const string S = "n_plus_one_sql:cart:0000000000000000000000000000000000000001";
 
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private static readonly SourceOptions[] Sources =
     [

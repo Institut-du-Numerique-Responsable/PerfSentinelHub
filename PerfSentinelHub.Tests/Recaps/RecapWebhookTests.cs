@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Disclosures;
 using PerfSentinelHub.Recaps;
@@ -23,11 +24,8 @@ public sealed class RecapWebhookTests : IAsyncLifetime
 {
     private const string Secret = "recap-secret-0123456789abcdef0123"; // gitleaks:allow -- synthetic test credential
 
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private readonly List<WebApplicationFactory<Program>> _hubs = [];
     private readonly ConcurrentQueue<Received> _received = new();

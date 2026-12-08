@@ -15,11 +15,8 @@ public sealed partial class RecapReportRendererTests
     private const string ThemeScript =
         "if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';";
 
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private static string Html(RecapSnapshot snapshot)
     {

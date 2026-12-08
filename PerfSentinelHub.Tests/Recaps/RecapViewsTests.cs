@@ -1,15 +1,13 @@
 using System.Text.Json;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Tests.Recaps;
 
 public sealed class RecapViewsTests
 {
-    // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
-    private static readonly JsonSerializerOptions Wire = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    // The Hub's own source-generated options, so a test reads the JSON the Hub writes.
+    private static readonly JsonSerializerOptions Wire = HubJsonContext.Default.Options;
 
     private static RecapPriority Priority(int rank, string? label = "Showing a cart")
     {
