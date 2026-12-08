@@ -42,6 +42,51 @@ public static class RateRatio
         return new RateRatioResult(ratio, low, high, pValue, EnoughData(n, theta0, alpha));
     }
 
+    /// <summary>
+    ///     The quasi-Poisson overdispersion of the daily counts of two periods: Pearson's chi-square
+    ///     of every day against the rate of its own period, per degree of freedom. It is never below
+    ///     1, so passed to Compare it only widens the interval. Days with no expected detection
+    ///     (no exposure, or a period that detected nothing) are left out, and a period that
+    ///     detected something costs one degree of freedom for its rate; with no degree of freedom
+    ///     left the answer is 1.
+    /// </summary>
+    public static double Dispersion(IReadOnlyList<DayCount> previous, IReadOnlyList<DayCount> current)
+    {
+        var (chiPrev, daysPrev, ratesPrev) = Pearson(previous);
+        var (chiCur, daysCur, ratesCur) = Pearson(current);
+        var degrees = daysPrev + daysCur - ratesPrev - ratesCur;
+        return degrees < 1 ? 1 : Math.Max(1, (chiPrev + chiCur) / degrees);
+    }
+
+    // The chi-square of a period's days against the period's own rate, the days it was computed on,
+    // and 1 when the period has a rate to estimate.
+    private static (double ChiSquare, int Days, int Rates) Pearson(IReadOnlyList<DayCount> days)
+    {
+        long count = 0;
+        double exposure = 0;
+        foreach (var day in days)
+        {
+            count += day.Count;
+            exposure += day.Exposure;
+        }
+
+        if (count <= 0) return (0, 0, 0);
+
+        var rate = count / exposure;
+        double chiSquare = 0;
+        var kept = 0;
+        foreach (var day in days)
+        {
+            var expected = day.Exposure * rate;
+            if (!(expected > 0)) continue;
+            var gap = day.Count - expected;
+            chiSquare += gap * gap / expected;
+            kept++;
+        }
+
+        return (chiSquare, kept, 1);
+    }
+
     private static void Validate(long kPrev, double tPrev, long kCur, double tCur, double alpha, double dispersion)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(kPrev);

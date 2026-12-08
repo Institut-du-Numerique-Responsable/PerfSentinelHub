@@ -137,6 +137,26 @@ public sealed class RateRatioTests
         Assert.Throws<OverflowException>(() => RateRatio.Compare(long.MaxValue, 1, 1, 1));
     }
 
+    private static DayCount[] Days(params long[] counts) => [.. counts.Select(count => new DayCount(count, 1))];
+
+    [Fact]
+    public void Bursty_days_give_the_pearson_ratio() =>
+        Assert.Equal(15.0, RateRatio.Dispersion(Days(10, 10, 10), Days(0, 30, 0)), 1e-9);
+
+    [Fact]
+    public void Even_days_never_narrow() => Assert.Equal(1.0, RateRatio.Dispersion(Days(10, 10, 10), Days(10, 10, 10)));
+
+    [Fact]
+    public void Too_few_days_read_one() => Assert.Equal(1.0, RateRatio.Dispersion(Days(3), Days(1)));
+
+    [Fact]
+    public void Days_without_exposure_are_left_out() =>
+        Assert.Equal(20.0, RateRatio.Dispersion([new(10, 1), new(10, 1), new(0, 0)], Days(0, 30, 0)), 1e-9);
+
+    [Fact]
+    public void A_period_without_detection_estimates_no_rate() =>
+        Assert.Equal(1.0, RateRatio.Dispersion(Days(3, 3, 3, 3, 3, 3, 3), Days(0, 0)));
+
     [Theory]
     [InlineData(-1, 1, 1, 1, 0.05, 1)]
     [InlineData(1, 1, -1, 1, 0.05, 1)]
