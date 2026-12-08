@@ -520,6 +520,20 @@ public sealed record DayTotals(
 /// </summary>
 public sealed record SignalDay(string Signature, string SourceId, int Day, DetectionThresholds Thresholds);
 
+/// <summary>One day a ledger covers: the traces it analyzed and the thresholds it applied, each null when unknown.</summary>
+public sealed record TrendLedgerDay(
+    string SourceId, string LedgerId, int Day, long? TracesAnalyzed, DetectionThresholds Thresholds);
+
+/// <summary>The traces a service appeared in on one ledger day, <c>_other</c> being the engine's overflow bucket.</summary>
+public sealed record TrendServiceDay(string SourceId, string LedgerId, int Day, string Service, long Traces);
+
+/// <summary>A signature's detections on one ledger day, every grouping summed.</summary>
+public sealed record TrendCount(string Signature, string SourceId, string LedgerId, int Day, long Detections);
+
+/// <summary>What a trend reads: the days the ledgers cover, the traffic per service, and the counts on those days.</summary>
+public sealed record TrendDays(
+    IReadOnlyList<TrendLedgerDay> Days, IReadOnlyList<TrendServiceDay> Services, IReadOnlyList<TrendCount> Counts);
+
 /// <summary>A done action with the finding as it stood when it moved to done, as a share card reads it.</summary>
 public sealed record DoneAction(string Signature, long DoneAtMs, string FrozenFindingJson);
 
