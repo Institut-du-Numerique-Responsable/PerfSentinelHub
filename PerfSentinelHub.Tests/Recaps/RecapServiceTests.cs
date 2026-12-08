@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using PerfSentinelHub.Access;
@@ -73,18 +74,17 @@ public sealed class RecapServiceTests : IAsyncLifetime
     private async Task StartAtAsync(FakeTimeProvider clock)
     {
         _clock = clock;
-        _database = new HubDatabase(Configured(0.2), _clock);
+        _database = new HubDatabase(Configured(), _clock);
         await _database.InitializeAsync(Token);
-        _service = new RecapService(_database, Configured(0.2), _clock);
+        _service = new RecapService(_database, Configured(), _clock);
     }
 
-    private IOptions<HubOptions> Configured(double threshold)
+    private IOptions<HubOptions> Configured()
     {
         return Options.Create(new HubOptions
         {
             DatabasePath = _path,
-            Sources = [.. Sources],
-            Recaps = new RecapsOptions { MovementThreshold = threshold }
+            Sources = [.. Sources]
         });
     }
 
@@ -240,18 +240,22 @@ public sealed class RecapServiceTests : IAsyncLifetime
     public async Task A_week_in_progress_compares_with_the_same_days_of_the_previous_week()
     {
         await SeedAsync("a", S, Thu);
+        // Today against last Thursday; last Friday's burst lies past the same days and stays out.
         await LedgerAsync(
             "a",
-            [Sealed(Mon), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu), .. Days(LastMon, 7)],
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
             [
-                Count(Mon, S, 40), Count(Mon + 1, S, 30), Count(Mon + 2, S, 30), Count(Thu, S, 10),
-                Count(LastMon, S, 40), Count(LastMon + 1, S, 30), Count(LastMon + 2, S, 30),
-                Count(LastMon + 3, S, 100), Count(LastMon + 4, S, 50)
+                Count(Mon, S, 40, 10), Count(Mon + 1, S, 30, 10), Count(Mon + 2, S, 30, 10), Count(Thu, S, 10, 10),
+                Count(LastMon, S, 40, 10), Count(LastMon + 1, S, 30, 10), Count(LastMon + 2, S, 30, 10),
+                Count(LastMon + 3, S, 100, 10), Count(LastMon + 4, S, 50, 500)
             ]);
 
         var snapshot = await RecapAsync();
 
-        Assert.Equal("flat", Assert.Single(snapshot.Priorities).Trend);
+        var priority = Assert.Single(snapshot.Priorities);
+        Assert.Equal("flat", priority.Trend);
+        Assert.Equal(1.0, priority.RateRatio!.Value, 1e-12);
+        Assert.Equal(0.0, priority.Change!.Value, 1e-12);
         Assert.Equal(3, snapshot.Previous.TruncatedToDays);
         Assert.Empty(snapshot.Period.Incomplete);
         Assert.True(snapshot.Period.InProgress);
@@ -431,8 +435,13 @@ public sealed class RecapServiceTests : IAsyncLifetime
         await SeedAsync("a", S, Thu, endpoint: "GET /named");
         await LedgerAsync(
             "a",
-            [.. Days(Mon, 3), Open(Thu), .. Days(LastMon, 7)],
-            [Count(Mon, S, 60), Count(Mon + 1, S, 40), Count(Mon + 2, S, 40), Count(LastMon, S, 100)]);
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
+            [
+                .. Enumerable.Range(0, 4).SelectMany(offset => new[]
+                {
+                    Count(Mon + offset, S, 1, 60), Count(LastMon + offset, S, 1, 10)
+                })
+            ]);
         await _database.SetEndpointLabelAsync("order-svc", "GET /named", "Showing a cart", "alice", Token);
         await _database.SetServiceLabelAsync("order-svc", "Ordering", "alice", Token);
 
@@ -613,35 +622,114 @@ public sealed class RecapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Up_and_down_follow_the_configured_threshold()
+    public async Task Up_and_down_follow_the_rate_ratio_interval()
     {
         await SeedAsync("a", S, Thu);
+        await SeedAsync("a", T, Thu);
         await LedgerAsync(
             "a",
-            [.. Days(Mon, 3), Open(Thu), .. Days(LastMon, 7)],
-            [Count(Mon, S, 60), Count(Mon + 1, S, 40), Count(Mon + 2, S, 40), Count(LastMon, S, 100)]);
-        var tolerant = new RecapService(_database, Configured(0.5), _clock);
-
-        var strict = await RecapAsync();
-        var lenient = await tolerant.ComputeAsync(Request(), Token);
-
-        Assert.Equal("up", Assert.Single(strict.Priorities).Trend);
-        Assert.Equal("flat", Assert.Single(lenient.Priorities).Trend);
-    }
-
-    [Fact]
-    public async Task Nothing_moved_when_only_small_changes()
-    {
-        await SeedAsync("a", S, Thu);
-        await LedgerAsync(
-            "a",
-            [.. Days(Mon, 3), Open(Thu), .. Days(LastMon, 7)],
-            [Count(Mon, S, 105), Count(LastMon, S, 100)]);
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
+            [
+                .. Enumerable.Range(0, 4).SelectMany(offset => new[]
+                {
+                    Count(Mon + offset, S, 1, 60), Count(LastMon + offset, S, 1, 10),
+                    Count(Mon + offset, T, 1, 10), Count(LastMon + offset, T, 1, 60)
+                })
+            ]);
 
         var snapshot = await RecapAsync();
 
-        Assert.Equal("flat", Assert.Single(snapshot.Priorities).Trend);
+        var up = snapshot.Priorities.Single(priority => priority.Signature == S);
+        var down = snapshot.Priorities.Single(priority => priority.Signature == T);
+        Assert.Equal("up", up.Trend);
+        Assert.True(up.CiLow > 1);
+        Assert.Equal("down", down.Trend);
+        Assert.True(down.CiHigh < 1);
+        Assert.Equal(S, Assert.Single(snapshot.Movements.Up).Signature);
+        Assert.Equal(T, Assert.Single(snapshot.Movements.Down).Signature);
+        Assert.Equal(6.0, snapshot.Movements.Up[0].RateRatio!.Value, 1e-12);
+        Assert.Equal("service", snapshot.Movements.Down[0].Exposure);
+    }
+
+    [Fact]
+    public async Task Nothing_moved_when_the_change_is_within_the_interval()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
+            [
+                Count(Mon, S, 1, 26), Count(Mon + 1, S, 1, 27), Count(Mon + 2, S, 1, 26), Count(Thu, S, 1, 26),
+                .. Enumerable.Range(0, 4).Select(offset => Count(LastMon + offset, S, 1, 25))
+            ]);
+
+        var snapshot = await RecapAsync();
+
+        var priority = Assert.Single(snapshot.Priorities);
+        Assert.Equal("flat", priority.Trend);
+        Assert.Equal(0.05, priority.Change!.Value, 1e-12);
+        Assert.True(priority.CiLow < 1 && priority.CiHigh > 1);
         Assert.True(snapshot.NothingMoved);
+    }
+
+    [Fact]
+    public async Task Trends_count_today_when_the_traffic_is_known()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [.. Busy(Mon, 3), Traffic(Open(Thu), 500), .. Busy(LastMon, 7)],
+            [
+                Count(Mon, S, 1, 10), Count(Mon + 1, S, 1, 10), Count(Mon + 2, S, 1, 10), Count(Thu, S, 1, 15),
+                .. Enumerable.Range(0, 4).Select(offset => Count(LastMon + offset, S, 1, 10))
+            ]);
+
+        var priority = Assert.Single((await RecapAsync()).Priorities);
+
+        // 45 detections over 3500 traces against 40 over 4000; the closed days alone are even at 1.
+        Assert.Equal(9.0 / 7, priority.RateRatio!.Value, 1e-12);
+        Assert.Equal("service", priority.Exposure);
+        Assert.True(priority.Normalized);
+        Assert.NotNull(priority.PValue);
+    }
+
+    [Fact]
+    public async Task A_finding_seen_only_today_and_absent_before_reads_new()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync("a", [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)], [Count(Thu, S, 1, 5)]);
+
+        var snapshot = await RecapAsync();
+
+        Assert.Equal("new", Assert.Single(snapshot.Priorities).Trend);
+        Assert.Equal(S, Assert.Single(snapshot.Movements.New).Signature);
+    }
+
+    [Fact]
+    public async Task An_unbounded_interval_is_omitted_from_the_json()
+    {
+        // Seen last week, so not new, but never detected on the days the trend compares.
+        await SeedAsync("a", S, LastMon);
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [.. Busy(Mon, 3), Traffic(Open(Thu)), .. Busy(LastMon, 7)],
+            [.. Enumerable.Range(0, 4).Select(offset => Count(Mon + offset, S, 1, 10))]);
+
+        var snapshot = await RecapAsync();
+        // HubJsonContext is internal to the Hub; its options are snake_case_lower, which these mirror.
+        var json = JsonSerializer.Serialize(
+            snapshot, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower });
+
+        var priority = Assert.Single(snapshot.Priorities);
+        Assert.Equal("up", priority.Trend);
+        Assert.Null(priority.CiHigh);
+        Assert.DoesNotContain("Infinity", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("NaN", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"ci_high\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"rate_ratio\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"ci_low\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"exposure\":\"service\"", json, StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------ carbon
@@ -692,13 +780,14 @@ public sealed class RecapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_co2_trend_compares_unrounded_totals()
+    public async Task The_co2_trend_is_flat_when_the_ranges_overlap()
     {
         await SeedAsync("a", S, Thu);
         await LedgerAsync(
             "a",
             [
-                Sealed(Mon, gco2: 1.51, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu),
+                Sealed(Mon, gco2: 1.51, avoidable: 1, gco2Low: 0.5, gco2High: 5.0), Sealed(Mon + 1), Sealed(Mon + 2),
+                Open(Thu),
                 Sealed(LastMon, gco2: 1.49, avoidable: 1, gco2Low: 0.5, gco2High: 5.0), .. Days(LastMon + 1, 6)
             ],
             [Count(Mon, S, 100), Count(LastMon, S, 100)]);
@@ -710,8 +799,66 @@ public sealed class RecapServiceTests : IAsyncLifetime
         Assert.Equal(50, tiles.PreviousCo2LowGrams);
         Assert.Equal(500, tiles.PreviousCo2HighGrams);
         Assert.Equal("flat", tiles.Co2Trend);
+        // The change stays that of the unrounded central grams.
         Assert.NotNull(tiles.Co2Change);
         Assert.Equal(0.0134, tiles.Co2Change!.Value, 4);
+    }
+
+    [Fact]
+    public async Task The_co2_trend_is_up_when_the_closed_range_clears_the_previous_one()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 3.0, avoidable: 1, gco2Low: 2.2, gco2High: 4.0), Sealed(Mon + 1), Sealed(Mon + 2),
+                Open(Thu),
+                Sealed(LastMon, gco2: 1.0, avoidable: 1, gco2Low: 0.8, gco2High: 1.2), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal("up", tiles.Co2Trend);
+        Assert.Equal(2.0, tiles.Co2Change!.Value, 9);
+    }
+
+    [Fact]
+    public async Task The_co2_trend_is_down_when_the_closed_range_lies_under_the_previous_one()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 1.0, avoidable: 1, gco2Low: 0.8, gco2High: 1.2), Sealed(Mon + 1), Sealed(Mon + 2),
+                Open(Thu),
+                Sealed(LastMon, gco2: 3.0, avoidable: 1, gco2Low: 2.2, gco2High: 4.0), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.Equal("down", tiles.Co2Trend);
+        Assert.Equal(-2.0 / 3, tiles.Co2Change!.Value, 9);
+    }
+
+    [Fact]
+    public async Task No_co2_trend_without_a_range_on_either_side()
+    {
+        await SeedAsync("a", S, Thu);
+        await LedgerAsync(
+            "a",
+            [
+                Sealed(Mon, gco2: 3.0, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu),
+                Sealed(LastMon, gco2: 1.0, avoidable: 1, gco2Low: 0.8, gco2High: 1.2), .. Days(LastMon + 1, 6)
+            ],
+            [Count(Mon, S, 100), Count(LastMon, S, 100)]);
+
+        var tiles = (await RecapAsync()).Tiles;
+
+        Assert.NotNull(tiles.Co2Grams);
+        Assert.Null(tiles.Co2Trend);
+        Assert.Null(tiles.Co2Change);
     }
 
     [Fact]
@@ -721,9 +868,9 @@ public sealed class RecapServiceTests : IAsyncLifetime
         await LedgerAsync(
             "a",
             [
-                Sealed(Mon, gco2: 1.0, avoidable: 1), Sealed(Mon + 1), Sealed(Mon + 2),
-                new DetectionDayRow(Thu, false, false, 0, null, 0, 0, 1.0, 1.0, 1),
-                Sealed(LastMon, gco2: 1.0, avoidable: 1), .. Days(LastMon + 1, 6)
+                Sealed(Mon, gco2: 1.0, avoidable: 1, gco2Low: 0.8, gco2High: 1.2), Sealed(Mon + 1), Sealed(Mon + 2),
+                new DetectionDayRow(Thu, false, false, 0, null, 0, 0, 1.0, 1.0, 1, 0.8, AvoidableGco2High: 1.2),
+                Sealed(LastMon, gco2: 1.0, avoidable: 1, gco2Low: 0.8, gco2High: 1.2), .. Days(LastMon + 1, 6)
             ],
             [Count(Mon, S, 100), Count(Thu, S, 100), Count(LastMon, S, 100)]);
 
@@ -854,7 +1001,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
         await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, S, 5)]);
         await ActionAsync(S, ActionStatuses.Done);
         await _database.LinkExistingActionAsync(S, "PERF-1", "PERF", "alice", NowMs, Token);
-        var options = Configured(0.2);
+        var options = Configured();
         options.Value.Jira = new JiraOptions { GraceDays = 2 };
 
         var snapshot = await new RecapService(_database, options, _clock).ComputeAsync(Request(), Token);
@@ -1104,7 +1251,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
 
     private RecapService WithJira()
     {
-        var options = Configured(0.2);
+        var options = Configured();
         options.Value.Jira = new JiraOptions { GraceDays = 2 };
         return new RecapService(_database, options, _clock);
     }
@@ -1191,9 +1338,24 @@ public sealed class RecapServiceTests : IAsyncLifetime
         return new DetectionDayRow(day, false, false, 0, null, 0, 0, 1.0);
     }
 
-    private static DetectionCountRow Count(int day, string signature, long io)
+    private static DetectionCountRow Count(int day, string signature, long io, long detections = 1)
     {
-        return new DetectionCountRow(day, signature, 1, io);
+        return new DetectionCountRow(day, signature, detections, io);
+    }
+
+    // A day whose traces all went through order-svc, the service every seeded finding sits on by default.
+    private static DetectionDayRow Traffic(DetectionDayRow day, long traces = 1000)
+    {
+        return day with
+        {
+            TracesAnalyzed = traces,
+            TracesByService = new Dictionary<string, long> { ["order-svc"] = traces }
+        };
+    }
+
+    private static IEnumerable<DetectionDayRow> Busy(int from, int count)
+    {
+        return Days(from, count).Select(day => Traffic(day));
     }
 
     private static DetectionLedgerPage Page(DetectionDayRow[] days, DetectionCountRow[] counts)

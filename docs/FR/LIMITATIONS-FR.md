@@ -252,11 +252,12 @@ ce cas, ces jours nomment ensemble deux modèles d'énergie ou plus. Un seul mod
 calibré n'affiche aucune base, pas plus qu'une période dont un jour ne nomme aucun modèle.
 Ce sont les mots de la vue `tech`, que la vue `pilotage` dit en termes simples.
 Le ×/÷10 désigne le facteur d'énergie du proxy. La plage le porte déjà, combiné aux autres
-facteurs du modèle du daemon. La tuile CO2 compare la période à la précédente sur les totaux
-non arrondis : 151 g contre 149 g se lit stable, même si, sans plage, ils s'affichent
-~200 g et ~100 g.
-Elle ne compare que deux totaux complets : quand l'une des deux périodes a un jour sans
-coefficient, le chiffre précédent s'affiche sans tendance.
+facteurs du modèle du daemon. La tuile CO2 ne se lit en hausse ou en baisse que quand la
+plage des jours clos passe tout entière au-dessus ou au-dessous de celle de la période
+précédente, et stable tant que les deux se recouvrent ; le pourcentage affiché à côté est
+l'écart des chiffres centraux non arrondis. Elle ne compare que deux totaux complets qui portent
+chacun une plage : quand l'une des deux périodes a un jour sans coefficient ou sans bornes, le
+chiffre précédent s'affiche sans tendance.
 
 `gone` est une présomption, comme `likely_resolved` : un finding que la période ne porte plus
 peut avoir été corrigé, ou le trafic qui l'a produit peut s'être arrêté.
@@ -270,24 +271,52 @@ Une période se lit incomplète, et sa comparaison n'est pas exacte, pour quatre
 Quatre notes laissent la comparaison tenir : `sampling` et `shed` (le compte est ce que le
 daemon a analysé), `ingest_rejected` (le daemon a refusé une partie de l'ingestion) et
 `multi_instance` (deux ledgers interrogés d'une même source vivants en même temps). Voir
-[API-FR.md](API-FR.md#recap). Des mois de longueurs
-différentes se comparent tels quels, 31 jours contre 28, donc une tendance mensuelle est un
-rapport de volumes, pas de débits quotidiens. Une période en cours compare ses jours clos aux
-mêmes premiers jours de la période précédente. Aujourd'hui ne compte que dans les tuiles et le
-classement, et le premier jour d'une période rien n'est comparé, ce que le récap dit au lieu
-de lire que rien n'a bougé.
+[API-FR.md](API-FR.md#recap). Une tendance compare des taux, pas
+des volumes : les détections d'un finding rapportées aux traces où apparaît son service, sinon à
+toutes les traces analysées, sinon aux sources couvertes chaque jour clos, si bien qu'un mois
+de 31 jours et un mois de 28 se comparent sur ce que chacun a vu. Avec du trafic, une période en
+cours compte le jour en cours face à autant de premiers jours de la période précédente. Sans
+trafic, elle compare ses jours clos au même nombre de premiers jours de la période précédente,
+et le jour en cours ne compte que dans les tuiles et le classement. Le premier jour d'une
+période, rien n'est comparé, ce que le récap dit au lieu de lire que rien n'a bougé.
 
-Plusieurs règles du récap sont des choix de produit, pas des résultats statistiques. Un
-finding se lit en hausse ou en baisse quand son volume a varié d'au moins 20 % du volume
-précédent (`Hub:Recaps:MovementThreshold`, 0,2 par défaut), et stable en deçà, quelles que soient la taille des comptes ou le trafic derrière eux : aucun mouvement
-n'est testé statistiquement. Le volume comparé est celui des E/S évitables quand l'une des
-deux périodes en a, celui des détections sinon. Un finding que la période précédente ne porte
-pas se lit nouveau. Celui dont le volume est inconnu d'un côté ou de l'autre, ou qui n'est
-vu qu'aujourd'hui, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse, et
-celui qui part de zéro se lit en hausse, sans pourcentage. Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
+Plusieurs règles du récap sont des choix de produit. Un finding que la période précédente ne
+porte pas se lit nouveau. Celui qui n'a de détection d'aucun côté, ou sans exposition que les
+données puissent donner, reçoit la tendance `unknown` et n'en affiche aucune, jamais en hausse,
+et celui qui part de zéro n'affiche aucun pourcentage, puisque son rapport n'a pas de valeur.
+Les priorités classent d'abord les findings qui ont des E/S évitables, par ce
 volume, puis les autres par sévérité, puis par détections, et le carbone n'entre jamais dans
 le classement. "Rien n'a bougé" ne regarde que les dix premières priorités, avec les findings
 apparus, disparus, revenus ou détectés après que leur action a été terminée.
+
+### Ce qu'affirme une tendance
+
+Une tendance est un test sur deux taux (voir [API-FR.md](API-FR.md#recap), Tendances), et ce
+test repose sur des hypothèses que les registres ne vérifient pas. Il traite chaque détection
+comme indépendante des autres, un compte de Poisson, alors que les détections viennent par
+rafales : un déploiement, une nuit lente, un client qui réessaie. La dispersion `φ` élargit
+l'intervalle pour absorber ces rafales, mais elle est estimée sur les jours d'au plus deux
+périodes, sept pour une semaine, donc elle est elle-même bruitée : une période précédente calme
+peut la sous-estimer et laisser une seule rafale se lire comme un mouvement.
+
+La surdispersion est modélisée comme un facteur sur la variance, à la manière quasi-Poisson.
+Spiegelhalter 2005 juge un modèle additif, un effet aléatoire entre les jours, mieux fondé pour
+des comptes comparés ainsi, mais il demande plus de jours qu'un récap n'en contient. Le test
+conditionnel exact tient ses 5 % et il est conservateur, davantage sur de petits comptes : il
+reste `flat` ou `not_enough_data` plus longtemps qu'un test approché, si bien qu'un vrai
+mouvement demande plus de détections pour apparaître (Gu et al. 2008). `p_value` est celle du
+test exact et ignore `φ`, alors que l'intervalle est élargi de `√φ` : un finding peut afficher
+une p-value sous 0,05 et se lire `flat` quand la dispersion absorbe l'écart. La tendance suit
+l'intervalle.
+
+L'échantillonnage laisse le taux tel quel, puisque le daemon compte les détections et les
+traces après lui. L'exposition `days` (`normalized: false`) est un taux par source et par jour
+couvert : elle suppose que chaque jour couvert a porté le même trafic, ce qu'un week-end, un
+jour férié ou une mise en production démentent. Un jour où un registre a dépassé son plafond de
+signatures peut cacher des détections d'un finding : une signature qui n'avait pas encore de
+ligne ce jour-là tombe dans le débordement, pas sous son propre nom, si bien que son compte du
+jour se lit bas face à une exposition entière. Ce jour tire le taux vers le bas du côté qui le
+porte, et la période se lit incomplète avec `overflow`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">

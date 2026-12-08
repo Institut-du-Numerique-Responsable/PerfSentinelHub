@@ -235,10 +235,11 @@ outside that case, those days name two or more energy models between them. A sin
 calibrated model shows no basis, and neither does a period with a day that names no model.
 These are the engineering view's words, which the management view puts in plain terms.
 The ×/÷10 names the proxy's energy factor. The range already carries it, combined with the
-other factors of the daemon's model. The CO2 tile compares the period with the previous
-one on the unrounded totals, so 151 g against 149 g reads stable even though, with no
-range, they print as ~200 g and ~100 g. It compares only two complete totals: when either period has a day
-without a coefficient, the previous figure shows without a trend.
+other factors of the daemon's model. The CO2 tile reads up or down only when the
+range of the closed days lies wholly above or wholly under the previous period's range, and
+stable while the two overlap; the percentage beside it is the change of the unrounded central
+figures. It compares only two complete totals that both carry a range: when either period has
+a day without a coefficient or without bounds, the previous figure shows without a trend.
 
 `gone` is a presumption, like `likely_resolved`: a finding the period no longer holds may
 have been fixed, or the traffic that produced it may have stopped. `gone_with_confirmed_action`
@@ -252,24 +253,48 @@ A period reads incomplete, and its comparison is not exact, for four reasons:
 leave the comparison standing: `sampling` and `shed` (the count is what the daemon
 analyzed), `ingest_rejected` (the daemon refused part of the ingest) and `multi_instance`
 (two polled ledgers of one source alive at once). See
-[API.md](API.md#recap). Months of different lengths compare as they
-are, 31 days against 28, so a monthly trend is a ratio of volumes, not of daily rates. A
-period in progress compares its closed days with the same number of first days of the
-previous period. Today counts in the tiles and the ranking only, and on the first day of
+[API.md](API.md#recap). A trend compares rates, not volumes: a finding's detections over the
+traces its service appeared in, else over all the traces analyzed, else over the sources
+covered on each closed day, so a month of 31 days and one of 28 compare on what each one saw.
+With traffic, a period in progress counts today against as many first days of the previous
+period. Without traffic, it compares its closed days with the same number of first days of
+the previous period, and today counts in the tiles and the ranking only. On the first day of
 a period nothing is compared, which the recap says instead of reading nothing moved.
 
-Several rules of the recap are product choices, not statistical results. A finding reads
-up or down when its volume moved by at least 20 % of the previous volume
-(`Hub:Recaps:MovementThreshold`, 0.2 by default), and stable within that, whatever the size of the counts
-or the traffic behind them: no movement is tested statistically. The volume compared is
-the avoidable I/O when either period has one, the detections otherwise. A finding the
-previous period does not hold reads new. One with no known volume on one side or the other, or seen
-only today, gets the trend `unknown` and shows none, never up, and one that rose from zero
-reads up with no percentage. The priorities rank the
+Several rules of the recap are product choices. A finding the previous period does not hold
+reads new. One with no detection on either side, or without an exposure the data can give,
+gets the trend `unknown` and shows none, never up, and one that rose from zero shows no
+percentage, since its ratio has no value. The priorities rank the
 findings with avoidable I/O first, by that volume, then the others by severity, then by
 detections, and carbon never enters the ranking. "Nothing moved" looks at the first ten
 priorities only, together with the findings that appeared, left, came back or were detected
 after their action was done.
+
+### What a trend claims
+
+A trend is a test on two rates (see [API.md](API.md#recap), Trends), and the test rests on
+assumptions the ledgers do not check. It treats each detection as independent of the others,
+a Poisson count, while detections come in bursts: one deployment, one slow night, one client
+retrying. The dispersion `φ` widens the interval to take those bursts in, but it is estimated
+on the days of at most two periods, a week holding seven, so it is noisy itself: a calm
+previous period can understate it and let one burst read as a move.
+
+The overdispersion is modelled as a factor on the variance, the quasi-Poisson way.
+Spiegelhalter 2005 finds an additive model, a random effect between days, better founded for
+counts compared this way, but it needs more days to estimate than a recap holds. The exact
+conditional test keeps its 5 % and is conservative, more so on small counts: it reads `flat` or
+`not_enough_data` longer than an approximate test would, so a real move needs more detections
+to show (Gu et al. 2008). `p_value` is the exact test's and ignores `φ`, while the interval
+is widened by `√φ`: a finding can show a p-value under 0.05 and still read `flat` when the
+dispersion takes the change in. The trend follows the interval.
+
+Sampling leaves the rate as it is, since the daemon counts the detections and the traces after
+it samples. The `days` exposure (`normalized: false`) is a rate per source and covered day: it
+assumes each covered day carried the same traffic, which a weekend, a holiday or a release
+breaks. A day a ledger overflowed its signature cap can hide a finding's detections: a
+signature with no row yet that day lands in the overflow, not under its own name, so its count
+that day reads low against a full exposure. That day pulls the rate down on the side that
+holds it, and the period reads incomplete with `overflow`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">

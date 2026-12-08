@@ -727,24 +727,44 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   stocké avant les listes se lisent exactement comme avant. Le rapport figé d'un abonnement porte
   aussi `excluded_services[]`, trié, les services que son `ExcludedServices` laisse de côté, absent
   quand il n'y en a aucun.
-- **Comparer.** Une période en cours se compare sur ses jours clos : du premier jour à hier
-  contre le même nombre de premiers jours de la période précédente, indiqué dans
-  `previous.truncated_to_days`. Aujourd'hui est partiel et se lirait comme une baisse face à
-  un jour entier. Le premier jour d'une période, il n'y a aucun jour clos : toutes les
-  tendances valent `unknown`, les listes `new`, `gone`, `up` et `down` sont vides, la période
-  précédente n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le classement
-  gardent le volume partiel d'aujourd'hui et sont signalés en cours par `period.in_progress`.
+- **Comparer.** Une tendance compare des détections, jamais l'I/O évitable, que les tuiles et le
+  classement montrent toujours comme contexte. Les détections sont un taux rapporté à une
+  exposition : les traces où apparaît le service du finding, sur ses sources et sur les mêmes jours
+  (`exposure: "service"`). À défaut, l'exposition est le trafic total analysé
+  (`exposure: "total"`), et à défaut encore, les sources couvertes chaque jour clos
+  (`exposure: "days"`, `normalized: false`). Avec du trafic, une période en cours compte le jour
+  en cours d'un côté et autant de premiers jours de la période précédente de l'autre : un jour
+  partiel est rapporté à un taux, il ne se lit pas comme une baisse. Sans trafic, elle compare ses
+  jours clos, du premier jour à hier, au même nombre de premiers jours de la période précédente,
+  indiqué dans `previous.truncated_to_days`. Le premier jour d'une période, toutes les tendances
+  valent `unknown`, les listes `new`, `gone`, `up` et `down` sont vides, la période précédente
+  n'est pas lue et `truncated_to_days` vaut `0`. Les tuiles et le classement gardent le volume
+  partiel d'aujourd'hui et sont signalés en cours par `period.in_progress`.
 - **Classement.** Les findings non acquittés seulement. D'abord ceux qui ont des I/O
   évitables sur la période, par ce volume, puis les autres par sévérité (critical, warning,
   info) ; à égalité, le finding le plus souvent détecté, puis la signature. `rank` commence à
   `1`. La vue `tech` liste les findings classés jusqu'au plafond ci-dessous, `pilotage` les cinq
   premiers ; `more_priorities` compte le reste dans l'une et l'autre vue.
-- **Tendances.** Chaque finding classé est `new` (absent de la période précédente), `up`,
-  `down` ou `flat` face à son propre volume de la période précédente, `change` étant l'écart
-  relatif. La mesure est l'I/O évitable quand l'un des deux côtés en a, les détections sinon.
-  `Hub:Recaps:MovementThreshold` (`0.2` par défaut, au-dessus de `0` et au plus `10`) est
-  l'écart à partir duquel un finding vaut `up` ou `down`. Un finding que les données ne
-  permettent pas de comparer, ou vu aujourd'hui seulement, vaut `unknown`, jamais `up` ni `down`.
+- **Tendances.** Chaque finding classé est `new` (absent de la période précédente), `up`, `down`,
+  `flat`, `not_enough_data`, `not_comparable` ou `unknown`. Sachant les détections des deux
+  périodes, le compte courant suit une loi binomiale, et le Hub applique le test conditionnel exact
+  (Przyborowski & Wilenski 1940) : la p-value centrale, et l'intervalle de Clopper-Pearson ramené à
+  un rapport de taux, à 95 % (Fay 2010). Le finding vaut `up` quand tout l'intervalle est au-dessus
+  de 1, `down` quand il est en dessous, et `flat` sinon. Sous un plancher de détections, le test ne
+  pourrait jamais atteindre 5 %, et le finding vaut `not_enough_data` : le plancher est le plus
+  petit total `n` tel que `max(θ, 1 − θ)^n` passe sous 2,5 %, `θ` étant la part de l'exposition
+  qui revient à la période courante, soit 6 à exposition égale. Des jours plus dispersés qu'un
+  compte de Poisson élargissent l'intervalle en échelle logarithmique de `√φ`, `φ` étant le
+  chi-deux de Pearson des comptes quotidiens face au taux de chaque période, par degré de liberté,
+  jamais sous 1. Un finding vaut `not_comparable` quand le seuil de son propre détecteur a changé
+  sur les jours comparés : `n_plus_one_threshold` ou `n_plus_one_window_ms` pour `n_plus_one_*`,
+  le seuil lent, fanout, chatty, pool ou serialized pour le type qui lui correspond, aucun pour
+  `redundant_*`. Un finding sans détection d'un côté comme de l'autre, ou sans exposition que les
+  données puissent donner, vaut `unknown`, jamais `up` ni `down`. `rate_ratio`, `ci_low`,
+  `ci_high`, `p_value`, `normalized` et `exposure` portent le test pour `up`, `down`, `flat` et
+  `not_enough_data`, et sont absents sinon. `rate_ratio` est absent quand rien n'a été détecté
+  avant, et `ci_high` quand l'intervalle n'a pas de borne haute. `p_value` est la p-value exacte,
+  non ajustée par `φ`. `change` vaut `rate_ratio − 1`.
 - **Mouvements.** `new`, `up` et `down` suivent les tendances, dans l'ordre du classement.
   `gone` liste les findings non acquittés de la période précédente que la courante ne
   contient plus du tout, un finding acquitté n'étant pas parti, dans leur classement précédent,
@@ -793,10 +813,13 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   partielle. Elles ne figurent que si chaque jour chiffré porte ses deux bornes (perf-sentinel
   0.51.0 et au-delà). `co2_basis` vaut `proxy` quand tous les jours chiffrés viennent du proxy
   d'E/S non calibré, d'incertitude ×/÷10, `mixed` quand les jours mêlent des modèles d'énergie,
-  et `null` sinon ou si on l'ignore. `co2_trend` et `co2_change` comparent les totaux non
-  arrondis des deux périodes au seuil de mouvement, comme le `trend` et le `change` d'une
-  priorité, et seulement entre deux totaux complets : `null` dès qu'une des périodes a une source
-  sans coefficient. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
+  et `null` sinon ou si on l'ignore. `co2_trend` compare la plage des jours clos à celle de la
+  période précédente, chaque borne arrondie comme la tuile l'arrondit : `up` quand la borne basse
+  passe au-dessus de la borne haute précédente, `down` quand la borne haute passe sous la borne
+  basse précédente, `flat` quand les deux plages se recouvrent. `co2_change` est l'écart relatif
+  des totaux centraux non arrondis. Les deux valent `null` sauf entre deux totaux complets qui
+  portent une plage : dès qu'une des périodes a une source sans coefficient, ou un jour chiffré
+  sans bornes. `previous_co2_low_grams` et `previous_co2_high_grams` donnent la plage de la
   période précédente. Les sept champs sont absents d'un rapport figé avant eux.
 - **Actions et confirmation.** Une priorité porte son `action` (statut, responsable, `owner_display`,
   dates et, en `tech`, les `events`). Une action `done` est jugée sur les jours après celui où elle a

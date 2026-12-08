@@ -672,24 +672,42 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   while one value or none is chosen, so a script that reads `filters` and a report stored before
   the lists read exactly as they did. A subscription's frozen report also carries
   `excluded_services[]`, sorted, the services its `ExcludedServices` leaves out, absent when none is.
-- **Comparing.** A period in progress is compared on its closed days: `FromDay` to
-  yesterday against the same number of first days of the previous period, reported in
-  `previous.truncated_to_days`. Today is partial and would read as a drop against a full
-  day. On the first day of a period there is no closed day: every trend is `unknown`, the
-  `new`, `gone`, `up` and `down` lists are empty, the previous period is not read and
-  `truncated_to_days` is `0`. The tiles and the ranking keep today's partial volume and
-  are labelled in progress by `period.in_progress`.
+- **Comparing.** A trend compares detections, never the avoidable I/O, which the tiles and the
+  ranking still show as context. The detections are a rate over an exposure: the traces the
+  finding's service appeared in, at its sources and on the same days (`exposure: "service"`).
+  Failing that, the exposure is all the traces analyzed (`exposure: "total"`), and failing that,
+  the sources covered on each closed day (`exposure: "days"`, `normalized: false`). With traffic,
+  a period in progress counts today on one side and as many first days of the previous period on
+  the other, so a partial day is set against a rate, not read as a drop. Without traffic, it
+  compares its closed days, `FromDay` to yesterday, against the same number of first days of the
+  previous period, reported in `previous.truncated_to_days`. On the first day of a period every
+  trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous period is
+  not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's partial volume
+  and are labelled in progress by `period.in_progress`.
 - **Ranking.** Unacknowledged findings only. First those with avoidable I/O on the period,
   by that volume, then the others by severity (critical, warning, info); ties go to the
   finding detected more often, then to the signature. `rank` starts at `1`. The `tech` view
   lists the ranked findings up to the cap below, `pilotage` the first five; `more_priorities`
   counts the rest in either view.
-- **Trends.** Each ranked finding is `new` (absent from the previous period), `up`, `down`
-  or `flat` against its own volume in the previous period, `change` being the relative
-  difference. The metric is the avoidable I/O when either side has it, the detections
-  otherwise. `Hub:Recaps:MovementThreshold` (default `0.2`, above `0` and at most `10`)
-  is the change past which a finding reads `up` or `down`. A finding the data cannot
-  compare, or seen today only, reads `unknown`, never `up` or `down`.
+- **Trends.** Each ranked finding is `new` (absent from the previous period), `up`, `down`,
+  `flat`, `not_enough_data`, `not_comparable` or `unknown`. Given the detections of both
+  periods, the current count is binomial, and the Hub runs the exact conditional test
+  (Przyborowski & Wilenski 1940): the central p-value, and the Clopper-Pearson interval mapped
+  back to a rate ratio, at 95 % (Fay 2010). The finding reads `up` when the whole interval lies
+  above 1, `down` when it lies below 1, and `flat` otherwise. Under a floor of detections the
+  test could never reach 5 %, and the finding reads `not_enough_data`: the floor is the smallest
+  total `n` with `max(θ, 1 − θ)^n` under 2.5 %, `θ` being the current period's share of the
+  exposure, so 6 at equal exposures. Days more scattered than a Poisson count widen the interval
+  on the log scale by `√φ`, `φ` being the Pearson chi-square of the daily counts against each
+  period's own rate, per degree of freedom, never below 1. A finding reads `not_comparable` when
+  its own detector's threshold changed over the days compared: `n_plus_one_threshold` or
+  `n_plus_one_window_ms` for `n_plus_one_*`, the slow, fanout, chatty, pool or serialized
+  threshold for the matching type, none for `redundant_*`. One with no detection on either side,
+  or without an exposure the data can give, reads `unknown`, never `up` or `down`. `rate_ratio`,
+  `ci_low`, `ci_high`, `p_value`, `normalized` and `exposure` carry the test for `up`, `down`,
+  `flat` and `not_enough_data`, and are absent otherwise. `rate_ratio` is absent when nothing was
+  detected before, and `ci_high` when the interval has no upper end. `p_value` is the exact
+  p-value, not adjusted by `φ`. `change` is `rate_ratio − 1`.
 - **Movements.** `new`, `up` and `down` follow the trends, in ranking order. `gone` lists the
   unacknowledged findings of the previous period that the current period does not hold at
   all, an acknowledged finding not being gone, in their previous ranking, with the trend
@@ -735,9 +753,12 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   are present only when every priced day carries both bounds (perf-sentinel 0.51.0 and later).
   `co2_basis` is `proxy` when every priced day comes from the uncalibrated I/O proxy, whose
   uncertainty is ×/÷10, `mixed` when the days combine energy models, and `null` otherwise or
-  when unknown. `co2_trend` and `co2_change` compare the unrounded totals of the two periods
-  with the movement threshold, as a priority's `trend` and `change` do, and only between two
-  whole totals: `null` when either period has a source without a coefficient. `previous_co2_low_grams`
+  when unknown. `co2_trend` compares the range of the closed days with the previous period's,
+  each bound rounded as the tile rounds it: `up` when the low bound lies above the previous
+  high bound, `down` when the high bound lies under the previous low bound, `flat` when the two
+  ranges overlap. `co2_change` is the relative change of the unrounded central totals. Both are
+  `null` unless both totals are whole and carry a range: when either period has a source
+  without a coefficient, or a priced day without bounds. `previous_co2_low_grams`
   and `previous_co2_high_grams` give the previous period's range. All seven are absent from a
   report frozen before them.
 - **Actions and confirmation.** A priority carries its `action` (status, owner, `owner_display`,

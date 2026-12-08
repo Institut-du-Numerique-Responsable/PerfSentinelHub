@@ -3465,7 +3465,7 @@
     }
 
     /**
-     * The previous period's carbon figure with its own range, then how the unrounded totals compared
+     * The previous period's carbon figure with its own range, then how the two ranges compared
      * (`trendText`) when the Hub could compare them; null with no figure.
      * @param {number | null | undefined} grams
      * @param {number | null | undefined} low

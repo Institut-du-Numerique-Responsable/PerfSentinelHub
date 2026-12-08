@@ -137,7 +137,7 @@ public static class RecapText
     }
 
     /// <summary>
-    ///     The previous period's carbon figure with its own range, then how the unrounded totals compared
+    ///     The previous period's carbon figure with its own range, then how the two ranges compared
     ///     (<see cref="Trend" />) when the Hub could compare them, as <c>co2Previous</c> writes it; null with no figure.
     /// </summary>
     public static string? Co2Previous(double? grams, double? low, double? high, string? trend, double? change,
