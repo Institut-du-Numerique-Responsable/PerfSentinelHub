@@ -164,16 +164,57 @@ public static class RecapText
                 (CountName, days.ToString(CultureInfo.InvariantCulture)))));
     }
 
-    public static string Trend(string trend, double? change, string lang = HubLang.En)
+    /// <summary>
+    ///     A row's trend as a person reads it: a word, or the relative change as a signed percentage. The two
+    ///     trends the test could not read have plainer words in the Management <paramref name="view" />.
+    /// </summary>
+    public static string Trend(string trend, double? change, string lang = HubLang.En, string view = RecapViewNames.Tech)
     {
-        if (trend is not ("new" or "gone" or "flat" or "up" or "down"))
+        if (trend is not ("new" or "gone" or "flat" or "up" or "down" or "not_enough_data" or "not_comparable"))
             return "";
         if (trend is not ("up" or "down") || change is not { } value)
-            return T(lang, "recap.trend." + trend);
+            return T(lang,
+                "recap.trend." + trend +
+                (view == RecapViewNames.Pilotage && trend is "not_enough_data" or "not_comparable" ? ".pilotage" : ""));
         // The cast to long also turns -0 into 0, as String(-0) does in JavaScript.
         var percent = (long)Math.Floor(value * 100 + 0.5);
         return (value > 0 ? "+" : "") + percent.ToString(CultureInfo.InvariantCulture) +
                (lang == HubLang.Fr ? "\u202f%" : "%");
+    }
+
+    /// <summary>
+    ///     What a trend chip says when read closely, as <c>trendTitle</c> writes it: the traffic the detections
+    ///     were set against and, in the engineering view, the rate ratio with its 95% interval, which reads
+    ///     <c>no upper limit</c> when it has no upper end. A trend the test did not run on, a report frozen before
+    ///     the statistics (no <paramref name="exposure" />) and a figure that is not a number leave less: the basis
+    ///     alone, then the plain title. The server drops the exposure from the Management view, so the basis
+    ///     never reaches it in practice.
+    /// </summary>
+    public static string TrendTitle(string trend, double? ratio, double? low, double? high, string? exposure,
+        string view, string lang)
+    {
+        if (trend is not ("up" or "down" or "flat" or "not_enough_data") ||
+            exposure is not ("service" or "total" or "days"))
+            return T(lang, "recap.trend.title");
+        var basis = ("basis", T(lang, "recap.trend.basis." + exposure));
+        if (view == RecapViewNames.Pilotage || Finite(ratio) is not { } factor || Finite(low) is not { } from)
+            return T(lang, "recap.trend.title.basis", basis);
+        return T(lang, "recap.trend.title.stats", basis, ("ratio", Significant(factor, lang)),
+            ("low", Significant(from, lang)),
+            ("high", Finite(high) is { } to ? Significant(to, lang) : T(lang, "recap.trend.unbounded")));
+    }
+
+    // The JSON never carries an infinity or a NaN, but a title that printed one would read as a bug.
+    private static double? Finite(double? value)
+    {
+        return value is { } number && double.IsFinite(number) ? number : null;
+    }
+
+    // Two significant figures, as toPrecision(2) writes them, in the language's own digits.
+    private static string Significant(double value, string lang)
+    {
+        return Number(
+            double.Parse(value.ToString("E1", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture), lang);
     }
 
     public static string Confirmation(string? state, string view = "tech", string lang = HubLang.En)

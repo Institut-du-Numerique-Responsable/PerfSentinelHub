@@ -25,6 +25,11 @@ public sealed partial class RecapReportRendererTests
         return Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot));
     }
 
+    private static string Decoded(string html)
+    {
+        return WebUtility.HtmlDecode(html);
+    }
+
     private static string Management()
     {
         return Html(RecapViews.Frozen(RecapSnapshots.Distinctive()));
@@ -688,6 +693,22 @@ public sealed partial class RecapReportRendererTests
     }
 
     [Fact]
+    public void The_hint_of_a_period_in_progress_says_trends_follow_the_traffic_in_words_each_view_can_read()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        var open = snapshot with { Period = snapshot.Period with { InProgress = true } };
+
+        Assert.Contains(", trends per trace where the traffic is known", Visible(Html(open)),
+            StringComparison.Ordinal);
+        Assert.Contains(", trends set against the traffic where it is known", Visible(Html(RecapViews.Frozen(open))),
+            StringComparison.Ordinal);
+        Assert.Contains(", tendances rapportées au trafic quand il est connu",
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(RecapViews.Frozen(open), HubLang.Fr))),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("trends per trace", Visible(Html(snapshot)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_io_tile_of_a_period_in_progress_adds_the_closed_days_it_compares()
     {
         var snapshot = RecapSnapshots.Distinctive();
@@ -760,6 +781,92 @@ public sealed partial class RecapReportRendererTests
         Assert.Equal("400\u00a0g à 20\u00a0kg",
             Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
         Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
+    }
+
+    private static RecapSnapshot WithTestedTrend()
+    {
+        var snapshot = RecapSnapshots.Distinctive();
+        return snapshot with
+        {
+            Priorities =
+            [
+                snapshot.Priorities[0] with
+                {
+                    Trend = "down", Change = -0.5, RateRatio = 0.5, CiLow = 0.3144, CiHigh = 0.7952,
+                    PValue = 0.001, Normalized = true, Exposure = "service"
+                }
+            ],
+            Movements = snapshot.Movements with
+            {
+                Down =
+                [
+                    RecapSnapshots.Move() with
+                    {
+                        Trend = "down", Change = -0.5, RateRatio = 0.5, CiLow = 0.3144, CiHigh = null,
+                        Normalized = false, Exposure = "days"
+                    }
+                ]
+            }
+        };
+    }
+
+    [Fact]
+    public void A_trend_title_gives_the_ratio_and_the_interval_and_a_reader_who_hears_it_gets_them_too()
+    {
+        var html = Decoded(Html(WithTestedTrend()));
+
+        const string title = "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.31 to 0.8";
+        Assert.Contains("data-trend=\"down\" title=\"" + title + "\">-50%<span class=\"visually-hidden\"> " + title +
+                        "</span></span>", html, StringComparison.Ordinal);
+        // A move without an upper end says so, and never prints one.
+        Assert.Contains("Detections per covered day, not normalised on traffic, against the previous period: ×0.5, " +
+                        "95% interval 0.31 to no upper limit", html, StringComparison.Ordinal);
+        var visible = Visible(html);
+        Assert.DoesNotContain("Infinity", visible, StringComparison.Ordinal);
+        Assert.DoesNotContain("NaN", visible, StringComparison.Ordinal);
+        Assert.Contains(".visually-hidden", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_trend_frozen_before_the_statistics_keeps_its_plain_title_and_adds_no_hidden_text()
+    {
+        var html = Decoded(Html(RecapSnapshots.Distinctive()));
+
+        Assert.Contains("data-trend=\"up\" title=\"against the previous period\">+35%</span>", html,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("<span class=\"visually-hidden\">", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_trend_title_reads_in_french()
+    {
+        var html = Decoded(Encoding.UTF8.GetString(RecapReportRenderer.Render(WithTestedTrend(), HubLang.Fr)));
+
+        Assert.Contains("Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, " +
+                        "intervalle à 95\u202f% de 0,31 à 0,8", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_management_report_words_a_trend_without_enough_data_plainly_and_drops_the_statistics()
+    {
+        var tested = WithTestedTrend();
+        var snapshot = tested with
+        {
+            Priorities = [tested.Priorities[0] with { Trend = "not_enough_data", Change = 1.5, RateRatio = 2.5 }]
+        };
+
+        var html = Decoded(Html(RecapViews.Frozen(snapshot)));
+        var french = Decoded(Encoding.UTF8.GetString(RecapReportRenderer.Render(RecapViews.Frozen(snapshot), HubLang.Fr)));
+
+        Assert.Contains("data-trend=\"not_enough_data\" title=\"against the previous period\">too little to compare</span>",
+            html, StringComparison.Ordinal);
+        Assert.Contains(">trop peu pour comparer</span>", french, StringComparison.Ordinal);
+        Assert.DoesNotContain("95% interval", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("visually-hidden\">", html, StringComparison.Ordinal);
+        // The engineering report names the cause and keeps the figures.
+        Assert.Contains("data-trend=\"not_enough_data\" title=\"Detections per trace of the service, against the " +
+                        "previous period: ×2.5, 95% interval 0.31 to 0.8\">too few detections<span",
+            Decoded(Html(snapshot)), StringComparison.Ordinal);
     }
 
     [Fact]

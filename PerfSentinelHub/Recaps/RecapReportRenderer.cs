@@ -316,9 +316,10 @@ public static partial class RecapReportRenderer
         var snapshot = page.Snapshot;
         var management = page.Management;
         var all = snapshot.Priorities;
+        var closedKey = management ? "recap.prio.hint.closed.pilotage" : "recap.prio.hint.closed";
         var hint = page.T("recap.prio.hint", ("io", RecapText.IoInSentence(snapshot.View, page.Lang))) +
                    (management ? "" : page.T("recap.prio.hint.co2")) +
-                   (snapshot.Period.InProgress ? page.T("recap.prio.hint.closed") : "");
+                   (snapshot.Period.InProgress ? page.T(closedKey) : "");
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.prio.overline")))
             .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.prio.title"))).Append(SmallStart)
             .Append(E(hint)).Append("</small></h2>\n");
@@ -535,17 +536,21 @@ public static partial class RecapReportRenderer
                 .Append(SpanEnd);
         }
 
-        html.Append(TrendHtml(page, priority.Trend, priority.Change)).Append(DivEndLine);
+        html.Append(TrendHtml(page, priority.Trend, priority.Change, priority.RateRatio, priority.CiLow,
+            priority.CiHigh, priority.Exposure)).Append(DivEndLine);
     }
 
-    private static string TrendHtml(Page page, string trend, double? change)
+    // The title says how the Hub compared the periods. With a basis it also goes in text a screen reader reads,
+    // since a title alone shows to a pointer only.
+    private static string TrendHtml(
+        Page page, string trend, double? change, double? ratio, double? low, double? high, string? exposure)
     {
-        var text = RecapText.Trend(trend, change, page.Lang);
-        return text.Length == 0
-            ? ""
-            : "<span class=\"trend\" data-trend=\"" + E(trend) +
-              "\" title=\"" + E(page.T("recap.trend.title")) + "\">" +
-              E(text) + SpanEnd;
+        var text = RecapText.Trend(trend, change, page.Lang, page.Snapshot.View);
+        if (text.Length == 0)
+            return "";
+        var title = RecapText.TrendTitle(trend, ratio, low, high, exposure, page.Snapshot.View, page.Lang);
+        return "<span class=\"trend\" data-trend=\"" + E(trend) + "\" title=\"" + E(title) + "\">" + E(text) +
+               (exposure is null ? "" : "<span class=\"visually-hidden\"> " + E(title) + SpanEnd) + SpanEnd;
     }
 
     // ---- the folded technical detail (engineering)
@@ -787,7 +792,9 @@ public static partial class RecapReportRenderer
                 html.Append("<span class=\"chip\">").Append(E(RecapText.Type(item.FindingType, page.Lang)))
                     .Append("</span><span class=\"strong\">").Append(E(item.Service))
                     .Append("</span><span class=\"endpoint\">").Append(E(item.Endpoint ?? "")).Append(SpanEnd);
-            html.Append(SpanEnd).Append(TrendHtml(page, item.Trend, item.Change)).Append("</li>");
+            html.Append(SpanEnd)
+                .Append(TrendHtml(page, item.Trend, item.Change, item.RateRatio, item.CiLow, item.CiHigh, item.Exposure))
+                .Append("</li>");
         }
 
         html.Append("</ul>");

@@ -3727,16 +3727,65 @@
     }
 
     /**
-     * A row's trend as a person reads it: a word, or the relative change as a signed percentage.
-     * @param {string} trend `new`, `up`, `down`, `flat`, `gone` or `unknown`
+     * A row's trend as a person reads it: a word, or the relative change as a signed percentage. The two
+     * trends the test could not read have plainer words in the Management view.
+     * @param {string} trend `new`, `up`, `down`, `flat`, `gone`, `not_enough_data`, `not_comparable` or `unknown`
      * @param {number | null | undefined} change
+     * @param {string} [view] `pilotage` for the Management words
      * @returns {string}
      */
-    function trendText(trend, change) {
-        if (['new', 'gone', 'flat', 'up', 'down'].indexOf(trend) < 0) return '';
-        if (trend !== 'up' && trend !== 'down' || change === null || change === undefined) return t('recap.trend.' + trend);
+    function trendText(trend, change, view) {
+        if (['new', 'gone', 'flat', 'up', 'down', 'not_enough_data', 'not_comparable'].indexOf(trend) < 0) return '';
+        if (trend !== 'up' && trend !== 'down' || change === null || change === undefined) {
+            const plain = view === 'pilotage' && (trend === 'not_enough_data' || trend === 'not_comparable');
+            return t('recap.trend.' + trend + (plain ? '.pilotage' : ''));
+        }
         // The narrow space by hand, as pct writes it.
         return (change > 0 ? '+' : '') + Math.round(change * 100) + (LANG === 'fr' ? '\u202f%' : '%');
+    }
+
+    /**
+     * What a trend chip says when read closely, as RecapText.TrendTitle: the traffic the detections were set
+     * against and, in the engineering view, the rate ratio with its 95% interval, `no upper limit` when it has
+     * no upper end. A trend the test did not run on, a report frozen before the statistics (no exposure) and a
+     * figure that is not a number leave less: the basis alone, then the plain title. The server drops the
+     * exposure from the Management view, so the basis never reaches it in practice.
+     * @param {{trend: string, rate_ratio?: number | null, ci_low?: number | null, ci_high?: number | null, exposure?: string | null}} item
+     * @param {string} [view] `pilotage` for the Management words
+     * @returns {string}
+     */
+    function trendTitle(item, view) {
+        if (['up', 'down', 'flat', 'not_enough_data'].indexOf(item.trend) < 0
+            || ['service', 'total', 'days'].indexOf(item.exposure) < 0) return t('recap.trend.title');
+        const basis = t('recap.trend.basis.' + item.exposure);
+        const ratio = finiteOrNull(item.rate_ratio);
+        const low = finiteOrNull(item.ci_low);
+        const high = finiteOrNull(item.ci_high);
+        if (view === 'pilotage' || ratio === null || low === null) return t('recap.trend.title.basis', {basis: basis});
+        return t('recap.trend.title.stats', {
+            basis: basis,
+            ratio: significant(ratio),
+            low: significant(low),
+            high: high === null ? t('recap.trend.unbounded') : significant(high)
+        });
+    }
+
+    /**
+     * The JSON never carries an infinity or a NaN, but a title that printed one would read as a bug.
+     * @param {number | null | undefined} value
+     * @returns {number | null}
+     */
+    function finiteOrNull(value) {
+        return typeof value === 'number' && Number.isFinite(value) ? value : null;
+    }
+
+    /**
+     * Two significant figures, in the shown language's own digits.
+     * @param {number} value
+     * @returns {string}
+     */
+    function significant(value) {
+        return num(Number(value.toPrecision(2)));
     }
 
     /**
@@ -5935,6 +5984,7 @@
         co2Tail,
         co2Previous,
         trendText,
+        trendTitle,
         hasAvoidableVolume,
         dividesBefore,
         isSqlFinding,

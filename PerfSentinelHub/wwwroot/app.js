@@ -8948,9 +8948,10 @@
         const management = snapshot.view === 'pilotage';
         const all = snapshot.priorities;
         const shown = management || state.recapShowAll ? all : all.slice(0, RECAP_FIRST_PAGE);
+        const closedKey = management ? 'recap.prio.hint.closed.pilotage' : 'recap.prio.hint.closed';
         const hint = t('recap.prio.hint', {io: recapIoLower(snapshot)})
             + (management ? '' : t('recap.prio.hint.co2'))
-            + (snapshot.period.in_progress ? t('recap.prio.hint.closed') : '');
+            + (snapshot.period.in_progress ? t(closedKey) : '');
         const max = all.length && all[0].avoidable_io_ops ? all[0].avoidable_io_ops : 0;
         const list = el('ol', {class: 'recap-list'});
         shown.forEach(function (/** @type {RecapPriority} */ priority, /** @type {number} */ index) {
@@ -9126,19 +9127,21 @@
         ]);
     }
 
+    // The title says how the periods were compared. With a basis it also goes in text a screen reader reads,
+    // since a title alone shows to a pointer only.
     /**
      * @param {RecapPriority} item
+     * @param {boolean} management
      */
-    function recapTrend(item) {
-        const text = PSL.trendText(item.trend, item.change);
-        return text
-            ? el('span', {
-                class: 'recap-trend',
-                'data-trend': item.trend,
-                title: t('recap.trend.title'),
-                text: text
-            })
-            : null;
+    function recapTrend(item, management) {
+        const view = management ? 'pilotage' : 'tech';
+        const text = PSL.trendText(item.trend, item.change, view);
+        if (!text) return null;
+        const title = PSL.trendTitle(item, view);
+        return el('span', {class: 'recap-trend', 'data-trend': item.trend, title: title}, [
+            document.createTextNode(text),
+            item.exposure ? el('span', {class: 'visually-hidden', text: ' ' + title}) : null
+        ]);
     }
 
     /**
@@ -9155,7 +9158,7 @@
                     class: 'recap-figure-u',
                     text: t(management ? 'recap.figure.none' : 'recap.co2.no_avoidable_io')
                 }),
-                recapTrend(priority)
+                recapTrend(priority, management)
             ]);
         }
         const share = max > 0 ? Math.max(2, Math.round(priority.avoidable_io_ops / max * 100)) : 2;
@@ -9163,7 +9166,7 @@
             el('span', {class: 'recap-figure-n', text: PSL.recapCount(priority.avoidable_io_ops)}),
             el('span', {class: 'recap-figure-u', text: lower}),
             el('span', {class: 'recap-bar', 'aria-hidden': 'true'}, [el('i', {style: 'width:' + share + '%'})]),
-            recapTrend(priority)
+            recapTrend(priority, management)
         ]);
     }
 
@@ -10330,7 +10333,7 @@
                 el('span', {class: 'recap-endpoint', text: item.endpoint})
             ]);
         const repeats = item.trend === group && item.change == null;
-        return el('li', {}, [who, repeats ? null : recapTrend(item), ...(management ? [] : recapJiraResume(item, group))]);
+        return el('li', {}, [who, repeats ? null : recapTrend(item, management), ...(management ? [] : recapJiraResume(item, group))]);
     }
 
     /**

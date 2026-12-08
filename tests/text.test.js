@@ -822,7 +822,7 @@ const RECAP_HELPERS = ["serviceParts", "namesService", "readRecapRoute", "recapH
     "recapPilotageSteps", "guidePeriodStep", "guideIoStep", "guideCo2Step", "guideOpenStep", "guideTableStep",
     "guideRowStep", "guideMovedStep", "recapFiltered", "techText", "techStep", "recapTechSteps", "techPeriodStep",
     "techIoStep", "techCo2Step", "techActionsStep", "techTableStep", "techRowStep", "techFixStep", "techSqlStep", "techActStep",
-    "techMovedStep", "co2Parts", "co2Text", "co2Tail", "hasAvoidableVolume", "dividesBefore", "trendText", "confirmationLabel", "periodText", "incompleteText", "notesText", "httpUrl", "localTime", "recapPlain",
+    "techMovedStep", "co2Parts", "co2Text", "co2Tail", "hasAvoidableVolume", "dividesBefore", "trendText", "trendTitle", "confirmationLabel", "periodText", "incompleteText", "notesText", "httpUrl", "localTime", "recapPlain",
     "screenText", "rangeNotes", "newSteps", "newRangeStep", "newTracesStep", "newFetchStep", "newCostStep",
     "newSubmitStep", "recentSteps", "runSteps", "runOutcomeStep", "reportGoneView", "reportSteps", "sourcesSteps",
     "incidentsSteps", "correlationsSteps", "disclosureNoteTexts", "disclosuresSteps", "disclosureSteps",
@@ -869,6 +869,9 @@ test("Management_copy_carries_no_technical_word, in French", () => inLang("fr", 
         PSL.co2Text(null, 0, "no_coefficient", "pilotage"),
         PSL.co2Text(null, 0, "no_avoidable_io", "pilotage"),
         ...["confirmed", "contradicted", "came_back", "awaiting"].map((state) => PSL.confirmationLabel(state, "pilotage")),
+        ...["new", "gone", "flat", "up", "down", "not_enough_data", "not_comparable"]
+            .map((trend) => PSL.trendText(trend, null, "pilotage")),
+        PSL.trendTitle({trend: "flat"}, "pilotage"),
         PSL.recapTruncatedText("pilotage"),
         PSL.recapSourcesNote(["svc-quiet"], "pilotage"),
         PSL.recapLateNote(["svc-quiet"]),
@@ -891,10 +894,10 @@ test("Management_copy_carries_no_technical_word, in French", () => inLang("fr", 
         // app.js: the Management screen's own words.
         ...["recap.prio.more.one", "recap.prio.more.other", "recap.view.pilotage", "recap.view.tech",
             "recap.prio.divider.pilotage", "recap.figure.none", "recap.tile.acked.pilotage.one",
-            "recap.tile.acked.pilotage.other", "recap.label.pilotage.io_lower", "recap.prio.hint", "recap.title",
-            "recap.sub", "recap.moves.nothing", "recap.moves.none_closed", "recap.where", "recap.where.move",
-            "recap.where.move.at", "recap.tile.co2", "recap.tile.io.closed.one", "recap.tile.io.closed.other",
-            "recap.tile.actions.checked", "recap.tile.actions.open",
+            "recap.tile.acked.pilotage.other", "recap.label.pilotage.io_lower", "recap.prio.hint",
+            "recap.prio.hint.closed.pilotage", "recap.title", "recap.sub", "recap.moves.nothing",
+            "recap.moves.none_closed", "recap.where", "recap.where.move", "recap.where.move.at", "recap.tile.co2",
+            "recap.tile.io.closed.one", "recap.tile.io.closed.other", "recap.tile.actions.checked", "recap.tile.actions.open",
             "recap.state.not_taken", "recap.state.done_with", "recap.when.done", "recap.when.updated"]
             // A placeholder names a value, not a word the reader meets.
             .map(key => PSL.t(key).replace(/{\w+}/g, "x"))
@@ -953,6 +956,21 @@ test("the recap's figures and words read in the shown language", () => inLang("f
     assert.equal(PSL.trendText("new", null), "nouveau");
     assert.equal(PSL.trendText("gone", null), "disparu");
     assert.equal(PSL.trendText("unknown", null), "");
+    assert.equal(PSL.trendText("not_enough_data", null), "trop peu de détections");
+    assert.equal(PSL.trendText("not_comparable", null), "seuils modifiés");
+    assert.equal(PSL.trendText("not_enough_data", null, "pilotage"), "trop peu pour comparer");
+    assert.equal(PSL.trendText("not_comparable", null, "pilotage"), "réglages modifiés");
+    const tested = {trend: "down", rate_ratio: 0.5, ci_low: 0.3144, ci_high: 0.7952, exposure: "service"};
+    assert.equal(PSL.trendTitle(tested, "tech"), "Détections par trace du service, par rapport à la période précédente"
+        + "\u00a0: \u00d70,5, intervalle à 95\u202f% de 0,31 à 0,8");
+    assert.equal(PSL.trendTitle({...tested, ci_high: null, exposure: "total"}, "tech"),
+        "Détections par trace, normalisées sur le trafic total, par rapport à la période précédente"
+        + "\u00a0: \u00d70,5, intervalle à 95\u202f% de 0,31 à sans borne haute");
+    assert.equal(PSL.trendTitle({...tested, rate_ratio: 12.34, ci_low: 0, ci_high: 1234.5, exposure: "days"}, "tech"),
+        "Détections par jour couvert, sans normalisation sur le trafic, par rapport à la période précédente"
+        + "\u00a0: \u00d712, intervalle à 95\u202f% de 0 à 1\u202f200");
+    assert.equal(PSL.trendTitle(tested, "pilotage"), "par rapport à la période précédente, par trace du service");
+    assert.equal(PSL.trendTitle({trend: "up", change: 0.35}, "tech"), "par rapport à la période précédente");
     assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée par le moteur");
     assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète d'observation");
     assert.equal(PSL.periodText({kind: "week", from: "2026-10-26", to: "2026-11-01", in_progress: true}),

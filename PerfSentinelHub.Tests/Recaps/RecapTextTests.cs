@@ -1,3 +1,4 @@
+using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Recaps;
 
@@ -65,9 +66,79 @@ public sealed class RecapTextTests
     [InlineData("new", null, "new")]
     [InlineData("gone", null, "gone")]
     [InlineData("unknown", null, "")]
+    [InlineData("not_enough_data", null, "too few detections")]
+    [InlineData("not_enough_data", 0.5, "too few detections")]
+    [InlineData("not_comparable", null, "thresholds changed")]
     public void Trend_matches_the_launcher(string trend, double? change, string expected)
     {
         Assert.Equal(expected, RecapText.Trend(trend, change));
+    }
+
+    [Theory]
+    [InlineData("not_enough_data", "en", "too little to compare")]
+    [InlineData("not_comparable", "en", "settings changed")]
+    [InlineData("not_enough_data", "fr", "trop peu pour comparer")]
+    [InlineData("not_comparable", "fr", "réglages modifiés")]
+    [InlineData("up", "en", "+35%")]
+    public void The_management_view_words_the_new_trends_plainly(string trend, string lang, string expected)
+    {
+        Assert.Equal(expected, RecapText.Trend(trend, 0.35, lang, RecapViewNames.Pilotage));
+    }
+
+    [Theory]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×0.5, 95% interval 0.31 to 0.8")]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage", "en",
+        "against the previous period, per trace of the service")]
+    [InlineData("up", 2.5, 1.4, null, "total", "tech", "en",
+        "Detections per trace, normalised on the total traffic, against the previous period: ×2.5, 95% interval 1.4 to no upper limit")]
+    [InlineData("up", 2.0, 1.5, double.PositiveInfinity, "total", "tech", "en",
+        "Detections per trace, normalised on the total traffic, against the previous period: ×2, 95% interval 1.5 to no upper limit")]
+    [InlineData("flat", 1.04, 0.9, 1.2, "days", "tech", "en",
+        "Detections per covered day, not normalised on traffic, against the previous period: ×1, 95% interval 0.9 to 1.2")]
+    [InlineData("up", 12.34, 0.0, 1234.5, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×12, 95% interval 0 to 1,200")]
+    // No ratio when nothing was detected before: the interval has nothing to say about a factor.
+    [InlineData("up", null, 1.4, 9.0, "days", "tech", "en",
+        "against the previous period, per covered day, not normalised on traffic")]
+    // A report frozen before the statistics carries no exposure.
+    [InlineData("up", null, null, null, null, "tech", "en", "against the previous period")]
+    [InlineData("new", null, null, null, null, "tech", "en", "against the previous period")]
+    // Not a trend the test ran on: the figures never show.
+    [InlineData("not_comparable", 2.0, 1.0, 3.0, "service", "tech", "en",
+        "against the previous period")]
+    public void TrendTitle_says_the_basis_and_the_interval_in_english(string trend, double? ratio, double? low,
+        double? high, string? exposure, string view, string lang, string expected)
+    {
+        Assert.Equal(expected, RecapText.TrendTitle(trend, ratio, low, high, exposure, view, lang));
+    }
+
+    [Theory]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "tech",
+        "Détections par trace du service, par rapport à la période précédente\u00a0: ×0,5, intervalle à 95\u202f% de 0,31 à 0,8")]
+    [InlineData("down", 0.5, 0.3144, 0.7952, "service", "pilotage",
+        "par rapport à la période précédente, par trace du service")]
+    [InlineData("up", 2.5, 1.4, null, "total", "tech",
+        "Détections par trace, normalisées sur le trafic total, par rapport à la période précédente\u00a0: ×2,5, intervalle à 95\u202f% de 1,4 à sans borne haute")]
+    [InlineData("up", 12.34, 0.0, 1234.5, "days", "tech",
+        "Détections par jour couvert, sans normalisation sur le trafic, par rapport à la période précédente\u00a0: ×12, intervalle à 95\u202f% de 0 à 1\u202f200")]
+    [InlineData("up", null, null, null, null, "tech", "par rapport à la période précédente")]
+    public void TrendTitle_matches_the_launcher_in_french(string trend, double? ratio, double? low, double? high,
+        string? exposure, string view, string expected)
+    {
+        Assert.Equal(expected, RecapText.TrendTitle(trend, ratio, low, high, exposure, view, HubLang.Fr));
+    }
+
+    [Theory]
+    [InlineData(double.PositiveInfinity, 1.0, double.PositiveInfinity)]
+    [InlineData(double.NaN, double.NaN, double.NaN)]
+    public void TrendTitle_never_prints_a_figure_that_is_not_a_number(double ratio, double low, double high)
+    {
+        var title = RecapText.TrendTitle("up", ratio, low, high, "service", "tech", HubLang.En);
+
+        Assert.DoesNotContain("Infinity", title, StringComparison.Ordinal);
+        Assert.DoesNotContain("NaN", title, StringComparison.Ordinal);
+        Assert.DoesNotContain("∞", title, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -313,6 +384,8 @@ public sealed class RecapTextTests
     [InlineData("new", null, "nouveau")]
     [InlineData("gone", null, "disparu")]
     [InlineData("unknown", null, "")]
+    [InlineData("not_enough_data", null, "trop peu de détections")]
+    [InlineData("not_comparable", null, "seuils modifiés")]
     public void Trend_matches_the_launcher_in_french(string trend, double? change, string expected)
     {
         Assert.Equal(expected, RecapText.Trend(trend, change, HubLang.Fr));

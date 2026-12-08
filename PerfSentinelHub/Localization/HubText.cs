@@ -50,7 +50,7 @@ public static class HubText
         ["recap.label.pilotage.moved"] = "What changed",
         ["recap.label.pilotage.io_lower"] = "unnecessary operations",
         ["recap.help.tech.period"] =
-            "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. While the period is in progress, trends compare its closed days with the same days of the previous period; today counts in the tiles only. Times elsewhere on the page are in your local time, with the zone.",
+            "A week runs Monday to Sunday and a month is a calendar month, both counted in UTC days. Trends compare detections per trace, today included, with the same days of the previous period; without traffic figures they compare closed days only. Times elsewhere on the page are in your local time, with the zone.",
         ["recap.help.tech.io"] =
             "Extra database, HTTP and messaging calls the engine counted as avoidable on this period, summed over the detections. Counted from traces, not modelled. A lower bound when traces are sampled or dropped, summed over findings that can overlap.",
         ["recap.help.tech.co2"] =
@@ -60,7 +60,7 @@ public static class HubText
         ["recap.help.tech.actions"] =
             "Declared by the team, checked by the engine: confirmed after a sealed day with no detection, still detected when it shows up after the done day.",
         ["recap.help.tech.prio"] =
-            "Findings with avoidable calls first, by volume; then the others by severity. Trends compare closed days only.",
+            "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when the 95% interval of the change in detections per trace leaves no doubt.",
         ["recap.help.tech.moved"] =
             "Gone means not detected this period: a presumption, not proof that the fix shipped.",
         ["recap.help.pilotage.period"] =
@@ -133,7 +133,18 @@ public static class HubText
         ["recap.trend.flat"] = "stable",
         ["recap.trend.up"] = "up",
         ["recap.trend.down"] = "down",
-        ["recap.trend.title"] = "against the previous period, on closed days",
+        ["recap.trend.not_enough_data"] = "too few detections",
+        ["recap.trend.not_enough_data.pilotage"] = "too little to compare",
+        ["recap.trend.not_comparable"] = "thresholds changed",
+        ["recap.trend.not_comparable.pilotage"] = "settings changed",
+        ["recap.trend.title"] = "against the previous period",
+        ["recap.trend.title.basis"] = "against the previous period, {basis}",
+        ["recap.trend.title.stats"] =
+            "Detections {basis}, against the previous period: ×{ratio}, 95% interval {low} to {high}",
+        ["recap.trend.basis.service"] = "per trace of the service",
+        ["recap.trend.basis.total"] = "per trace, normalised on the total traffic",
+        ["recap.trend.basis.days"] = "per covered day, not normalised on traffic",
+        ["recap.trend.unbounded"] = "no upper limit",
         ["recap.confirm.confirmed"] = "Confirmed by the engine",
         ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation",
         ["recap.confirm.contradicted"] = "Still detected",
@@ -144,7 +155,8 @@ public static class HubText
         ["recap.prio.title"] = "What to fix first",
         ["recap.prio.hint"] = "ranked by {io} over the period",
         ["recap.prio.hint.co2"] = ", CO2 never ranks",
-        ["recap.prio.hint.closed"] = ", trends on closed days",
+        ["recap.prio.hint.closed"] = ", trends per trace where the traffic is known",
+        ["recap.prio.hint.closed.pilotage"] = ", trends set against the traffic where it is known",
         ["recap.prio.divider.tech"] = "Below, no avoidable I/O to count: ranked by severity",
         ["recap.prio.divider.pilotage"] = "Below, slowness rather than extra work: ranked by severity",
         ["recap.prio.empty"] = "Nothing ranks in this period.",
@@ -364,7 +376,7 @@ public static class HubText
         ["recap.label.pilotage.moved"] = "Ce qui a changé",
         ["recap.label.pilotage.io_lower"] = "opérations inutiles",
         ["recap.help.tech.period"] =
-            "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Tant que la période est en cours, les tendances comparent ses jours clos aux mêmes jours de la période précédente. Le jour en cours ne compte que dans les tuiles. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
+            "Une semaine va du lundi au dimanche et un mois est un mois civil, tous deux comptés en jours UTC. Les tendances comparent les détections par trace, jour en cours compris, aux mêmes jours de la période précédente\u00a0; sans chiffres de trafic, elles ne comparent que les jours clos. Ailleurs sur la page, les heures sont à votre heure locale, avec le fuseau.",
         ["recap.help.tech.io"] =
             "Les appels en trop à la base de données, en HTTP et en messagerie que le moteur a comptés comme évitables sur cette période, additionnés sur les détections. Compté dans les traces, pas modélisé. Une borne basse quand des traces sont échantillonnées ou perdues, additionnée sur des findings qui peuvent se recouper.",
         ["recap.help.tech.co2"] =
@@ -374,7 +386,7 @@ public static class HubText
         ["recap.help.tech.actions"] =
             "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées après un jour scellé sans détection, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
         ["recap.help.tech.prio"] =
-            "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Les tendances ne comparent que les jours clos.",
+            "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si l'intervalle à 95\u202f% de la variation des détections par trace ne laisse pas de doute.",
         ["recap.help.tech.moved"] =
             "«\u00a0Disparu\u00a0» veut dire non détecté sur cette période\u00a0: une présomption, pas la preuve que le correctif est en production.",
         ["recap.help.pilotage.period"] =
@@ -450,7 +462,18 @@ public static class HubText
         ["recap.trend.flat"] = "stable",
         ["recap.trend.up"] = "en hausse",
         ["recap.trend.down"] = "en baisse",
-        ["recap.trend.title"] = "par rapport à la période précédente, sur les jours clos",
+        ["recap.trend.not_enough_data"] = "trop peu de détections",
+        ["recap.trend.not_enough_data.pilotage"] = "trop peu pour comparer",
+        ["recap.trend.not_comparable"] = "seuils modifiés",
+        ["recap.trend.not_comparable.pilotage"] = "réglages modifiés",
+        ["recap.trend.title"] = "par rapport à la période précédente",
+        ["recap.trend.title.basis"] = "par rapport à la période précédente, {basis}",
+        ["recap.trend.title.stats"] =
+            "Détections {basis}, par rapport à la période précédente\u00a0: ×{ratio}, intervalle à 95\u202f% de {low} à {high}",
+        ["recap.trend.basis.service"] = "par trace du service",
+        ["recap.trend.basis.total"] = "par trace, normalisées sur le trafic total",
+        ["recap.trend.basis.days"] = "par jour couvert, sans normalisation sur le trafic",
+        ["recap.trend.unbounded"] = "sans borne haute",
         ["recap.confirm.confirmed"] = "Confirmée par le moteur",
         ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation",
         ["recap.confirm.contradicted"] = "Toujours détecté",
@@ -461,7 +484,8 @@ public static class HubText
         ["recap.prio.title"] = "À corriger en premier",
         ["recap.prio.hint"] = "classés par {io} sur la période",
         ["recap.prio.hint.co2"] = ", le CO2 ne sert jamais au classement",
-        ["recap.prio.hint.closed"] = ", tendances sur les jours clos",
+        ["recap.prio.hint.closed"] = ", tendances par trace quand le trafic est connu",
+        ["recap.prio.hint.closed.pilotage"] = ", tendances rapportées au trafic quand il est connu",
         ["recap.prio.divider.tech"] = "Plus bas, aucune I/O évitable à compter\u00a0: classés par sévérité",
         ["recap.prio.divider.pilotage"] =
             "Plus bas, de la lenteur plutôt que du travail en trop\u00a0: classés par gravité",
