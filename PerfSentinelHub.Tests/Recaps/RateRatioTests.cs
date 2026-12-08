@@ -8,7 +8,7 @@ public sealed class RateRatioTests
     public void Fay_example_gives_the_central_p_value_and_the_matching_interval()
     {
         // poisson.exact(c(2, 10), c(17877, 20000)) in Fay 2010: central p 0.061, CI (0.024, 1.050).
-        var result = RateRatio.Compare(10, 20000, 2, 17877);
+        var result = RateRatio.Compare(kPrev: 10, tPrev: 20000, kCur: 2, tCur: 17877);
         Assert.Equal(0.2238, result.Ratio!.Value, 0.0001);
         Assert.Equal(0.0238, result.CiLow!.Value, 0.0001);
         Assert.Equal(1.0500, result.CiHigh!.Value, 0.0001);
@@ -120,6 +120,21 @@ public sealed class RateRatioTests
     public void Exposures_so_lopsided_that_the_split_rounds_to_one_never_claim_enough_data()
     {
         Assert.False(RateRatio.Compare(3, 1e-300, 3, 1e300).EnoughData);
+    }
+
+    [Fact]
+    public void Equal_exposures_near_the_double_ceiling_still_split_in_half()
+    {
+        var result = RateRatio.Compare(3, 1e308, 3, 1e308);
+        Assert.Equal(1.0, result.PValue, 1e-9);
+        Assert.Equal(1.0, result.Ratio!.Value, 1e-9);
+        Assert.True(result.CiLow!.Value < 1.0 && 1.0 < result.CiHigh!.Value);
+    }
+
+    [Fact]
+    public void A_total_beyond_the_long_range_throws_instead_of_wrapping()
+    {
+        Assert.Throws<OverflowException>(() => RateRatio.Compare(long.MaxValue, 1, 1, 1));
     }
 
     [Theory]

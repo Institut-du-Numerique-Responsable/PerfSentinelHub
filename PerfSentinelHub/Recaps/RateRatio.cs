@@ -4,9 +4,8 @@ namespace PerfSentinelHub.Recaps;
 
 /// <summary>
 ///     The comparison of two detection rates. Ratio is null when nothing was detected before, since
-///     the rate it would divide by is zero. CiHigh is null when the interval has no upper end,
-///     which happens exactly then. EnoughData is false while the sample is too small for the
-///     test to ever reach alpha.
+///     the rate it would divide by is zero. CiHigh is null when the interval has no upper end.
+///     EnoughData is false while the sample is too small for the test to ever reach alpha.
 /// </summary>
 public sealed record RateRatioResult(double? Ratio, double? CiLow, double? CiHigh, double PValue, bool EnoughData);
 
@@ -31,10 +30,10 @@ public static class RateRatio
         long kPrev, double tPrev, long kCur, double tCur, double alpha = 0.05, double dispersion = 1.0)
     {
         Validate(kPrev, tPrev, kCur, tCur, alpha, dispersion);
-        var n = kPrev + kCur;
+        var n = checked(kPrev + kCur);
         if (n == 0) return new RateRatioResult(null, null, null, 1.0, false);
 
-        var theta0 = tCur / (tPrev + tCur);
+        var theta0 = 1 / (1 + tPrev / tCur); // not tCur / (tPrev + tCur), whose sum overflows
         var (low, high) = ExactInterval(kCur, n, tPrev, tCur, alpha);
         if (dispersion > 1) (low, high) = Widen(low, high, Center(kPrev, tPrev, kCur, tCur), dispersion);
 
@@ -75,7 +74,7 @@ public static class RateRatio
 
     private static double RatioOf(double theta, double tPrev, double tCur)
     {
-        return tPrev * theta / (tCur * (1 - theta));
+        return tPrev / tCur * (theta / (1 - theta));
     }
 
     // The root of a monotone function of theta: rootAbove tells whether it lies above the probe.
