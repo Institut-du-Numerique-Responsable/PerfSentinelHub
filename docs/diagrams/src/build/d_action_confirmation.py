@@ -25,7 +25,7 @@ TITLE = "When a fix marked done reads as confirmed by observation"
 DESC = ("Days count from the UTC day after the action was marked done, or GraceDays later when a Jira ticket "
         "tracks it. With no detection since, the detections on the sealed days among the 7 before the done day are compared "
         "with the sealed days after it, and the fix is confirmed once the upper end of the 95 % interval of the "
-        "rate ratio is below 1: a finding seen 3 times a day needs two clean days, a rare one may never confirm. "
+        "rate ratio is below 1: a finding seen 3 times a day needs two clean days, a rare one may take weeks or months. "
         "A detection before any clean sealed day reads still detected, one after it came back. A clean day is "
         "sealed at a source the poll reaches, with no detection of the action's signatures that day at any source "
         "judged. The recap judges within its filters, a share card within its sources, the Jira comment at every "
@@ -45,7 +45,7 @@ NOTE = (f"Compared: the detections on the sealed days among the {PRE_DAYS} befor
         "days after it,",
         "per trace of the finding's service, else per trace analyzed, else per sealed source. Confirmed once the "
         "upper end",
-        "of the 95 % interval of the rate ratio is below 1, so a rare finding may stay waiting for good.",
+        "of the 95 % interval of the rate ratio is below 1, so a rare finding can stay awaiting for weeks or months.",
         "Clean: sealed at a source the poll reaches, with no detection that day, at any source judged, of the "
         "action's signature or of its members'.",
         "Where it is judged: the recap within its filters, a share card within its sources, the Jira comment at "
@@ -57,7 +57,7 @@ DESC_FR = ("Les jours comptent à partir du jour UTC qui suit le passage de l'ac
            "tard quand un ticket Jira la suit. Sans détection depuis, les détections des jours scellés parmi les 7 qui "
            "précèdent le jour de fin sont comparées aux jours scellés d'après, et la correction est confirmée dès "
            "que la limite haute de l'intervalle à 95 % du rapport de taux est inférieure à 1 : un finding vu 3 fois "
-           "par jour demande deux jours propres, un finding rare peut ne jamais être confirmé. Une détection avant "
+           "par jour demande deux jours propres, un finding rare peut demander des semaines ou des mois. Une détection avant "
            "tout jour scellé propre se lit toujours détecté, une détection après se lit revenu. Un jour propre est "
            "scellé sur une source que le poll joint, sans détection ce jour-là des signatures de l'action sur "
            "aucune des sources jugées. Le récap juge dans ses filtres, une carte à partager dans ses sources, le "
@@ -67,7 +67,7 @@ NOTE_FR = (f"Comparaison : les détections des jours scellés parmi les {PRE_DAY
            "par trace du service du finding, sinon par trace analysée, sinon par source scellée. Confirmée "
            "dès que la limite haute",
            "de l'intervalle à 95 % du rapport de taux est inférieure à 1 : un finding rare peut rester en attente "
-           "pour toujours.",
+           "des semaines ou des mois.",
            "Propre : scellé sur une source que le poll joint, sans aucune détection ce jour-là, sur les sources "
            "jugées, de l'action ou de ses membres.",
            "Périmètre du jugement : le récap dans ses filtres, une carte à partager dans ses sources, le "
