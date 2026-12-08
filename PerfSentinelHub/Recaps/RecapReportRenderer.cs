@@ -298,8 +298,9 @@ public static partial class RecapReportRenderer
     private static string ClosedIoText(Page page)
     {
         var snapshot = page.Snapshot;
+        var view = page.Management ? "pilotage." : "";
         return snapshot.Tiles.ClosedAvoidableIoOps is { } io && snapshot.Previous.TruncatedToDays is > 0 and var days
-            ? page.T("recap.tile.io.closed." + (page.Management ? "pilotage." : "") + page.Plural(days),
+            ? page.T("recap.tile.io.closed." + view + page.Plural(days),
                 ("value", page.Number(io)),
                 (CountName, N(days)))
             : "";

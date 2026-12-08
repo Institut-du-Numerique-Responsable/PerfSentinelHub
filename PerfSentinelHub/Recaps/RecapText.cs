@@ -219,7 +219,7 @@ public static class RecapText
     {
         var digits = 3;
         var rounded = RoundedTo(value, digits);
-        while (rounded == 1 && value != 1 && digits < MaxSignificantDigits)
+        while (rounded is 1.0 && value is not 1.0 && digits < MaxSignificantDigits)
             rounded = RoundedTo(value, ++digits);
         return rounded.ToString("#,0.###############", HubLang.Culture(lang));
     }

@@ -9,6 +9,9 @@ namespace PerfSentinelHub.Storage;
 // array.
 public sealed partial class HubDatabase
 {
+    private const string SourceIdsParam = "$source_ids";
+    private const string FromDayParam = "$from_day";
+
     /// <summary>
     ///     One entry per source holding a live ledger: the days of those ledgers in the range. A
     ///     ledger last read before the range starts is retired and not judged, so a dead
@@ -36,9 +39,9 @@ public sealed partial class HubDatabase
                                 AND dl.last_read_ms >= $from_ms
                                 AND dd.day BETWEEN $from_day AND $to_day;
                               """;
-        command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
+        command.Parameters.AddWithValue(SourceIdsParam, JsonArray(sourceIds));
         command.Parameters.AddWithValue("$from_ms", fromDay * DayMs);
-        command.Parameters.AddWithValue("$from_day", fromDay);
+        command.Parameters.AddWithValue(FromDayParam, fromDay);
         command.Parameters.AddWithValue("$to_day", toDay);
 
         var ledgers = new Dictionary<string, List<LedgerLife>>(StringComparer.Ordinal);
@@ -87,8 +90,8 @@ public sealed partial class HubDatabase
                                 AND dc.extra_io_ops IS NOT NULL;
                               """;
         command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
-        command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
-        command.Parameters.AddWithValue("$from_day", fromDay);
+        command.Parameters.AddWithValue(SourceIdsParam, JsonArray(sourceIds));
+        command.Parameters.AddWithValue(FromDayParam, fromDay);
         command.Parameters.AddWithValue("$to_day", toDay);
 
         var rows = new List<(string, CarbonDay)>();
@@ -159,9 +162,9 @@ public sealed partial class HubDatabase
                               WHERE signature IN (SELECT value FROM json_each($signatures));
                               """;
         command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
-        command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
+        command.Parameters.AddWithValue(SourceIdsParam, JsonArray(sourceIds));
         command.Parameters.AddWithValue("$after_day", afterDay);
-        command.Parameters.AddWithValue("$from_day", fromDay);
+        command.Parameters.AddWithValue(FromDayParam, fromDay);
 
         var detected = new List<(string, string, int)>();
         var sealedReachable = new List<TrendLedgerDay>();
@@ -233,8 +236,8 @@ public sealed partial class HubDatabase
                               """;
         command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
         command.Parameters.AddWithValue("$services", JsonArray(services));
-        command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
-        command.Parameters.AddWithValue("$from_day", fromDay);
+        command.Parameters.AddWithValue(SourceIdsParam, JsonArray(sourceIds));
+        command.Parameters.AddWithValue(FromDayParam, fromDay);
         command.Parameters.AddWithValue("$to_day", toDay);
 
         var days = new List<TrendLedgerDay>();

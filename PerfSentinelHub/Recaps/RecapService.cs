@@ -746,7 +746,7 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         IReadOnlyList<RecapFinding>? Previous,
         bool Truncated)
     {
-        public IReadOnlyDictionary<string, RecapFinding> PreviousBySignature { get; } =
+        public Dictionary<string, RecapFinding> PreviousBySignature { get; } =
             (Previous ?? []).ToDictionary(finding => finding.Signature, StringComparer.Ordinal);
     }
 

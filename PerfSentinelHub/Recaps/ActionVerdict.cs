@@ -101,7 +101,7 @@ public static class ActionVerdict
             .Where(item => basis.Signatures.Contains(item.Signature) && sealedPairs.Contains((item.SourceId, item.Day)))
             .GroupBy(item => item.Day)
             .ToDictionary(group => group.Key, group => group.Sum(item => item.Detections));
-        var service = ServiceOf(basis, evidence);
+        var service = ServiceOf(basis, evidence.ServiceOf);
         var index = TrendIndex.Of(new TrendDays(sealedAt, evidence.Services, []));
         List<ConfirmationDay> days =
         [
@@ -115,9 +115,9 @@ public static class ActionVerdict
     }
 
     // The one service the action's signatures the Hub still holds name, null for none or several.
-    private static string? ServiceOf(ActionBasis basis, ActionEvidence evidence)
+    private static string? ServiceOf(ActionBasis basis, IReadOnlyDictionary<string, string> serviceOf)
     {
-        var services = basis.Signatures.Select(evidence.ServiceOf.GetValueOrDefault).OfType<string>()
+        var services = basis.Signatures.Select(serviceOf.GetValueOrDefault).OfType<string>()
             .Distinct(StringComparer.Ordinal).ToList();
         return services.Count == 1 ? services[0] : null;
     }

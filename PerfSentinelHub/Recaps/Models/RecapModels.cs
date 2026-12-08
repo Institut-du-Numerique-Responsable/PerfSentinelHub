@@ -143,6 +143,24 @@ public sealed record RecapActionCounts(
     int Contradicted,
     int CameBack);
 
+/// <summary>
+///     The rate test behind a row's trend, shared by priorities and movements. Written after the row's own
+///     fields, as each record declared them before, and left out when null.
+/// </summary>
+public abstract record RecapTrendStats(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(1)]
+    double? RateRatio,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(2)]
+    double? CiLow,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(3)]
+    double? CiHigh,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(4)]
+    double? PValue,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(5)]
+    bool? Normalized,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(6)]
+    string? Exposure);
+
 public sealed record RecapPriority(
     int Rank,
     string FindingType,
@@ -173,18 +191,13 @@ public sealed record RecapPriority(
     RecapCodeLocation? CodeLocation,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Confidence,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? RateRatio = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? CiLow = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? CiHigh = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? PValue = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     bool? Normalized = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Exposure = null);
+    string? Exposure = null)
+    : RecapTrendStats(RateRatio, CiLow, CiHigh, PValue, Normalized, Exposure);
 
 public sealed record RecapFix(string Recommendation, string? Framework, string? ReferenceUrl);
 
@@ -253,15 +266,10 @@ public sealed record RecapMove(
     string? Signature,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Endpoint,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? RateRatio = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? CiLow = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? CiHigh = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     double? PValue = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     bool? Normalized = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Exposure = null);
+    string? Exposure = null)
+    : RecapTrendStats(RateRatio, CiLow, CiHigh, PValue, Normalized, Exposure);

@@ -17,6 +17,7 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
     private const string ApiKey = "0123456789abcdef0123456789abcdef"; // gitleaks:allow -- synthetic test credential
     private const string Source = "test";
     private const long AtMs = 100 * 86_400_000L;
+    private static readonly string[] UnknownSeenCountTails = ["\"seen_count\":3", "\"seen_count\":3", "\"stored_at_ms\":1"];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -138,8 +139,7 @@ public sealed class IncidentLinkWorkerTests(HubApplicationFactory factory) : ICl
         // 200 days past the other tests' incidents, and 40 past the last one's.
         const long at = AtMs + 200 * 86_400_000L;
         // sig-u has a usual share but no seen_count in the incident: it counts for neither total.
-        var findings = "[" + string.Join(",", new[] { "\"seen_count\":3", "\"seen_count\":3", "\"stored_at_ms\":1" }
-            .Select((tail, index) =>
+        var findings = "[" + string.Join(",", UnknownSeenCountTails.Select((tail, index) =>
                 $$"""{"finding":{"type":"n_plus_one_sql","signature":"{{(index == 2 ? "sig-u" : "sig-" + index)}}"},"first_seen_ms":1,{{tail}}}""")) + "]";
         await SeedIncidentAsync(id, 0, at, findings);
         for (var day = at / 86_400_000L - 7; day < at / 86_400_000L; day++)
