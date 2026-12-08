@@ -20,6 +20,8 @@ namespace PerfSentinelHub.Analysis;
 ///     schema so those values are stated once in this codebase, with only the
 ///     export spellings (DetectConfig's field names, not the file keys the knobs
 ///     carry) living here.
+///     `correlation_min_confidence` is deprecated since perf-sentinel 0.52.0,
+///     which publishes correlations on their q-value against `correlation_fdr_alpha`.
 /// </summary>
 public static class DaemonDefaults
 {
@@ -53,7 +55,9 @@ public static class DaemonDefaults
                                        "correlation_window_ms": 600000,
                                        "correlation_lag_threshold_ms": 5000,
                                        "correlation_min_co_occurrences": 5,
-                                       "correlation_min_confidence": 0.7,
+                                       "correlation_min_confidence": 0.0,
+                                       "correlation_fdr_alpha": 0.05,
+                                       "correlation_fdr_method": "bh",
                                        "correlation_max_tracked_pairs": 10000
                                      }
                                      """;

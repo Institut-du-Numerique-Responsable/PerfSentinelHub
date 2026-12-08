@@ -133,6 +133,10 @@ public sealed class DaemonStateTests
         using var detection = JsonDocument.Parse(DaemonDefaults.DetectionJson);
 
         Assert.Equal(JsonValueKind.Object, daemon.RootElement.ValueKind);
+        // perf-sentinel 0.52.0 gates correlations on a q-value and deprecates the confidence floor.
+        Assert.Equal(0.0, daemon.RootElement.GetProperty("correlation_min_confidence").GetDouble());
+        Assert.Equal(0.05, daemon.RootElement.GetProperty("correlation_fdr_alpha").GetDouble());
+        Assert.Equal("bh", daemon.RootElement.GetProperty("correlation_fdr_method").GetString());
         // Eight integer thresholds, the classification mode and its variance threshold.
         Assert.Equal(10, detection.RootElement.EnumerateObject().Count());
         Assert.Equal(5, detection.RootElement.GetProperty("n_plus_one_threshold").GetInt32());
