@@ -292,9 +292,10 @@ Sampling leaves the rate as it is, since the daemon counts the detections and th
 it samples. The `days` exposure (`normalized: false`) is a rate per source and covered day: it
 assumes each covered day carried the same traffic, which a weekend, a holiday or a release
 breaks. A day a ledger overflowed its signature cap can hide a finding's detections: a
-signature with no row yet that day lands in the overflow, not under its own name, so its count
-that day reads low against a full exposure. That day pulls the rate down on the side that
-holds it, and the period reads incomplete with `overflow`.
+signature first seen after the table filled lands wholly in the overflow, not under its own
+name, and nothing says which one it was. The trend leaves such a day out for every finding, its
+counts and its exposure alike, so it compares fewer days and never reads a move from the gap.
+The period still reads incomplete with `overflow`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">

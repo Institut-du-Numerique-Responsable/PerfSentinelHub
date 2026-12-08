@@ -680,7 +680,8 @@ The answer is a snapshot, `schema_version` `1`, with `view`, `generated_at_ms`, 
   a period in progress counts today on one side and as many first days of the previous period on
   the other, so a partial day is set against a rate, not read as a drop. Without traffic, it
   compares its closed days, `FromDay` to yesterday, against the same number of first days of the
-  previous period, reported in `previous.truncated_to_days`. On the first day of a period every
+  previous period, reported in `previous.truncated_to_days`. A ledger day that sent detections to
+  its overflow is left out of every trend, counts and exposure alike. On the first day of a period every
   trend is `unknown`, the `new`, `gone`, `up` and `down` lists are empty, the previous period is
   not read and `truncated_to_days` is `0`. The tiles and the ranking keep today's partial volume
   and are labelled in progress by `period.in_progress`.

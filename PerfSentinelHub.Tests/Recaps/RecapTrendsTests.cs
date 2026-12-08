@@ -196,6 +196,31 @@ public sealed class RecapTrendsTests
     }
 
     [Fact]
+    public void An_overflow_day_reads_as_if_it_were_not_there()
+    {
+        var without = new Scenario().Side(Before, 250, 10).Side(During, 500, 10);
+        without.Days.RemoveAll(row => row.Day == 8);
+        without.Services.RemoveAll(row => row.Day == 8);
+        without.Counts.RemoveAll(row => row.Day == 8);
+        // Day 8 overflowed: the finding reads 0 there against full traffic, which would pull its rate down.
+        var with = new Scenario().Side(Before, 250, 10).Side(During, 500, 10);
+        with.Days[5] = with.Days[5] with { OverflowDetections = 40 };
+        with.Counts.RemoveAll(row => row.Day == 8);
+
+        Assert.Equal(without.Trend(), with.Trend());
+        Assert.Equal("service", with.Trend().Exposure);
+    }
+
+    [Fact]
+    public void A_window_that_overflowed_every_day_is_unknown()
+    {
+        var scenario = new Scenario().Side(Before, 250, 10).Side(During, 500, 10);
+        for (var i = 4; i < 8; i++) scenario.Days[i] = scenario.Days[i] with { OverflowDetections = 1 };
+
+        Assert.Equal(new RecapTrend("unknown"), scenario.Trend());
+    }
+
+    [Fact]
     public void An_unbounded_rise_has_no_ratio()
     {
         var trend = new Scenario().Side(Before, 250, 0).Side(During, 250, 3).Trend();

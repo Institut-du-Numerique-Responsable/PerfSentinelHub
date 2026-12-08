@@ -313,10 +313,11 @@ L'échantillonnage laisse le taux tel quel, puisque le daemon compte les détect
 traces après lui. L'exposition `days` (`normalized: false`) est un taux par source et par jour
 couvert : elle suppose que chaque jour couvert a porté le même trafic, ce qu'un week-end, un
 jour férié ou une mise en production démentent. Un jour où un registre a dépassé son plafond de
-signatures peut cacher des détections d'un finding : une signature qui n'avait pas encore de
-ligne ce jour-là tombe dans le débordement, pas sous son propre nom, si bien que son compte du
-jour se lit bas face à une exposition entière. Ce jour tire le taux vers le bas du côté qui le
-porte, et la période se lit incomplète avec `overflow`.
+signatures peut cacher des détections d'un finding : une signature vue pour la première fois
+après que la table s'est remplie tombe tout entière dans le débordement, pas sous son propre
+nom, et rien ne dit laquelle c'était. La tendance laisse ce jour de côté pour tous les findings,
+ses comptes comme son exposition : elle compare moins de jours et ne lit jamais un mouvement
+dans ce trou. La période se lit toujours incomplète avec `overflow`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">

@@ -42,9 +42,10 @@ public sealed class TrendStorageTests : IAsyncLifetime
         int day,
         long? traces = null,
         Dictionary<string, long>? byService = null,
-        DetectionThresholds? thresholds = null)
+        DetectionThresholds? thresholds = null,
+        long overflow = 0)
     {
-        return new DetectionDayRow(day, false, false, 0, 0, 0, 0, 1.0,
+        return new DetectionDayRow(day, false, false, overflow, 0, 0, 0, 1.0,
             Thresholds: thresholds, TracesAnalyzed: traces, TracesByService: byService);
     }
 
@@ -105,7 +106,7 @@ public sealed class TrendStorageTests : IAsyncLifetime
     {
         await SeedAsync(SourceA, LedgerA, [],
         [
-            DayRow(Day, 9000, thresholds: new DetectionThresholds(1, 2, 3, 4, 5, 6, 7, 8)),
+            DayRow(Day, 9000, thresholds: new DetectionThresholds(1, 2, 3, 4, 5, 6, 7, 8), overflow: 12),
             DayRow(Day + 1)
         ]);
 
@@ -113,7 +114,7 @@ public sealed class TrendStorageTests : IAsyncLifetime
 
         Assert.Equal(
         [
-            new TrendLedgerDay(SourceA, LedgerA, Day, 9000, new DetectionThresholds(1, 2, 3, 4, 5, 6, 7, 8)),
+            new TrendLedgerDay(SourceA, LedgerA, Day, 9000, new DetectionThresholds(1, 2, 3, 4, 5, 6, 7, 8), 12),
             new TrendLedgerDay(SourceA, LedgerA, Day + 1, null,
                 new DetectionThresholds(null, null, null, null, null, null, null, null))
         ], trend.Days.OrderBy(day => day.Day));

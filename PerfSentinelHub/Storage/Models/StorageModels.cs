@@ -520,9 +520,13 @@ public sealed record DayTotals(
 /// </summary>
 public sealed record SignalDay(string Signature, string SourceId, int Day, DetectionThresholds Thresholds);
 
-/// <summary>One day a ledger covers: the traces it analyzed and the thresholds it applied, each null when unknown.</summary>
+/// <summary>
+///     One day a ledger covers: the traces it analyzed and the thresholds it applied, each null when unknown, and
+///     the detections it sent to the overflow once its signature table was full.
+/// </summary>
 public sealed record TrendLedgerDay(
-    string SourceId, string LedgerId, int Day, long? TracesAnalyzed, DetectionThresholds Thresholds);
+    string SourceId, string LedgerId, int Day, long? TracesAnalyzed, DetectionThresholds Thresholds,
+    long OverflowDetections = 0);
 
 /// <summary>The traces a service appeared in on one ledger day, <c>_other</c> being the engine's overflow bucket.</summary>
 public sealed record TrendServiceDay(string SourceId, string LedgerId, int Day, string Service, long Traces);

@@ -14,23 +14,27 @@ public sealed class TrendIndex
     {
     }
 
+    // A day that overflowed is left out with its traffic and counts: a signature first seen after the table
+    // filled reads 0 that day against full traffic, and nothing says which one it was.
     public static TrendIndex Of(TrendDays days)
     {
         var index = new TrendIndex();
-        foreach (var day in days.Days)
+        var overflowed = days.Days.Where(day => day.OverflowDetections > 0)
+            .Select(day => (day.SourceId, day.LedgerId, day.Day)).ToHashSet();
+        foreach (var day in days.Days.Where(day => day.OverflowDetections == 0))
         {
             if (!index.daysBySource.TryGetValue(day.SourceId, out var list))
                 index.daysBySource[day.SourceId] = list = [];
             list.Add(day);
         }
 
-        foreach (var row in days.Services)
+        foreach (var row in days.Services.Where(row => !overflowed.Contains((row.SourceId, row.LedgerId, row.Day))))
         {
             var key = (row.SourceId, row.LedgerId, row.Day, row.Service);
             index.services[key] = index.services.GetValueOrDefault(key) + row.Traces;
         }
 
-        foreach (var row in days.Counts)
+        foreach (var row in days.Counts.Where(row => !overflowed.Contains((row.SourceId, row.LedgerId, row.Day))))
         {
             var key = (row.Signature, row.SourceId, row.LedgerId, row.Day);
             index.counts[key] = index.counts.GetValueOrDefault(key) + row.Detections;

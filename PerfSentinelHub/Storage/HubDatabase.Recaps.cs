@@ -167,7 +167,8 @@ public sealed partial class HubDatabase
         command.CommandText = """
                               SELECT source_id, ledger_id, day, traces_analyzed, slow_query_threshold_ms,
                                      slow_http_threshold_ms, max_fanout, chatty_threshold, pool_saturation_threshold,
-                                     serialized_min_calls, n_plus_one_threshold, n_plus_one_window_ms
+                                     serialized_min_calls, n_plus_one_threshold, n_plus_one_window_ms,
+                                     overflow_detections
                               FROM detection_days
                               WHERE source_id IN (SELECT value FROM json_each($source_ids))
                                 AND day BETWEEN $from_day AND $to_day
@@ -205,7 +206,8 @@ public sealed partial class HubDatabase
                 new DetectionThresholds(
                     NullableInt64(reader, 4), NullableInt64(reader, 5), NullableInt64(reader, 6),
                     NullableInt64(reader, 7), NullableInt64(reader, 8), NullableInt64(reader, 9),
-                    NullableInt64(reader, 10), NullableInt64(reader, 11))));
+                    NullableInt64(reader, 10), NullableInt64(reader, 11)),
+                reader.GetInt64(12)));
         await reader.NextResultAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             serviceDays.Add(new TrendServiceDay(
