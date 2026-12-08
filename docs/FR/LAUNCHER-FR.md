@@ -392,8 +392,10 @@ bandeau qui dit que la comparaison n'est pas exacte. Quatre tuiles suivent : les
 l'estimation carbone (la part attribuée aux I/O évitables au prorata de leur nombre, un ordre de grandeur,
 "at least" quand une source n'envoie pas de coefficient, jamais une clé de tri), les findings actifs avec
 les acquittés comptés à part, et les actions avec ce que le moteur a confirmé. Tant que la période est en
-cours, les deux premières le disent, et les tendances ne comparent que ses jours clos aux mêmes jours de
-la période précédente. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
+cours, les deux premières le disent. Les tendances comparent les détections par trace, aujourd'hui compris, à autant de
+premiers jours de la période précédente, et se rabattent sur les seuls jours clos quand aucun chiffre de trafic n'existe. Dans la vue
+technique, le titre d'une tendance donne son rapport de taux et son intervalle à 95 %, et la tuile des I/O évitables ajoute le
+volume des jours clos auquel on peut la comparer. Sept "?" expliquent la période, les tuiles, le classement et ce qui a bougé.
 
 What to fix first liste les findings non acquittés, ceux qui ont des I/O évitables d'abord par volume, les
 autres par sévérité sous un séparateur, dix au départ et tous derrière Show all. Une carte porte le type, le

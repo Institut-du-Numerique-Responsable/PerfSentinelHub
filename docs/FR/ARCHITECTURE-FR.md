@@ -263,9 +263,11 @@ rétro-rempli : un jour antérieur à la mise à jour n'a pas de ligne et se lit
 Le récap, `GET /api/recap`, n'écrit rien. `RecapService` fait jusqu'à
 quatre lectures fenêtrées des findings, chacune plafonnée à 50 000 (l'instantané garde les 5 000 priorités les plus coûteuses) : la période avec ses findings
 acquittés, la période sans eux, les jours clos d'une période en cours, et la fenêtre précédente,
-sautée le premier jour d'une période. Il fait ensuite une lecture de couverture des jours des sources et une lecture
-carbone de leurs grammes évitables, et joint les actions et les libellés en dernier. Le calcul
-est pur et vit dans `Recaps/` : la période, le classement, les tendances, les mouvements, le
+sautée le premier jour d'une période. Il fait ensuite une lecture de couverture des jours des sources, une lecture
+carbone de leurs grammes évitables et une lecture des jours de registre pour les tendances (leurs traces par service,
+seuils, débordement et détections, du début de la période précédente à la fin de la période ou à aujourd'hui),
+sautée elle aussi le premier jour d'une période, et joint les actions et les libellés en dernier. Le calcul
+est pur et vit dans `Recaps/` : la période, le classement, les tendances (un test de rapport de taux, `RateRatio`), les mouvements, le
 jugement de couverture, la valorisation carbone et la phrase par type. Les cartes à partager
 ajoutent le trimestre, le semestre et l'année, et l'API du récap ne prend toujours qu'un jour,
 une semaine ou un mois. Le service est une classe simple à dessein : les rapports qu'envoie un
@@ -409,7 +411,7 @@ registre a commencé avant la fin de la période. Ces sources forment le périm�
 ensuite les actions terminées avec le finding figé à leur passage en `done`
 (`frozen_finding_json`), les sources qui ont compté chacune, et ce qui confirme une correction :
 les jours scellés d'une source joignable depuis la semaine qui précède l'action, avec leurs traces
-et les détections de la signature, que `ActionVerdict` juge comme le récap. Une histoire y ajoute
+et les détections de la signature, que `ActionVerdict` juge comme le récap, les 7 jours d'avant l'action contre les jours d'après. Une histoire y ajoute
 les jours de carbone avant la correction et les jours de signal après
 (`below_threshold_passes` avec les seuils du jour), une courbe les totaux par jour de six
 périodes au plus. `CardRules` porte les refus et leurs phrases, `CardFigures` le calcul,
