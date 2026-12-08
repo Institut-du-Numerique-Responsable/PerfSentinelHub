@@ -39,7 +39,7 @@ CS_INPUTS = {
     },
     "PerfSentinelHub/Recaps/RecapLoop.cs": {"RecapLoop.Tick": TICK_S},
 }
-L_MOVES = "up or down only when the 95 %\ninterval of the change in detections\nper trace leaves no doubt;"
+L_MOVES = "up or down only when the 95 %\ninterval of the change in detections\nper trace excludes no change;"
 L_COMPARED = "compared with the same days of\nthe previous period, as rates\nper trace;"
 L_DAYS = "grams per avoidable I/O at\nthe central, low and high\ntiers; the energy models;\ntraces analysed, per service"
 L_SCREEN = f"`POST /api/recap/jobs`;\nreused {OPEN_MIN} min while a day\nis open, {CLOSED_H} h once the\nperiod is closed"
@@ -78,7 +78,7 @@ FR = {
         "la période en jours UTC : un jour, une semaine ou un mois, et celle qui la précède",
     "What moved": "Ce qui a bougé",
     L_COMPARED: "comparé aux mêmes jours de la\npériode précédente, en taux\npar trace ;",
-    L_MOVES: "en hausse ou en baisse seulement\nquand l'intervalle à 95 % de la variation\ndes détections par trace ne laisse\naucun doute ;",
+    L_MOVES: "en hausse ou en baisse seulement\nquand l'intervalle à 95 % de la variation\ndes détections par trace exclut\nl'absence de changement ;",
     "a past day not `sealed` marks\nthe period incomplete":
         "un jour passé non `sealed` rend\nla période incomplète",
     "What to fix first": "À corriger en premier",
