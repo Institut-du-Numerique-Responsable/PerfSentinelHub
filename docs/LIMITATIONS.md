@@ -258,6 +258,10 @@ range of the closed days lies wholly above or wholly under the previous period's
 stable while the two overlap; the percentage beside it is the change of the unrounded central
 figures. It compares only two complete totals that both carry a range: when either period has
 a day without a coefficient or without bounds, the previous figure shows without a trend.
+With `co2_basis: proxy` each range spans at least the proxy's ×/÷10 around its figure, so two
+ranges stop overlapping only past a change of about a hundredfold, and the tile almost always
+reads stable. The tile is an absolute total, where a finding's trend is a rate per trace: more
+traffic can read CO2 up while every finding reads stable.
 
 `gone` is a presumption, like `likely_resolved`: a finding the period no longer holds may
 have been fixed, or the traffic that produced it may have stopped. `gone_with_confirmed_action`
@@ -320,6 +324,10 @@ signature first seen after the table filled lands wholly in the overflow, not un
 name, and nothing says which one it was. The trend leaves such a day out for every finding, its
 counts and its exposure alike, so it compares fewer days and never reads a move from the gap.
 The period still reads incomplete with `overflow`.
+
+A trend and the confirmation of a done action can disagree on one row: a trend compares two
+whole periods, the confirmation the 7 days before the done day against the days after it. A
+finding can read `flat` beside a confirmed action, or `down` beside one still `awaiting`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_dark.svg">

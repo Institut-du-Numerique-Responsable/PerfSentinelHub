@@ -364,9 +364,10 @@ attributed to the avoidable I/O in proportion to its count, an order of magnitud
 source sends no coefficient, never a ranking key), the active findings with the acknowledged ones
 counted apart, and the actions with what the engine confirmed. While the period is in progress the
 first two say so. Trends compare detections per trace, today included, with as many first days of the
-previous period, and fall back to the closed days alone when no traffic figure exists. In the engineering view, the title of
-a trend gives its rate ratio and its 95 % interval, and the avoidable I/O tile adds the volume of the
-closed days it can be compared with. Seven "?" explain the period, the tiles, the ranking and what moved.
+previous period, and fall back to the closed days alone when no traffic figure exists. In the engineering
+view, the title of a trend gives its rate ratio and its 95 % interval. In both views, the avoidable I/O
+tile of a period in progress adds the volume of the closed days, comparable with the previous period's
+figure. Seven "?" explain the period, the tiles, the ranking and what moved.
 
 What to fix first lists the unacknowledged findings, those with avoidable I/O first by volume, the
 others by severity below a separator, ten at first and every one behind Show all. A card carries the

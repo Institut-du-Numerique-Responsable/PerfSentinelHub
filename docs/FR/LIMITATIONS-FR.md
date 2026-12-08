@@ -280,6 +280,11 @@ précédente, et stable tant que les deux se recouvrent ; le pourcentage affich�
 l'écart des chiffres centraux non arrondis. Elle ne compare que deux totaux complets qui portent
 chacun une plage : quand l'une des deux périodes a un jour sans coefficient ou sans bornes, le
 chiffre précédent s'affiche sans tendance.
+Avec `co2_basis: proxy`, chaque plage couvre au moins le ×/÷10 du proxy autour de son chiffre :
+deux plages ne se séparent qu'au-delà d'un écart d'environ cent fois, et la tuile se lit presque
+toujours stable. La tuile est un total absolu, alors que la tendance d'un finding est un taux par
+trace : davantage de trafic peut faire lire le CO2 en hausse pendant que chaque finding se lit
+stable.
 
 `gone` est une présomption, comme `likely_resolved` : un finding que la période ne porte plus
 peut avoir été corrigé, ou le trafic qui l'a produit peut s'être arrêté.
@@ -347,6 +352,11 @@ après que la table s'est remplie tombe tout entière dans le débordement, pas 
 nom, et rien ne dit laquelle c'était. La tendance laisse ce jour de côté pour tous les findings,
 ses comptes comme son exposition : elle compare moins de jours et ne lit jamais un mouvement
 dans ce trou. La période se lit toujours incomplète avec `overflow`.
+
+Une tendance et la confirmation d'une action terminée peuvent se contredire sur une même ligne :
+une tendance compare deux périodes entières, la confirmation les 7 jours qui précèdent le jour où
+l'action a été terminée aux jours qui le suivent. Un finding peut se lire `flat` à côté d'une
+action confirmée, ou `down` à côté d'une action encore `awaiting`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/diagrams/svg/action-confirmation_fr_dark.svg">
