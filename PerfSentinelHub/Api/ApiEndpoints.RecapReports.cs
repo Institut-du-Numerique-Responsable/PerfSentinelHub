@@ -140,7 +140,8 @@ public static partial class ApiEndpoints
             $"inline; filename=\"perf-sentinel-recap-{report.Summary.PeriodFrom}-{view}.html\"";
         return TypedResults.Bytes(
             RecapReportRenderer.Render(
-                view == RecapViewNames.Pilotage ? RecapViews.Frozen(snapshot) : RecapViews.FrozenTech(snapshot), lang),
+                view == RecapViewNames.Pilotage ? RecapViews.Frozen(snapshot) : RecapViews.FrozenTech(snapshot), lang,
+                RecapReportRenderer.TrendsTested(snapshot)),
             "text/html; charset=utf-8");
     }
 

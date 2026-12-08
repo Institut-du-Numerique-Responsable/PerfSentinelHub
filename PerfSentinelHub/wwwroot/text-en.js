@@ -1635,6 +1635,8 @@
         'recap.previous.cut.other': ' (first {count} days)',
         'recap.tile.io.closed.one': '{value} over the closed day',
         'recap.tile.io.closed.other': '{value} over the {count} closed days',
+        'recap.tile.io.closed.pilotage.one': '{value} over the day already finished',
+        'recap.tile.io.closed.pilotage.other': '{value} over the {count} days already finished',
         'recap.tile.co2': 'CO2 estimate',
         'recap.tile.magnitude': 'order of magnitude{tail}',
         'recap.tile.magnitude.partial': 'partial estimate, order of magnitude{tail}',

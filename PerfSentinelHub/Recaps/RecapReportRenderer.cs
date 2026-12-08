@@ -70,9 +70,25 @@ public static partial class RecapReportRenderer
                "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
     }
 
-    public static byte[] Render(RecapSnapshot snapshot, string lang = HubLang.En)
+    /// <summary>
+    ///     Whether a stored tech snapshot comes from the rate test of trends: one of its priorities or moves
+    ///     carries an exposure. Read it before the Management view drops the exposure.
+    /// </summary>
+    public static bool TrendsTested(RecapSnapshot tech)
     {
-        var page = new Page(snapshot, lang);
+        var moves = tech.Movements;
+        return tech.Priorities.Any(priority => priority.Exposure is not null) ||
+               new[] { moves.New, moves.Gone, moves.Up, moves.Down, moves.CameBack, moves.DoneStillDetected }
+                   .Any(list => list.Any(move => move.Exposure is not null));
+    }
+
+    /// <summary>
+    ///     The HTML of a snapshot. <paramref name="trendsTested" /> is false for a report frozen before the rate
+    ///     test of trends, which keeps the help and the hint it had then.
+    /// </summary>
+    public static byte[] Render(RecapSnapshot snapshot, string lang = HubLang.En, bool trendsTested = true)
+    {
+        var page = new Page(snapshot, lang, trendsTested);
         var labels = RecapText.Labels(snapshot.View, lang);
         var html = new StringBuilder(32 * 1024);
         html.Append("<!doctype html>\n<html lang=\"").Append(lang)
@@ -299,7 +315,8 @@ public static partial class RecapReportRenderer
     {
         var snapshot = page.Snapshot;
         return snapshot.Tiles.ClosedAvoidableIoOps is { } io && snapshot.Previous.TruncatedToDays is > 0 and var days
-            ? page.T("recap.tile.io.closed." + page.Plural(days), ("value", page.Number(io)),
+            ? page.T("recap.tile.io.closed." + (page.Management ? "pilotage." : "") + page.Plural(days),
+                ("value", page.Number(io)),
                 (CountName, N(days)))
             : "";
     }
@@ -311,15 +328,21 @@ public static partial class RecapReportRenderer
 
     // ---- the priorities
 
+    // Before the rate test of trends both views said trends compared closed days.
+    private static string ClosedHintKey(Page page)
+    {
+        if (!page.TrendsTested) return "recap.prio.hint.closed.volume";
+        return page.Management ? "recap.prio.hint.closed.pilotage" : "recap.prio.hint.closed";
+    }
+
     private static void Priorities(StringBuilder html, Page page)
     {
         var snapshot = page.Snapshot;
         var management = page.Management;
         var all = snapshot.Priorities;
-        var closedKey = management ? "recap.prio.hint.closed.pilotage" : "recap.prio.hint.closed";
         var hint = page.T("recap.prio.hint", ("io", RecapText.IoInSentence(snapshot.View, page.Lang))) +
                    (management ? "" : page.T("recap.prio.hint.co2")) +
-                   (snapshot.Period.InProgress ? page.T(closedKey) : "");
+                   (snapshot.Period.InProgress ? page.T(ClosedHintKey(page)) : "");
         html.Append("<section class=\"section\">\n").Append(Overline(page.T("recap.prio.overline")))
             .Append("<h2 class=\"section-head\">").Append(E(page.T("recap.prio.title"))).Append(SmallStart)
             .Append(E(hint)).Append("</small></h2>\n");
@@ -819,7 +842,7 @@ public static partial class RecapReportRenderer
         // A report frozen before the rate test has done actions with a verdict and none from the rate test.
         var rateTested = !page.Snapshot.Priorities.Any(
             item => item.Action is { Confirmation: not null, RateTested: not true });
-        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang, rateTested))
+        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang, rateTested, page.TrendsTested))
             html.Append("<dt>").Append(E(term)).Append("</dt><dd>").Append(E(text)).Append("</dd>\n");
         html.Append("</dl>\n</section>\n");
     }
@@ -874,7 +897,7 @@ public static partial class RecapReportRenderer
     }
 
     // What every part of the page reads: the snapshot, the language and the text in that language.
-    private sealed record Page(RecapSnapshot Snapshot, string Lang)
+    private sealed record Page(RecapSnapshot Snapshot, string Lang, bool TrendsTested)
     {
         public bool Management => Snapshot.View == RecapViewNames.Pilotage;
 

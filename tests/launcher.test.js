@@ -2590,6 +2590,9 @@ test("a trend's title gives its basis, its ratio and its interval", () => {
     assert.equal(title({rate_ratio: 0.97, ci_low: 0.9, ci_high: 0.9996}), per + "\u00d70.97, 95% interval 0.9 to 0.9996");
     // The ceiling of six figures: a bound that still rounds to 1 prints as 1.
     assert.equal(title({rate_ratio: 1.5, ci_low: 1.0000004, ci_high: 2}), per + "\u00d71.5, 95% interval 1 to 2");
+    // An exact tie rounds up, as RecapText does on the server.
+    assert.equal(title({rate_ratio: 1.125, ci_low: 1.0125, ci_high: 2.125}), per + "\u00d71.13, 95% interval 1.01 to 2.13");
+    assert.equal(title({rate_ratio: 2.675, ci_low: 2.125, ci_high: 3}), per + "\u00d72.67, 95% interval 2.13 to 3");
     // A small rate ratio keeps its figures: no three-decimal cap.
     assert.equal(title({trend: "down", rate_ratio: 0.00042, ci_low: 0.00031, ci_high: 0.0006}),
         per + "\u00d70.00042, 95% interval 0.00031 to 0.0006");
@@ -4779,4 +4782,14 @@ test("an unfolded incident's guide reads the link column, its filter, the paging
             assert.ok(text(incidentsBy({panel: "none", unfolded: true, saturation: true}).panel).includes(saturation));
         });
     }
+});
+
+test("the closed days line of the I/O tile reads in the Management view's own words there", () => {
+    // The same choice as RecapReportRenderer.ClosedIoText, read as text since app.js cannot run under Node.
+    assert.match(appFunction("recapClosedIoText"), /snapshot\.view === 'pilotage' \? 'pilotage\.' : ''/);
+    assert.equal(PSL.t("recap.tile.io.closed.pilotage.other", {value: "100", count: 3}),
+        "100 over the 3 days already finished");
+    assert.equal(PSL.t("recap.tile.io.closed.pilotage.one", {value: "100", count: 1}), "100 over the day already finished");
+    inLang("fr", () => assert.equal(PSL.t("recap.tile.io.closed.pilotage.other", {value: "100", count: 3}),
+        "100 sur les 3 jours déjà terminés"));
 });

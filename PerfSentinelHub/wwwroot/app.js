@@ -8783,7 +8783,8 @@
         const io = snapshot.tiles.closed_avoidable_io_ops;
         const days = snapshot.previous.truncated_to_days;
         if (io === null || io === undefined || !days) return '';
-        return t('recap.tile.io.closed.' + PSL.plural(days), {value: PSL.recapCount(io), count: days});
+        const audience = snapshot.view === 'pilotage' ? 'pilotage.' : '';
+        return t('recap.tile.io.closed.' + audience + PSL.plural(days), {value: PSL.recapCount(io), count: days});
     }
 
     /**

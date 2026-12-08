@@ -114,6 +114,12 @@ public sealed class RecapTextTests
     // A small rate ratio keeps its figures: no three-decimal cap.
     [InlineData("down", 0.00042, 0.00031, 0.0006, "service", "tech", "en",
         "Detections per trace of the service, against the previous period: ×0.00042, 95% interval 0.00031 to 0.0006")]
+    // An exact tie rounds up, as toPrecision does, so the live and the frozen title print the same.
+    [InlineData("up", 1.125, 1.0125, 2.125, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×1.13, 95% interval 1.01 to 2.13")]
+    // 2.675 is stored a hair under the tie, so it rounds down on both sides.
+    [InlineData("up", 2.675, 2.125, 3.0, "service", "tech", "en",
+        "Detections per trace of the service, against the previous period: ×2.67, 95% interval 2.13 to 3")]
     // No ratio when nothing was detected before: the interval has nothing to say about a factor.
     [InlineData("up", null, 1.4, 9.0, "days", "tech", "en",
         "against the previous period, per day covered and per source, not normalised on traffic")]

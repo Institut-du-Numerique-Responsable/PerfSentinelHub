@@ -1708,6 +1708,8 @@
         'recap.previous.cut.other': ' ({count} premiers jours)',
         'recap.tile.io.closed.one': '{value} sur le jour clos',
         'recap.tile.io.closed.other': '{value} sur les {count} jours clos',
+        'recap.tile.io.closed.pilotage.one': '{value} sur le jour déjà terminé',
+        'recap.tile.io.closed.pilotage.other': '{value} sur les {count} jours déjà terminés',
         'recap.tile.co2': 'Estimation CO2',
         'recap.tile.magnitude': 'ordre de grandeur{tail}',
         'recap.tile.magnitude.partial': 'estimation partielle, ordre de grandeur{tail}',

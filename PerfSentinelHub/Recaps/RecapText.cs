@@ -212,9 +212,9 @@ public static class RecapText
         return value is { } number && double.IsFinite(number) ? number : null;
     }
 
-    // Three significant figures, as toPrecision(3) writes them, in the language's own digits and with no cap
-    // on the decimals. A figure that rounds to 1 but is not 1 gets a digit more, up to six, so a bound of
-    // 1.004 never reads as no change.
+    // Three significant figures, as toPrecision(3) writes them, exact ties rounded up as it does, in the
+    // language's own digits and with no cap on the decimals. A figure that rounds to 1 but is not 1 gets a digit
+    // more, up to six, so a bound of 1.004 never reads as no change.
     private static string Significant(double value, string lang)
     {
         var digits = 3;
@@ -224,10 +224,16 @@ public static class RecapText
         return rounded.ToString("#,0.###############", HubLang.Culture(lang));
     }
 
+    // The E format sends an exact tie to the even digit, toPrecision up: a tie, which 30 exact digits tell apart
+    // from any double beside it, moves up one ulp first.
     private static double RoundedTo(double value, int digits)
     {
-        return double.Parse(value.ToString("E" + (digits - 1), CultureInfo.InvariantCulture),
-            CultureInfo.InvariantCulture);
+        var magnitude = Math.Abs(value);
+        var exact = magnitude.ToString("E30", CultureInfo.InvariantCulture);
+        if (exact[digits + 1] == '5' && exact.AsSpan(digits + 2, 30 - digits).IndexOfAnyExcept('0') < 0)
+            magnitude = Math.BitIncrement(magnitude);
+        return Math.CopySign(double.Parse(magnitude.ToString("E" + (digits - 1), CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture), value);
     }
 
     /// <summary>
@@ -448,21 +454,25 @@ public static class RecapText
     ///     RECAP_HELP of launcher.js: the seven sentences the page shows behind its "?", which a report
     ///     with no script prints in a closing section. The term of an entry is the heading it explains. A report
     ///     frozen before the rate test keeps the actions sentence of its day: <paramref name="rateTested" /> is
-    ///     false for it.
+    ///     false for it. One frozen before the rate test of trends keeps the period and priorities sentences of
+    ///     v0.26.0: <paramref name="trendsTested" /> is false for it, and the Management priorities sentence never
+    ///     changed.
     /// </summary>
     public static IReadOnlyList<(string Term, string Text)> Help(
-        string view, string lang = HubLang.En, bool rateTested = true)
+        string view, string lang = HubLang.En, bool rateTested = true, bool trendsTested = true)
     {
         var (io, findings, moved) = Labels(view, lang);
-        var help = "recap.help." + Audience(view) + ".";
+        var audience = Audience(view);
+        var help = "recap.help." + audience + ".";
+        var volume = trendsTested ? "" : ".volume";
         return
         [
-            (T(lang, "recap.term.period"), T(lang, help + "period")),
+            (T(lang, "recap.term.period"), T(lang, help + "period" + volume)),
             (io, T(lang, help + "io")),
             (T(lang, "recap.tile.co2"), T(lang, help + "co2")),
             (findings, T(lang, help + "findings")),
             (T(lang, "recap.tile.actions"), T(lang, help + (rateTested ? "actions" : "actions.day"))),
-            (T(lang, "recap.prio.title"), T(lang, help + "prio")),
+            (T(lang, "recap.prio.title"), T(lang, help + "prio" + (audience == "tech" ? volume : ""))),
             (moved, T(lang, help + "moved"))
         ];
     }
