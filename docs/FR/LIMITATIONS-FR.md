@@ -351,10 +351,11 @@ endpoint comme celui d'un service survit aux findings qu'il nommait.
 
 Le récap en direct, les cartes à partager et la synchronisation Jira jugent de nouveau chaque
 action terminée avec cette règle : une action qui se lisait confirmée après un jour scellé
-propre peut maintenant se lire `awaiting`. C'est surtout le cas quand la semaine qui précède
-l'action manque : une source ou un registre ajouté cette semaine-là, ou des jours déjà passés
-sous la purge de rétention. Un rapport figé avant cette règle garde le libellé que sa
-confirmation avait alors.
+propre peut maintenant se lire `awaiting`, par exemple quand le finding est rare, quand un ou
+deux jours propres seulement suivent l'action, ou quand la semaine qui la précède manque (une
+source ou un registre ajouté cette semaine-là, ou des jours déjà passés sous la purge de
+rétention). Un rapport figé avant cette règle garde le libellé que sa confirmation avait alors,
+et le glossaire qui allait avec.
 
 Un jour où un registre a dépassé son plafond de signatures compte dans la confirmation, alors
 que les tendances l'écartent. Une détection cachée dans ce dépassement après une correction

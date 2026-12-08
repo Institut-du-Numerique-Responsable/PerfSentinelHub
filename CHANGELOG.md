@@ -6,7 +6,7 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ### Changed
 
-- A done action is confirmed when its detections drop clearly against the 7 days before it (the upper end of the rate ratio's 95 % interval below 1), no longer after one clean sealed day. The live recap, the share cards and the Jira sync judge every done action again, so some that read confirmed now read awaiting, mostly when the week before is missing: a source or a ledger added that week, or days past the retention purge. A report frozen before keeps its label.
+- A done action is confirmed when its detections drop clearly against the 7 days before it (the upper end of the rate ratio's 95 % interval below 1), no longer after one clean sealed day. The live recap, the share cards and the Jira sync judge every done action again, so some that read confirmed now read awaiting, for example when the finding is rare, when only one or two clean days follow the action, or when the week before is missing (a source or a ledger added that week, or days past the retention purge). A report frozen before keeps its label and its glossary.
 
 ## [0.26.0] - 2026-12-07
 

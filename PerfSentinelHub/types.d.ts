@@ -462,6 +462,8 @@ export interface RecapAction {
     member?: boolean;
     /** On a member row, in the tech views with Hub:Jira: the type of the action it follows and why. */
     member_of?: RecapMemberOf;
+    /** True when `confirmation` comes from the rate test against the week before. Absent from older reports. */
+    rate_tested?: boolean;
 }
 
 /** Why a finding follows an action, and the type of the finding that action is on, `RecapMemberOf`. */

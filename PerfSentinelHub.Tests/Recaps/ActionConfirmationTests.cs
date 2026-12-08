@@ -86,6 +86,19 @@ public sealed class ActionConfirmationTests
     }
 
     [Fact]
+    public void Idle_days_before_the_fix_do_not_confirm()
+    {
+        // The service ran no traffic in the week before: the detections it counted prove no rate.
+        ConfirmationDay[] days =
+        [
+            .. ThreeADay.Select(day => day with { Traces = 0 }),
+            Day(Done + 1, 0) with { Traces = 1000 }, Day(Done + 2, 0) with { Traces = 1000 }
+        ];
+
+        Assert.Equal("awaiting", Judge(days));
+    }
+
+    [Fact]
     public void A_day_without_a_trace_count_after_the_fix_counts_sealed_sources()
     {
         ConfirmationDay[] days =

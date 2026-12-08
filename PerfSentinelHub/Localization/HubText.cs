@@ -59,6 +59,9 @@ public static class HubText
             "Findings seen on this period and not acknowledged. Acknowledged ones are counted apart and left out of the priorities.",
         ["recap.help.tech.actions"] =
             "Declared by the team, checked by the engine: confirmed once detections drop clearly against the 7 days before the action, still detected when it shows up after the done day.",
+        // A report frozen before the rate test: its confirmed meant one clean sealed day.
+        ["recap.help.tech.actions.day"] =
+            "Declared by the team, checked by the engine: confirmed after a sealed day with no detection, still detected when it shows up after the done day.",
         ["recap.help.tech.prio"] =
             "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when its 95% interval excludes no change.",
         ["recap.help.tech.moved"] =
@@ -71,6 +74,7 @@ public static class HubText
             "A rough estimate of the share of carbon that falls to this unnecessary work, in proportion to its operations. It gives a scale, not an exact figure or what a fix would cut.",
         ["recap.help.pilotage.findings"] = "Problems seen on this period that the team has not set aside.",
         ["recap.help.pilotage.actions"] = "What the team said it would fix, and whether the problem clearly went down after the action was marked done, compared with the week before.",
+        ["recap.help.pilotage.actions.day"] = "What the team said it would fix, and whether the problem went unseen for a full day after the action was marked done.",
         ["recap.help.pilotage.prio"] =
             "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
@@ -389,6 +393,8 @@ public static class HubText
             "Les findings vus sur cette période et non acquittés. Les findings acquittés sont comptés à part et laissés hors des priorités.",
         ["recap.help.tech.actions"] =
             "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées quand les détections baissent nettement par rapport aux 7 jours qui précèdent l'action, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
+        ["recap.help.tech.actions.day"] =
+            "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées après un jour scellé sans détection, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
         ["recap.help.tech.prio"] =
             "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si son intervalle à 95\u202f% exclut l'absence de changement.",
         ["recap.help.tech.moved"] =
@@ -401,6 +407,7 @@ public static class HubText
             "Une estimation grossière de la part du carbone qui revient à ce travail inutile, au prorata de ses opérations. Elle donne un ordre de grandeur, pas un chiffre exact ni ce qu'une correction retirerait.",
         ["recap.help.pilotage.findings"] = "Les problèmes vus sur cette période que l'équipe n'a pas mis de côté.",
         ["recap.help.pilotage.actions"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème a nettement baissé une fois l'action passée à «\u00a0Terminée\u00a0», par rapport à la semaine d'avant.",
+        ["recap.help.pilotage.actions.day"] = "Ce que l'équipe a dit qu'elle corrigerait, et si le problème n'a plus été vu pendant une journée complète une fois l'action passée à «\u00a0Terminée\u00a0».",
         ["recap.help.pilotage.prio"] =
             "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =

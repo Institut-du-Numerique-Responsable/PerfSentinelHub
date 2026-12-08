@@ -446,9 +446,12 @@ public static class RecapText
 
     /// <summary>
     ///     RECAP_HELP of launcher.js: the seven sentences the page shows behind its "?", which a report
-    ///     with no script prints in a closing section. The term of an entry is the heading it explains.
+    ///     with no script prints in a closing section. The term of an entry is the heading it explains. A report
+    ///     frozen before the rate test keeps the actions sentence of its day: <paramref name="rateTested" /> is
+    ///     false for it.
     /// </summary>
-    public static IReadOnlyList<(string Term, string Text)> Help(string view, string lang = HubLang.En)
+    public static IReadOnlyList<(string Term, string Text)> Help(
+        string view, string lang = HubLang.En, bool rateTested = true)
     {
         var (io, findings, moved) = Labels(view, lang);
         var help = "recap.help." + Audience(view) + ".";
@@ -458,7 +461,7 @@ public static class RecapText
             (io, T(lang, help + "io")),
             (T(lang, "recap.tile.co2"), T(lang, help + "co2")),
             (findings, T(lang, help + "findings")),
-            (T(lang, "recap.tile.actions"), T(lang, help + "actions")),
+            (T(lang, "recap.tile.actions"), T(lang, help + (rateTested ? "actions" : "actions.day"))),
             (T(lang, "recap.prio.title"), T(lang, help + "prio")),
             (moved, T(lang, help + "moved"))
         ];

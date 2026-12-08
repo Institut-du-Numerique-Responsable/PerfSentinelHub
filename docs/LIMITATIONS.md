@@ -325,10 +325,11 @@ Labels are Hub-wide as well, and are not purged either: an endpoint's name and a
 name both outlive the findings they named.
 
 The live recap, the share cards and the Jira sync judge every done action again under this
-rule, so an action that read confirmed after one clean sealed day can now read `awaiting`.
-That happens most when the week before the action is missing: a source or a ledger added that
-week, or days already past the retention purge. A report frozen before this rule keeps the
-label its confirmation had then.
+rule, so an action that read confirmed after one clean sealed day can now read `awaiting`, for
+example when the finding is rare, when only one or two clean days follow the action, or when
+the week before it is missing (a source or a ledger added that week, or days already past the
+retention purge). A report frozen before this rule keeps the label its confirmation had then,
+and the glossary that went with it.
 
 A day a ledger overflowed its signature cap counts in the confirmation, while trends leave it
 out. A detection hidden in that overflow after a fix is not seen, so it can let the fix

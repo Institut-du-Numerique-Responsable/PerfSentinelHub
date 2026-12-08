@@ -816,7 +816,10 @@ public static partial class RecapReportRenderer
     {
         html.Append("<section class=\"section help\">\n").Append(Overline(page.T("recap.help.overline")))
             .Append("<h2>").Append(E(page.T("recap.help.title"))).Append("</h2>\n<dl>\n");
-        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang))
+        // A report frozen before the rate test has done actions with a verdict and none from the rate test.
+        var rateTested = !page.Snapshot.Priorities.Any(
+            item => item.Action is { Confirmation: not null, RateTested: not true });
+        foreach (var (term, text) in RecapText.Help(page.Snapshot.View, page.Lang, rateTested))
             html.Append("<dt>").Append(E(term)).Append("</dt><dd>").Append(E(text)).Append("</dd>\n");
         html.Append("</dl>\n</section>\n");
     }

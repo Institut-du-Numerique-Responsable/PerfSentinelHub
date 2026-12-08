@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Localization;
 using PerfSentinelHub.Recaps;
 
@@ -598,10 +599,7 @@ public sealed partial class RecapReportRendererTests
     public void A_report_frozen_before_the_rate_test_keeps_its_confirmed_label()
     {
         var snapshot = RecapSnapshots.Distinctive(1);
-        var old = snapshot with
-        {
-            Priorities = [.. snapshot.Priorities.Select(p => p with { Action = p.Action! with { RateTested = null } })]
-        };
+        var old = BeforeTheRateTest(snapshot);
 
         string Label(RecapSnapshot frozen, string lang) =>
             Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
@@ -616,6 +614,68 @@ public sealed partial class RecapReportRendererTests
             StringComparison.Ordinal);
         Assert.Contains("Done, confirmed by observation: detections dropped clearly",
             Label(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_report_frozen_before_the_rate_test_keeps_its_glossary_of_actions()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var old = BeforeTheRateTest(snapshot);
+        // The glossary of a report with no done action says nothing of a verdict: it reads as today's.
+        var idle = snapshot with { Priorities = [snapshot.Priorities[0] with { Action = null }] };
+
+        string Glossary(RecapSnapshot frozen, string lang) =>
+            Visible(Encoding.UTF8.GetString(RecapReportRenderer.Render(frozen, lang)));
+
+        const string techOld = "confirmed after a sealed day with no detection";
+        const string techNew = "confirmed once detections drop clearly against the 7 days before the action";
+        const string pilotageOld = "went unseen for a full day after the action was marked done";
+        const string pilotageNew = "clearly went down after the action was marked done, compared with the week before";
+        const string techOldFr = "confirmées après un jour scellé sans détection";
+        const string techNewFr = "confirmées quand les détections baissent nettement par rapport aux 7 jours";
+        const string pilotageOldFr = "n'a plus été vu pendant une journée complète";
+        const string pilotageNewFr = "a nettement baissé une fois l'action";
+
+        Assert.Contains(techOld, Glossary(old, HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(techNew, Glossary(old, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(techNew, Glossary(snapshot, HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(techOld, Glossary(snapshot, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageOld, Glossary(RecapViews.Frozen(old), HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotageNew, Glossary(RecapViews.Frozen(old), HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageNew, Glossary(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+        Assert.DoesNotContain(pilotageOld, Glossary(RecapViews.Frozen(snapshot), HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(techOldFr, Glossary(old, HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(techNewFr, Glossary(snapshot, HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(pilotageOldFr, Glossary(RecapViews.Frozen(old), HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(pilotageNewFr, Glossary(RecapViews.Frozen(snapshot), HubLang.Fr), StringComparison.Ordinal);
+        Assert.Contains(techNew, Glossary(idle, HubLang.En), StringComparison.Ordinal);
+        Assert.Contains(pilotageNew, Glossary(RecapViews.Frozen(idle), HubLang.En), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_rate_tested_flag_is_left_out_of_the_json_when_null_and_an_old_snapshot_reads_back()
+    {
+        var snapshot = RecapSnapshots.Distinctive(1);
+        var context = HubJsonContext.Default.RecapSnapshot;
+
+        var json = JsonSerializer.Serialize(snapshot, context);
+        var oldJson = JsonSerializer.Serialize(BeforeTheRateTest(snapshot), context);
+        var back = JsonSerializer.Deserialize(oldJson, context);
+
+        Assert.Contains("\"rate_tested\":true", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("rate_tested", oldJson, StringComparison.Ordinal);
+        Assert.Equal("confirmed", back!.Priorities[0].Action!.Confirmation);
+        Assert.Null(back.Priorities[0].Action!.RateTested);
+        Assert.True(JsonSerializer.Deserialize(json, context)!.Priorities[0].Action!.RateTested);
+    }
+
+    // What a report frozen before the rate test holds: the verdict, with no mark that a rate test gave it.
+    private static RecapSnapshot BeforeTheRateTest(RecapSnapshot snapshot)
+    {
+        return snapshot with
+        {
+            Priorities = [.. snapshot.Priorities.Select(p => p with { Action = p.Action! with { RateTested = null } })]
+        };
     }
 
     // Every gap, every action state, a partial carbon figure, a cut read and an unnamed row.
