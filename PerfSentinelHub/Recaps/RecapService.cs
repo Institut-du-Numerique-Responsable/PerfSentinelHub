@@ -423,12 +423,12 @@ public sealed class RecapService(HubDatabase database, IOptions<HubOptions> opti
         var bases = await ActionVerdict.BasesAsync(
             database, [.. done.Select(action => (action.Signature, action.DoneAtMs!.Value))],
             options.Value.Jira?.GraceDays ?? 0, cancellationToken);
-        var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
+        var evidence = await database.ReadActionEvidenceAsync(
             [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], scope,
-            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+            bases.Values.Min(basis => basis.ReferenceDay), ActionVerdict.FromDay(bases.Values), cancellationToken);
         return bases.ToDictionary(
             pair => pair.Key,
-            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), detected, sealedReachable),
+            pair => ActionVerdict.Judge(pair.Value, SourcesOf(pair.Value, sources), evidence),
             StringComparer.Ordinal);
     }
 

@@ -239,8 +239,8 @@ const OVERCLAIMS = [
             + "|(?:énergie|consommation|carbone|co2|émissions?|puissance) (?:réelle?s?|vraie?s?)")
     },
     {
-        // A fix counts as confirmed when a sealed day after it holds no detection (ActionConfirmation.Judge):
-        // an absence on the traffic observed, not a measurement.
+        // A fix counts as confirmed when its detections drop clearly against the week before it
+        // (ActionConfirmation.Judge): an absence on the traffic observed, not a measurement.
         what: "a fix confirmed by a measurement",
         en: words("confirm(?:s|ed)? by (?:the )?measure(?:ment)?s?|measure(?:ment)?s? (?:\\p{L}+ )?"
             + "(?:confirm(?:s|ed)?|back(?:s|ed)?|says?)|full days? of measurements?"),
@@ -975,8 +975,10 @@ test("the recap's figures and words read in the shown language", () => inLang("f
         par + "\u00d70,00042, intervalle à 95\u202f% de 0,00031 à 0,0006");
     assert.equal(PSL.trendTitle(tested, "pilotage"), "par rapport à la période précédente, par trace du service");
     assert.equal(PSL.trendTitle({trend: "up", change: 0.35}, "tech"), "par rapport à la période précédente");
-    assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée par le moteur");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "En attente d'une journée complète d'observation");
+    assert.equal(PSL.confirmationLabel("confirmed"), "Confirmée\u00a0: les détections ont nettement baissé");
+    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"),
+        "Confirmée par l'observation\u00a0: les détections ont nettement baissé");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Plus détecté depuis, trop tôt pour confirmer");
     assert.equal(PSL.periodText({kind: "week", from: "2026-10-26", to: "2026-11-01", in_progress: true}),
         "du 26 oct. 2026 au 1er nov. 2026, en cours");
     assert.equal(PSL.periodText({kind: "day", from: "2026-10-29", to: "2026-10-29", in_progress: false}),

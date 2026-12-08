@@ -2622,10 +2622,10 @@ test("a trend's title falls back to the basis, then to the plain title, and neve
 });
 
 test("an action's confirmation is named, anything else is left out", () => {
-    assert.equal(PSL.confirmationLabel("confirmed"), "Confirmed by the engine");
+    assert.equal(PSL.confirmationLabel("confirmed"), "Confirmed: detections dropped clearly");
     assert.equal(PSL.confirmationLabel("contradicted"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back"), "Came back");
-    assert.equal(PSL.confirmationLabel("awaiting"), "Waiting for a sealed day");
+    assert.equal(PSL.confirmationLabel("awaiting"), "No detection yet, not enough evidence");
     assert.equal(PSL.confirmationLabel("whatever"), "");
     assert.equal(PSL.confirmationLabel(null), "");
 });
@@ -2725,12 +2725,12 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.co2Previous(100, null, null, "up", 0.51), "~100 g (+51%)");
     assert.equal(PSL.co2Previous(100, null, null, "up", null), "~100 g (up)");
     assert.equal(PSL.co2Tail(0, "pilotage"), "");
-    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by observation");
+    assert.equal(PSL.confirmationLabel("confirmed", "pilotage"), "Confirmed by observation: detections dropped clearly");
     assert.equal(PSL.confirmationLabel("contradicted", "pilotage"), "Still detected");
     assert.equal(PSL.confirmationLabel("came_back", "pilotage"), "Came back");
-    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Waiting for a full day of observation");
+    assert.equal(PSL.confirmationLabel("awaiting", "pilotage"), "Not detected since, too early to confirm");
     assert.equal(PSL.confirmationLabel("later", "pilotage"), "");
-    assert.equal(PSL.confirmationLabel("confirmed", "tech"), "Confirmed by the engine");
+    assert.equal(PSL.confirmationLabel("confirmed", "tech"), "Confirmed: detections dropped clearly");
     assert.equal(PSL.recapTruncatedText("pilotage"),
         "The Hub read the first 50,000 problems and stopped there. Narrow the filters to see the others.");
     assert.equal(PSL.recapTruncatedText("tech"),

@@ -58,7 +58,7 @@ public static class HubText
         ["recap.help.tech.findings"] =
             "Findings seen on this period and not acknowledged. Acknowledged ones are counted apart and left out of the priorities.",
         ["recap.help.tech.actions"] =
-            "Declared by the team, checked by the engine: confirmed after a sealed day with no detection, still detected when it shows up after the done day.",
+            "Declared by the team, checked by the engine: confirmed once detections drop clearly against the 7 days before the action, still detected when it shows up after the done day.",
         ["recap.help.tech.prio"] =
             "Findings with avoidable calls first, by volume; then the others by severity. A trend moves only when its 95% interval excludes no change.",
         ["recap.help.tech.moved"] =
@@ -146,12 +146,12 @@ public static class HubText
         ["recap.trend.basis.service"] = "per trace of the service",
         ["recap.trend.basis.total"] = "per trace across all services",
         ["recap.trend.basis.days"] = "per day covered and per source, not normalised on traffic",
-        ["recap.confirm.confirmed"] = "Confirmed by the engine",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation",
+        ["recap.confirm.confirmed"] = "Confirmed: detections dropped clearly",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmed by observation: detections dropped clearly",
         ["recap.confirm.contradicted"] = "Still detected",
         ["recap.confirm.came_back"] = "Came back",
-        ["recap.confirm.awaiting"] = "Waiting for a sealed day",
-        ["recap.confirm.awaiting.pilotage"] = "Waiting for a full day of observation",
+        ["recap.confirm.awaiting"] = "No detection yet, not enough evidence",
+        ["recap.confirm.awaiting.pilotage"] = "Not detected since, too early to confirm",
         ["recap.prio.overline"] = "// priorities",
         ["recap.prio.title"] = "What to fix first",
         ["recap.prio.hint"] = "ranked by {io} over the period",
@@ -334,7 +334,7 @@ public static class HubText
         ["jira.verdict.confirmed"] = "Perf Sentinel has not detected this finding since {day}",
         ["jira.verdict.contradicted.one"] = "Still detected on {day}, {count} time, after it was marked done",
         ["jira.verdict.contradicted.other"] = "Still detected on {day}, {count} times, after it was marked done",
-        ["jira.verdict.came_back"] = "Detected again on {day} after confirmation"
+        ["jira.verdict.came_back"] = "Detected again on {day} after a clean day"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static readonly FrozenDictionary<string, string> French = new Dictionary<string, string>
@@ -385,7 +385,7 @@ public static class HubText
         ["recap.help.tech.findings"] =
             "Les findings vus sur cette période et non acquittés. Les findings acquittés sont comptés à part et laissés hors des priorités.",
         ["recap.help.tech.actions"] =
-            "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées après un jour scellé sans détection, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
+            "Déclarées par l'équipe, vérifiées par le moteur\u00a0: confirmées quand les détections baissent nettement par rapport aux 7 jours qui précèdent l'action, encore détectées quand le finding réapparaît après le jour où l'action a été terminée.",
         ["recap.help.tech.prio"] =
             "D'abord les findings qui ont des appels évitables, par volume, puis les autres par sévérité. Une tendance ne bouge que si son intervalle à 95\u202f% exclut l'absence de changement.",
         ["recap.help.tech.moved"] =
@@ -476,12 +476,12 @@ public static class HubText
         ["recap.trend.basis.service"] = "par trace du service",
         ["recap.trend.basis.total"] = "par trace, tous services confondus",
         ["recap.trend.basis.days"] = "par jour couvert et par source, sans normalisation sur le trafic",
-        ["recap.confirm.confirmed"] = "Confirmée par le moteur",
-        ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation",
+        ["recap.confirm.confirmed"] = "Confirmée\u00a0: les détections ont nettement baissé",
+        ["recap.confirm.confirmed.pilotage"] = "Confirmée par l'observation\u00a0: les détections ont nettement baissé",
         ["recap.confirm.contradicted"] = "Toujours détecté",
         ["recap.confirm.came_back"] = "Revenu",
-        ["recap.confirm.awaiting"] = "En attente d'un jour scellé",
-        ["recap.confirm.awaiting.pilotage"] = "En attente d'une journée complète d'observation",
+        ["recap.confirm.awaiting"] = "Pas de détection pour l'instant, pas encore assez de preuves",
+        ["recap.confirm.awaiting.pilotage"] = "Plus détecté depuis, trop tôt pour confirmer",
         ["recap.prio.overline"] = "// priorités",
         ["recap.prio.title"] = "À corriger en premier",
         ["recap.prio.hint"] = "classés par {io} sur la période",
@@ -673,7 +673,7 @@ public static class HubText
         ["jira.verdict.confirmed"] = "Perf Sentinel ne détecte plus ce finding depuis le {day}",
         ["jira.verdict.contradicted.one"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
         ["jira.verdict.contradicted.other"] = "Encore détecté le {day}, {count} fois, après le passage à terminé",
-        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après confirmation"
+        ["jira.verdict.came_back"] = "De nouveau détecté le {day} après un jour propre"
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>True when either table has the key.</summary>

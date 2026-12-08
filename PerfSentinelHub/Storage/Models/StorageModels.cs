@@ -56,6 +56,16 @@ public sealed record DetectionVolume(
 public sealed record VolumeWindow(int FromDay, int ToDay);
 
 /// <summary>
+///     What a done action is judged on: the days its signatures were detected or observed after the
+///     reference day, the days a reachable source sealed with the traces its sealed ledgers analyzed
+///     (null when one of them did not say), and the detections per signature, source and sealed day.
+/// </summary>
+public sealed record ActionEvidence(
+    IReadOnlyList<(string Signature, string SourceId, int Day)> Detected,
+    IReadOnlyList<(string SourceId, int Day, long? Traces)> SealedReachable,
+    IReadOnlyList<(string Signature, string SourceId, int Day, long Detections)> Counts);
+
+/// <summary>
 ///     Flattened view of a finding's mutation chain: the earliest predecessor
 ///     birth (surviving the predecessors' retention purge, since it is copied
 ///     at link time) and how many hops the chain holds.

@@ -103,16 +103,16 @@ public sealed partial class HubDatabase
 
     /// <summary>
     ///     The days after <paramref name="afterDay" /> a signature was detected or observed at a
-    ///     source, and the days a reachable source sealed. A source whose last poll failed
+    ///     source, and from <paramref name="fromDay" /> the days a reachable source sealed with its
+    ///     traffic and the detections counted on its sealed ledgers. A source whose last poll failed
     ///     proves nothing, so it contributes no sealed day.
     /// </summary>
-    public async Task<(IReadOnlyList<(string Signature, string SourceId, int Day)> Detected,
-            IReadOnlyList<(string SourceId, int Day)> SealedReachable)>
-        ReadActionEvidenceAsync(
-            IReadOnlyList<string> signatures,
-            IReadOnlyList<string> sourceIds,
-            int afterDay,
-            CancellationToken cancellationToken)
+    public async Task<ActionEvidence> ReadActionEvidenceAsync(
+        IReadOnlyList<string> signatures,
+        IReadOnlyList<string> sourceIds,
+        int afterDay,
+        int fromDay,
+        CancellationToken cancellationToken)
     {
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
@@ -126,26 +126,41 @@ public sealed partial class HubDatabase
                               WHERE signature IN (SELECT value FROM json_each($signatures))
                                 AND source_id IN (SELECT value FROM json_each($source_ids))
                                 AND day > $after_day;
-                              SELECT DISTINCT dd.source_id, dd.day
+                              SELECT dd.source_id, dd.day,
+                                     CASE WHEN COUNT(dd.traces_analyzed) = COUNT(*) THEN SUM(dd.traces_analyzed) END
                               FROM detection_days AS dd
                               LEFT JOIN source_state AS ss ON ss.source_id = dd.source_id
-                              WHERE dd.sealed = 1 AND dd.day > $after_day
+                              WHERE dd.sealed = 1 AND dd.day >= $from_day
                                 AND dd.source_id IN (SELECT value FROM json_each($source_ids))
-                                AND ss.unreachable_since_ms IS NULL;
+                                AND ss.unreachable_since_ms IS NULL
+                              GROUP BY dd.source_id, dd.day;
+                              SELECT dc.signature, dc.source_id, dc.day, SUM(dc.detections)
+                              FROM detection_counts AS dc
+                              JOIN detection_days AS dd
+                                ON dd.source_id = dc.source_id AND dd.ledger_id = dc.ledger_id AND dd.day = dc.day
+                              WHERE dd.sealed = 1 AND dc.day >= $from_day
+                                AND dc.signature IN (SELECT value FROM json_each($signatures))
+                                AND dc.source_id IN (SELECT value FROM json_each($source_ids))
+                              GROUP BY dc.signature, dc.source_id, dc.day;
                               """;
         command.Parameters.AddWithValue("$signatures", JsonArray(signatures));
         command.Parameters.AddWithValue("$source_ids", JsonArray(sourceIds));
         command.Parameters.AddWithValue("$after_day", afterDay);
+        command.Parameters.AddWithValue("$from_day", fromDay);
 
         var detected = new List<(string, string, int)>();
-        var sealedReachable = new List<(string, int)>();
+        var sealedReachable = new List<(string, int, long?)>();
+        var counts = new List<(string, string, int, long)>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             detected.Add((reader.GetString(0), reader.GetString(1), reader.GetInt32(2)));
         await reader.NextResultAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
-            sealedReachable.Add((reader.GetString(0), reader.GetInt32(1)));
-        return (detected, sealedReachable);
+            sealedReachable.Add((reader.GetString(0), reader.GetInt32(1), reader.IsDBNull(2) ? null : reader.GetInt64(2)));
+        await reader.NextResultAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            counts.Add((reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt64(3)));
+        return new ActionEvidence(detected, sealedReachable, counts);
     }
 
     /// <summary>

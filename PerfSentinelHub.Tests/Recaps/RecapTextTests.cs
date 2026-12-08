@@ -163,10 +163,10 @@ public sealed class RecapTextTests
     }
 
     [Theory]
-    [InlineData("confirmed", "Confirmed by the engine")]
+    [InlineData("confirmed", "Confirmed: detections dropped clearly")]
     [InlineData("contradicted", "Still detected")]
     [InlineData("came_back", "Came back")]
-    [InlineData("awaiting", "Waiting for a sealed day")]
+    [InlineData("awaiting", "No detection yet, not enough evidence")]
     [InlineData("later", "")]
     [InlineData(null, "")]
     public void Confirmation_matches_the_launcher(string? state, string expected)
@@ -252,10 +252,10 @@ public sealed class RecapTextTests
         Assert.Equal("", RecapText.Co2Tail(0, "tech", basis: "mixed"));
         Assert.Equal(", from operation counts, hence the wide range, part of the activity has no CO2 estimate",
             RecapText.Co2Tail(1, "pilotage", low: 100, high: 5000, basis: "proxy"));
-        Assert.Equal("Confirmed by observation", RecapText.Confirmation("confirmed", "pilotage"));
+        Assert.Equal("Confirmed by observation: detections dropped clearly", RecapText.Confirmation("confirmed", "pilotage"));
         Assert.Equal("Still detected", RecapText.Confirmation("contradicted", "pilotage"));
         Assert.Equal("Came back", RecapText.Confirmation("came_back", "pilotage"));
-        Assert.Equal("Waiting for a full day of observation", RecapText.Confirmation("awaiting", "pilotage"));
+        Assert.Equal("Not detected since, too early to confirm", RecapText.Confirmation("awaiting", "pilotage"));
         Assert.Equal("", RecapText.Confirmation("later", "pilotage"));
         Assert.Equal("The Hub read the first 50,000 problems and stopped there. Narrow the filters to see the others.",
             RecapText.Truncated("pilotage"));
@@ -267,7 +267,7 @@ public sealed class RecapTextTests
             RecapText.LateSources(["a", "b"]));
         // The Engineering view keeps the engine's words.
         Assert.Equal("Incomplete: a day still open, x", RecapText.Incomplete(["open_day", "x"]));
-        Assert.Equal("Confirmed by the engine", RecapText.Confirmation("confirmed"));
+        Assert.Equal("Confirmed: detections dropped clearly", RecapText.Confirmation("confirmed"));
     }
 
     [Fact]
@@ -427,9 +427,10 @@ public sealed class RecapTextTests
         Assert.Equal(
             "Note\u00a0: seule une partie du trafic a été examinée (taux 0,5), une partie de l'activité a été écartée sous la charge",
             RecapText.Notes(["sampling", "shed"], 0.5, "pilotage", fr));
-        Assert.Equal("Confirmée par le moteur", RecapText.Confirmation("confirmed", "tech", fr));
-        Assert.Equal("En attente d'une journée complète d'observation",
-            RecapText.Confirmation("awaiting", "pilotage", fr));
+        Assert.Equal("Confirmée\u00a0: les détections ont nettement baissé", RecapText.Confirmation("confirmed", "tech", fr));
+        Assert.Equal("Plus détecté depuis, trop tôt pour confirmer", RecapText.Confirmation("awaiting", "pilotage", fr));
+        Assert.Equal("Confirmée par l'observation\u00a0: les détections ont nettement baissé",
+            RecapText.Confirmation("confirmed", "pilotage", fr));
         Assert.Equal(
             "Le Hub a lu les 50\u202f000 premiers problèmes et s'est arrêté là. Resserrez les filtres pour voir les autres.",
             RecapText.Truncated("pilotage", fr));

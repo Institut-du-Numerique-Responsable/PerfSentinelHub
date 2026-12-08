@@ -830,12 +830,17 @@ et `previous` (chacun `kind`, `from`, `to`, `in_progress`, `incomplete[]`, `note
   période précédente. Les sept champs sont absents d'un rapport figé avant eux.
 - **Actions et confirmation.** Une priorité porte son `action` (statut, responsable, `owner_display`,
   dates et, en `tech`, les `events`). Une action `done` est jugée sur les jours après celui où elle a
-  été marquée faite : `confirmed` dès qu'un jour scellé dans une source joignable du finding
-  ne contient aucune détection, `contradicted` quand il est détecté avant tout jour propre,
-  `came_back` quand il l'est après un, `awaiting` tant qu'aucun jour n'est scellé. Une source
-  injoignable ne confirme jamais. Le jugement reste dans les filtres de la requête. Avec
-  `Hub:Jira`, une action qui suit un ticket porte aussi `jira`, le ticket tel que lu en dernier
-  (voir [Le lien Jira](#le-lien-jira)), et ses jours comptent à partir du jour où elle est passée à
+  été marquée faite, par rapport aux 7 jours qui le précèdent. `contradicted` signifie qu'il est
+  détecté après ce jour avant tout jour scellé propre, `came_back` qu'il l'est après un. Sans
+  détection depuis, les détections des jours scellés dans une source joignable du finding pendant
+  les 7 jours d'avant sont comparées aux jours scellés d'après, en rapport de taux sur les traces
+  analysées, ou sur les sources scellées quand l'un de ces jours n'a pas de nombre de traces.
+  `confirmed` exige que la limite haute de l'intervalle à 95 % du rapport soit inférieure à 1.
+  `awaiting` couvre le reste : aucun jour scellé encore d'un côté ou de l'autre, ou pas encore
+  assez de preuves. Une source injoignable ne confirme jamais. Le jugement reste dans les filtres
+  de la requête. Avec `Hub:Jira`, une action qui suit un ticket porte aussi `jira`, le ticket tel
+  que lu en dernier (voir [Le lien Jira](#le-lien-jira)), et ses jours comptent à partir du jour
+  où elle est passée à
   terminé plus `Hub:Jira:GraceDays`, sur sa propre signature et sur celles de ses membres. Un finding
   qui en est membre montre cette action, avec `member: true`, et l'écran n'en offre aucune commande
   sur cette ligne : le finding suit l'action de son jumeau, dont il montre le ticket quand il y en a

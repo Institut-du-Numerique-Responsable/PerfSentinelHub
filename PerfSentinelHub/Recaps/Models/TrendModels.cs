@@ -6,6 +6,10 @@ namespace PerfSentinelHub.Recaps;
 // denominator) they were counted against.
 public readonly record struct DayCount(long Count, double Exposure);
 
+// One sealed day an action is judged on, summed over its sources: the detections of the action's
+// signatures, the traces analyzed (null when one sealed ledger did not say) and the sealed sources.
+public sealed record ConfirmationDay(int Day, long Detections, long? Traces, int Sources);
+
 /// <summary>
 ///     A finding's move between two periods. Trend is new, up, down, flat, not_enough_data,
 ///     not_comparable or unknown; the figures are set for up, down, flat and not_enough_data only.

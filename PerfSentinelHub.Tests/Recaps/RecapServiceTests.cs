@@ -206,7 +206,8 @@ public sealed class RecapServiceTests : IAsyncLifetime
         await SeedAsync("a", U, Mon);
         await SeedAsync("a", V, Mon);
         await SeedAsync("a", "gone", LastMon);
-        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, V, 5)]);
+        await LedgerAsync("a", [.. WeekBefore(), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)],
+            [.. ThreeADay(U), Count(Mon + 1, V, 5)]);
         await ActionAsync(S, ActionStatuses.Todo);
         await ActionAsync(T, ActionStatuses.InProgress);
         await ActionAsync(U, ActionStatuses.Done);
@@ -953,10 +954,10 @@ public sealed class RecapServiceTests : IAsyncLifetime
     // ------------------------------------------------------------ actions
 
     [Fact]
-    public async Task A_done_action_is_confirmed_by_a_clean_sealed_day()
+    public async Task A_done_action_is_confirmed_by_a_clear_drop()
     {
         await SeedAsync("a", S, Mon);
-        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
+        await LedgerAsync("a", [.. WeekBefore(), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [.. ThreeADay(S)]);
         await ActionAsync(S, ActionStatuses.Done);
 
         var snapshot = await RecapAsync();
@@ -1003,7 +1004,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
     public async Task An_unreachable_source_never_confirms_an_action()
     {
         await SeedAsync("a", S, Mon);
-        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
+        await LedgerAsync("a", [.. WeekBefore(), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [.. ThreeADay(S)]);
         await ActionAsync(S, ActionStatuses.Done);
         await _database.MarkSourceFailureAsync("a", NowMs, "timeout", Token);
 
@@ -1017,7 +1018,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
     {
         await SeedAsync("a", S, Mon);
         await SeedAsync("b", S, Mon);
-        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
+        await LedgerAsync("a", [.. WeekBefore(), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [.. ThreeADay(S)]);
         await LedgerAsync("b", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, S, 5)]);
         await ActionAsync(S, ActionStatuses.Done);
 
@@ -1110,7 +1111,7 @@ public sealed class RecapServiceTests : IAsyncLifetime
     {
         await SeedAsync("a", S, Mon);
         await SeedAsync("b", R, Mon);
-        await LedgerAsync("a", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], []);
+        await LedgerAsync("a", [.. WeekBefore(), Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [.. ThreeADay(S)]);
         await LedgerAsync("b", [Sealed(Mon + 1), Sealed(Mon + 2), Open(Thu)], [Count(Mon + 1, R, 5)]);
         const long doneAtMs = Mon * DayMs + 43_200_000;
         await ActionAsync(S, ActionStatuses.Done, doneAtMs);
@@ -1380,6 +1381,19 @@ public sealed class RecapServiceTests : IAsyncLifetime
     private static IEnumerable<DetectionDayRow> Days(int from, int count)
     {
         return Enumerable.Range(from, count).Select(day => Sealed(day));
+    }
+
+    // The week before Monday, the done day, sealed: with 3 detections a day there, two clean sealed
+    // days after it are a drop clear enough to confirm.
+    private static IEnumerable<DetectionDayRow> WeekBefore()
+    {
+        return Days(Mon - ActionConfirmation.PreDays, ActionConfirmation.PreDays);
+    }
+
+    private static IEnumerable<DetectionCountRow> ThreeADay(string signature)
+    {
+        return Enumerable.Range(Mon - ActionConfirmation.PreDays, ActionConfirmation.PreDays)
+            .Select(day => Count(day, signature, 5, 3));
     }
 
     private static DetectionDayRow Open(int day)

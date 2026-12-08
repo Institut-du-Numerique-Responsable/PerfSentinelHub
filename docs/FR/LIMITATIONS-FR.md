@@ -333,10 +333,16 @@ dans ce trou. La période se lit toujours incomplète avec `overflow`.
 
 Une action est globale à la signature, comme un acquittement, quelle que soit la source qui
 porte le finding. Sa confirmation est jugée dans les filtres de la requête : une même action
-peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Un seul jour
-scellé sans détection, après le jour où elle a été terminée (plus les `GraceDays` quand un
-ticket Jira suit l'action), la confirme. Toute détection après ce jour la contredit (elle se
-lit `came_back` si un jour scellé sans détection l'a précédée), une trace
+peut donc se lire différemment dans un récap filtré et dans un récap non filtré. Elle est
+confirmée quand les jours scellés après le jour où elle a été terminée (plus les `GraceDays`
+quand un ticket Jira suit l'action) ne portent aucune détection et que la baisse par rapport
+aux 7 jours qui précèdent ce jour est nette : la limite haute de l'intervalle à 95 % du
+rapport de taux est inférieure à 1. Un finding détecté trois fois par jour demande deux jours
+scellés propres, un finding rare (une ou deux fois par semaine) peut rester `awaiting` pour
+toujours, et c'est voulu : trop peu de détections avant ne peuvent pas montrer une baisse. Le
+récap, les cartes à partager et le commentaire Jira appliquent cette même règle. Toute
+détection après ce jour la contredit (elle se lit `came_back` si un jour scellé sans détection
+l'a précédée), une trace
 retardataire ou un déploiement lent compris : marquez-la de nouveau terminée une fois le
 correctif réellement livré. Les actions et leurs événements ne sont jamais purgés, ni avec
 leur finding ni par la rétention, donc les tables ne font que grossir. Les libellés sont

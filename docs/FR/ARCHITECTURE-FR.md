@@ -408,7 +408,8 @@ dessine, et personne d'autre n'écrit sur la carte que les trois champs libres. 
 registre a commencé avant la fin de la période. Ces sources forment le périmètre signé. Il lit
 ensuite les actions terminées avec le finding figé à leur passage en `done`
 (`frozen_finding_json`), les sources qui ont compté chacune, et ce qui confirme une correction :
-les jours scellés d'une source joignable sans détection de la signature. Une histoire y ajoute
+les jours scellés d'une source joignable depuis la semaine qui précède l'action, avec leurs traces
+et les détections de la signature, que `ActionVerdict` juge comme le récap. Une histoire y ajoute
 les jours de carbone avant la correction et les jours de signal après
 (`below_threshold_passes` avec les seuils du jour), une courbe les totaux par jour de six
 périodes au plus. `CardRules` porte les refus et leurs phrases, `CardFigures` le calcul,

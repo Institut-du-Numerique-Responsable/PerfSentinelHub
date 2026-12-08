@@ -571,8 +571,8 @@ public sealed partial class RecapReportRendererTests
         foreach (Match title in TitleAttribute().Matches(html))
             RecapSentencesTests.AssertPlain(WebUtility.HtmlDecode(title.Groups[1].Value));
         var visible = Visible(html);
-        Assert.Contains("Done, confirmed by observation", visible, StringComparison.Ordinal);
-        Assert.Contains("Done, waiting for a full day of observation", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed by observation: detections dropped clearly", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, not detected since, too early to confirm", visible, StringComparison.Ordinal);
         Assert.Contains("order of magnitude, part of the activity has no CO2 estimate", visible,
             StringComparison.Ordinal);
         Assert.Contains("Incomplete: days with no data, a day not finished yet, a restart of the measuring tool, " +
@@ -588,7 +588,7 @@ public sealed partial class RecapReportRendererTests
     {
         var visible = Visible(Html(Everything()));
 
-        Assert.Contains("Done, confirmed by the engine", visible, StringComparison.Ordinal);
+        Assert.Contains("Done, confirmed: detections dropped clearly", visible, StringComparison.Ordinal);
         Assert.Contains("2 sources without a coefficient", visible, StringComparison.Ordinal);
         Assert.Contains("Incomplete: days the ledger does not cover", visible, StringComparison.Ordinal);
         Assert.Contains("Sources without a detection volume: svc-quiet.", visible, StringComparison.Ordinal);

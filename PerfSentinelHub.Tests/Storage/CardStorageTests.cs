@@ -66,6 +66,27 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task Action_evidence_sums_the_sealed_ledgers_of_a_day()
+    {
+        const string signature = "slow_sql:evidence:a";
+        DetectionDayRow Day(int day, bool sealedDay, long? traces) =>
+            new(day, sealedDay, false, 0, null, 0, 0, 1.0, TracesAnalyzed: traces);
+        await PageAsync("evidence", LedgerA, Day(Today - 2, true, 100), new DetectionCountRow(Today - 2, signature, 2, null));
+        await PageAsync("evidence", LedgerB, Day(Today - 2, true, 50), new DetectionCountRow(Today - 2, signature, 3, null));
+        await PageAsync("evidence", LedgerA, Day(Today - 1, true, 100), new DetectionCountRow(Today - 1, signature, 4, null));
+        await PageAsync("evidence", LedgerB, Day(Today - 1, true, null));
+        // An open ledger proves nothing: neither its detections nor its traffic count.
+        await PageAsync("evidence", LedgerA, Day(Today, false, 100), new DetectionCountRow(Today, signature, 7, null));
+
+        var evidence = await Database.ReadActionEvidenceAsync([signature], ["evidence"], Today, Today - 2, Token);
+
+        Assert.Equal([("evidence", Today - 2, 150L), ("evidence", Today - 1, null)],
+            evidence.SealedReachable.OrderBy(item => item.Day).ToList());
+        Assert.Equal([(signature, "evidence", Today - 2, 5L), (signature, "evidence", Today - 1, 4L)],
+            evidence.Counts.OrderBy(item => item.Day).ToList());
+    }
+
+    [Fact]
     public async Task Signal_days_are_sealed_zero_detection_rows_with_passes()
     {
         const string signature = "slow_sql:signal:a";
@@ -190,7 +211,7 @@ public sealed class CardStorageTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal(0.45, low, 9);
         Assert.Equal(4.5, high, 9);
         Assert.Equal([(signature, "grouped", Today + 2)],
-            (await Database.ReadActionEvidenceAsync([signature], ["grouped"], Today, Token)).Detected);
+            (await Database.ReadActionEvidenceAsync([signature], ["grouped"], Today, Today, Token)).Detected);
         Assert.Empty(await Database.ReadSignalDaysAsync([signature], ["grouped"], Today, Token));
         Assert.Equal([signature], await Database.ReadWatchAsync("grouped", 10, Token));
 

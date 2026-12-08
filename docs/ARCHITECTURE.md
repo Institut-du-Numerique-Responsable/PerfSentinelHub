@@ -377,8 +377,9 @@ writes on the card but the three free fields. Its code lives in `Cards/` and in
 recap's `ReadRecapCoverageAsync` and `RecapCoverage.Judge`, keeping only the sources whose ledger
 began before the period ended. Those sources are the signed scope. It then reads the done
 actions with the finding frozen when they moved to done (`frozen_finding_json`), the sources
-that counted each one, and the evidence that confirms a fix: the sealed days at a reachable
-source with no detection of the signature. A story adds the carbon days before the fix and the
+that counted each one, and the evidence that confirms a fix: the days sealed at a reachable
+source from the week before the action, with their traces and the signature's detections, which
+`ActionVerdict` judges as the recap does. A story adds the carbon days before the fix and the
 signal days after it (`below_threshold_passes` with the thresholds of the day), a curve the
 day totals of up to six periods. `CardRules` holds the refusals and their sentences,
 `CardFigures` the arithmetic, `CardEnvelope` and `CardTypes` what a frozen finding and its type

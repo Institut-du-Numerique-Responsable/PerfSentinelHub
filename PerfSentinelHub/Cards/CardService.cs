@@ -192,13 +192,12 @@ public sealed class CardService(HubDatabase database, IOptions<HubOptions> optio
         var bases = await ActionVerdict.BasesAsync(
             database, [.. fixes.Select(fix => (fix.Signature, fix.DoneAtMs))], options.Value.Jira?.GraceDays ?? 0,
             cancellationToken);
-        var (detected, sealedReachable) = await database.ReadActionEvidenceAsync(
+        var evidence = await database.ReadActionEvidenceAsync(
             [.. bases.Values.SelectMany(basis => basis.Signatures).Distinct(StringComparer.Ordinal)], sourceIds,
-            bases.Values.Min(basis => basis.ReferenceDay), cancellationToken);
+            bases.Values.Min(basis => basis.ReferenceDay), ActionVerdict.FromDay(bases.Values), cancellationToken);
         return
         [
-            .. fixes.Where(fix =>
-                ActionVerdict.Judge(bases[fix.Signature], fix.Sources, detected, sealedReachable) == "confirmed")
+            .. fixes.Where(fix => ActionVerdict.Judge(bases[fix.Signature], fix.Sources, evidence) == "confirmed")
         ];
     }
 
