@@ -464,7 +464,8 @@ trials, which a voluntary, self-selected set of acks is not.
 ([Sadowski et al. 2015](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#sadowski-et-al-2015),
 section III.A): a report the developer chooses not to act on, whatever its technical correctness.
 `effective_rate` leaves `other` out of its count: deferred, duplicate or out of scope says nothing
-about the finding. That choice is Perf Sentinel's, not Tricorder's definition. The split between `false_positive` and `intentional` follows Coverity's triage labels as
+about the finding. That choice is Perf Sentinel's, not Tricorder's definition.
+The split between `false_positive` and `intentional` follows Coverity's triage labels as
 [Imtiaz et al. 2019](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#imtiaz-et-al-2019)
 report them (section III.A): "False Positive", an alert wrong through a tool limitation, and
 "Intentional", a correct alert on code written that way on purpose.

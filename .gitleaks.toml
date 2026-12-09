@@ -46,6 +46,7 @@ regexes = [
   # A correlation episode as the engine serializes it: its `pair_key` is a 32-hex hash of the
   # two endpoints, a public identifier like a signature, which `generic-api-key` reads as a key
   # by name. The fixtures under PerfSentinelHub.Tests/Fixtures/daemon-correlations-*.json are
-  # the serializer output of a 0.52.0 daemon.
+  # the serializer output of a 0.52.0 daemon. The daemon-acks-*.json fixtures carry finding
+  # signatures only, which the regex above already covers.
   '''"id":"[0-9a-f]{32}","pair_key":"[0-9a-f]{32}","source":\{"finding_type":"[a-z_]+"''',
 ]
