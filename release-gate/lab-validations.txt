@@ -543,3 +543,24 @@ v0.25.0	42663f0	2026-11-29	PASS
 # run: hub-disclosures (v1.9 bounds, startup refresh) and the other cluster hub
 # scenarios, no cluster was up.
 v0.26.0	36107b6	2026-12-07	PASS
+# v0.27.0 targeted pass on the k3d cluster (fresh up-cni + seed-services), the
+# Hub image built by seed-hub-local from release/0.27.0 at 6628f17a
+# (perf-sentinel-hub:0.27.0-6628f17a, image sha256:c7d9d758ce7d, engine 0.52.0
+# at sha256:667240036cd9, the digest the shared daemon also runs), lab at
+# origin/main (6ffd050). 7f9580f6 and bc53fd2f on top touch docs/img and a
+# browser fixture only, outside the image. The release stores the 0.52.0 test
+# figures on correlation episodes, moves the recap trends to the rate test and
+# carries the ack kind through the mirror, the relay and the detector precision.
+# On the cluster: hub-correlations-push (new check: peak_lift 9.6, min_q_value
+# 0.0011, last_approximate false on the emit_at.py pair, which still passes the
+# q-value gate), hub-ack-kind (new: mirrored kind, relayed intentional, wontfix
+# a 400 the daemon never sees, precision 2 typed acks shown false),
+# hub-ingestion, hub-plugin-contract, hub-incidents-mirror and
+# hub-access-control. hub-recap (23 checks, new: trend_rule rate) and hub-card
+# (24, H3 a fix confirmed under the seven-day rule) on a Release build of
+# 6628f17a with the 0.52.0 binary, no cluster. All PASS, no skip. Not run:
+# hub-derived-status, hub-lineage-mutation, hub-retention-purge,
+# hub-source-reachability, hub-incidents-push, hub-disclosures,
+# hub-detection-volume and hub-jira, which the release does not reach, and the
+# rest of verify-all-scenarios.
+v0.27.0	6ffd050	2026-12-09	PASS
