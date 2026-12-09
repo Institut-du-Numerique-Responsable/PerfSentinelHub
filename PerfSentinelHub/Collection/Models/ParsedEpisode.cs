@@ -14,6 +14,8 @@ public sealed record EpisodeSide(
 /// <summary>
 ///     One period during which a pair of findings kept following each other, as its
 ///     daemon cut it. The daemon is the author: the Hub merges copies and re-derives nothing.
+///     The five trailing test figures are null from a daemon older than 0.52.0, and the
+///     <c>Last*</c> ones also when the episode's last row had no test output.
 /// </summary>
 public sealed record ParsedEpisode(
     string Id,
@@ -30,7 +32,12 @@ public sealed record ParsedEpisode(
     long LastCoOccurrences,
     double? MedianLagMs,
     string? SampleTraceId,
-    string? SourceSampleTraceId);
+    string? SourceSampleTraceId,
+    double? PeakLift,
+    double? LastLift,
+    double? MinQValue,
+    double? LastQValue,
+    bool? LastApproximate);
 
 public sealed record ParsedEpisodeImport(
     string ProducerVersion,

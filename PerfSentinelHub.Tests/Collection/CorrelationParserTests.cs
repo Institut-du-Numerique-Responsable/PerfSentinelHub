@@ -34,6 +34,72 @@ public sealed class CorrelationParserTests
     }
 
     [Fact]
+    public void An_episode_carries_its_lift_and_q_values()
+    {
+        var episode = Assert.Single(Parse(EpisodeJson.Episode(EpisodeJson.Id(1))).Episodes);
+
+        Assert.Equal(4.2, episode.PeakLift);
+        Assert.Equal(3.9, episode.LastLift);
+        Assert.Equal(0.0004, episode.MinQValue);
+        Assert.Equal(0.001, episode.LastQValue);
+        Assert.False(episode.LastApproximate);
+    }
+
+    [Fact]
+    public void An_episode_from_an_older_daemon_has_no_test_figures()
+    {
+        var older = EpisodeJson.Episode(EpisodeJson.Id(1));
+        foreach (var key in new[] { "peak_lift", "last_lift", "min_q_value", "last_q_value", "last_approximate" })
+            older.Remove(key);
+
+        var import = Parse(older);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.MinQValue);
+        Assert.Null(episode.LastQValue);
+        Assert.Null(episode.LastApproximate);
+    }
+
+    // An episode whose last row had no test output: the peaks stay, the last_* keys are absent or null.
+    [Fact]
+    public void An_episode_whose_last_row_had_no_test_keeps_its_peaks_and_reads_the_rest_as_unknown()
+    {
+        var partial = EpisodeJson.Episode(EpisodeJson.Id(1));
+        partial.Remove("last_lift");
+        partial["last_q_value"] = null;
+        partial.Remove("last_approximate");
+
+        var import = Parse(partial);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(4.2, episode.PeakLift);
+        Assert.Equal(0.0004, episode.MinQValue);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.LastQValue);
+        Assert.Null(episode.LastApproximate);
+    }
+
+    [Theory]
+    [InlineData("peak_lift", "-1")]
+    [InlineData("min_q_value", "1.5")]
+    [InlineData("last_q_value", "\"x\"")]
+    [InlineData("last_approximate", "1")]
+    public void A_test_figure_the_engine_cannot_have_written_rejects_its_episode(string field, string json)
+    {
+        var invalid = EpisodeJson.Episode(EpisodeJson.Id(2));
+        invalid[field] = JsonNode.Parse(json);
+
+        var import = Parse(EpisodeJson.Episode(EpisodeJson.Id(1)), invalid);
+
+        Assert.Equal(EpisodeJson.Id(1), Assert.Single(import.Episodes).Id);
+        Assert.Equal(1, import.RejectedCount);
+    }
+
+    [Fact]
     public void A_side_keeps_its_grouping_key_and_value()
     {
         var grouped = EpisodeJson.Episode(EpisodeJson.Id(1));
