@@ -672,9 +672,9 @@ Hub already holds and asks no daemon.
 Each parameter comes at most once. A value the route cannot read, an unknown environment or
 source, and a `from` greater than `to` are a `400` with the code `invalid_request`. Given empty
 or as whitespace only, a parameter reads as absent. The route asks for `findings.read` and is
-never anonymous: with access control on, it counts only the copies the caller reads, as
-`/api/findings` does, and a caller who holds `findings.read` nowhere gets the `403`
-`no_findings_read`.
+never open: under `Hub:Auth` it needs a session or a token. With access control on, it counts
+only the copies the caller reads, as `/api/findings` does, and a caller who holds
+`findings.read` nowhere gets the `403` `no_findings_read`.
 
 Only daemons are counted, and only those whose last ack read came to `ok`. A daemon never
 read, or whose last read came to `truncated`, `absent`, `unauthorized` or `error` (see

@@ -726,9 +726,10 @@ détecteurs. La route lit ce que le Hub détient déjà et n'interroge aucun dae
 Chaque paramètre vient au plus une fois. Une valeur que la route ne sait pas lire, un
 environnement ou une source inconnus, et un `from` supérieur à `to` répondent `400` avec le code
 `invalid_request`. Donné vide ou composé seulement de blancs, un paramètre se lit comme absent.
-La route demande `findings.read` et n'est jamais anonyme : avec le contrôle d'accès actif, elle
-ne compte que les copies que l'appelant lit, comme `/api/findings`, et un appelant qui ne
-détient `findings.read` nulle part reçoit le `403` `no_findings_read`.
+La route demande `findings.read` et n'est jamais ouverte : sous `Hub:Auth` elle demande une
+session ou un jeton. Avec le contrôle d'accès actif, elle ne compte que les copies que
+l'appelant lit, comme `/api/findings`, et un appelant qui ne détient `findings.read` nulle
+part reçoit le `403` `no_findings_read`.
 
 Seuls les daemons sont comptés, et seulement ceux dont la dernière lecture des acquittements a
 donné `ok`. Un daemon jamais lu, ou dont la dernière lecture a donné `truncated`, `absent`,

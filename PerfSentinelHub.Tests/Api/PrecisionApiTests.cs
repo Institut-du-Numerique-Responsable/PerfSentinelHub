@@ -11,7 +11,7 @@ using PerfSentinelHub.Storage;
 namespace PerfSentinelHub.Tests.Api;
 
 /// <summary>
-///     GET /api/detectors/precision on two daemons, a and b, on the factory's clock. Each test gets a
+///     GET /api/detectors/precision on two daemons, a and b (one test adds c), on the factory's clock. Each test gets a
 ///     Hub of its own, since every row adds up across the sources a read counts.
 /// </summary>
 public sealed class PrecisionApiTests : IAsyncLifetime
@@ -70,6 +70,9 @@ public sealed class PrecisionApiTests : IAsyncLifetime
     [Fact]
     public async Task Precision_skips_sources_whose_acks_are_not_read()
     {
+        // A third daemon, c, whose acks are never read.
+        Factory = Hub(builder => builder.ConfigureServices(services => services.PostConfigure<HubOptions>(options =>
+            options.Sources = [.. options.Sources, Daemon("c")])));
         await SeedAsync("a", "n_plus_one_sql", "at-a");
         await SeedAsync("b", "slow_sql", "at-b");
         await Database.ReplaceSourceAcksAsync("a", [], AckReadStates.Ok, SeenAtMs, Token);
@@ -80,14 +83,17 @@ public sealed class PrecisionApiTests : IAsyncLifetime
         Assert.Equal(0, body.GetProperty("from").GetInt64());
         Assert.Equal(20_000, body.GetProperty("to").GetInt64());
         Assert.Equal(1, body.GetProperty("sources_counted").GetInt32());
-        Assert.Equal(1, body.GetProperty("sources_skipped").GetInt32());
+        Assert.Equal(2, body.GetProperty("sources_skipped").GetInt32());
         Assert.Equal(["n_plus_one_sql"],
             body.GetProperty("detectors").EnumerateArray().Select(row => row.GetProperty("finding_type").GetString()));
-        // A source never read is skipped too, and a scope of b alone counts nothing.
-        var onlyB = await GetAsync("source_id=b");
-        Assert.Equal(0, onlyB.GetProperty("sources_counted").GetInt32());
-        Assert.Equal(1, onlyB.GetProperty("sources_skipped").GetInt32());
-        Assert.Empty(onlyB.GetProperty("detectors").EnumerateArray());
+        // b, read in error, and c, never read, are each skipped: a scope of one of them counts nothing.
+        foreach (var skipped in new[] { "b", "c" })
+        {
+            var only = await GetAsync("source_id=" + skipped);
+            Assert.Equal(0, only.GetProperty("sources_counted").GetInt32());
+            Assert.Equal(1, only.GetProperty("sources_skipped").GetInt32());
+            Assert.Empty(only.GetProperty("detectors").EnumerateArray());
+        }
     }
 
     [Fact]
