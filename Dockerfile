@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404-resolute-aot@sha256:529889fef6282dc5e8f91f4d4ae5b88d996b8df67d6b46fabf03473fa900a6b3 AS build
 ARG TARGETARCH
-ARG VERSION=0.27.1
+ARG VERSION=0.27.2
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src
 COPY . .
@@ -14,9 +14,9 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
 # outside the registry.
 FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.52.1@sha256:8016fd5a3c2915ca3d87ec93983513f0282339b900350445bb0e4490bc8febe7 AS engine
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra@sha256:21f636dfa1e34282a96032c76d39d7e82fb0f34a4f2441a1f5fe1e1a1301b91f
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra@sha256:07e507a71a3010c4772ba9b3cb8d0c6333de9138e47bfe59db575f5d302d3b60
 ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.version="0.27.1" \
+LABEL org.opencontainers.image.version="0.27.2" \
       org.opencontainers.image.revision="$SOURCE_COMMIT" \
       org.opencontainers.image.source="https://github.com/Institut-du-Numerique-Responsable/PerfSentinelHub"
 WORKDIR /app

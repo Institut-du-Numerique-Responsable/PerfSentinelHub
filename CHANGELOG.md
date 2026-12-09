@@ -2,7 +2,13 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
-## [0.27.1] - 2026-12-09
+## [0.27.2] - 2026-12-09
+
+The tag `v0.27.1` was signed but never published: its image scan found CVE-2026-136270 (HIGH) in the base image's `libc6` 2.43-2ubuntu2.4. A signed tag is never moved or reused, so 0.27.2 ships what 0.27.1 held, on a fixed base image.
+
+### Security
+
+- The runtime image is based on `mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra` rebuilt on 2026-12-02, whose `libc6` 2.43-2ubuntu2.8 fixes CVE-2026-136270. `config/supply-chain.json` carries the same digest as the `Dockerfile`.
 
 ### Changed
 
