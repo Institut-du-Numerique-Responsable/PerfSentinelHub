@@ -33,7 +33,8 @@ public sealed class DaemonViewApiTests(HubApplicationFactory factory)
                                    "ack_api_key_set":true,"cors_allowed_origins":[],
                                    "archive_configured":false,"correlation_enabled":true,
                                    "correlation_window_ms":600000,"correlation_lag_threshold_ms":5000,
-                                   "correlation_min_co_occurrences":5,"correlation_min_confidence":0.7,
+                                   "correlation_min_co_occurrences":5,"correlation_min_confidence":0.0,
+                                   "correlation_fdr_alpha":0.05,"correlation_fdr_method":"bh",
                                    "correlation_max_tracked_pairs":10000}
                                   """;
 
