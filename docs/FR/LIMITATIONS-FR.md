@@ -89,6 +89,35 @@ Une corrélation est une co-occurrence répétée, pas une cause : deux findings
 qui se déclenchent sans cesse l'un après l'autre dans le délai réglé sur le
 daemon, ce qui ne dit pas que l'un provoque l'autre.
 
+Depuis perf-sentinel 0.52.0, un daemon ne publie une paire que si sa q-value vaut au plus son
+`fdr_alpha`, 0,05 par défaut. Une paire d'un daemon plus ancien était publiée sur un plancher de
+son taux de déclenchement, 0,7 par défaut, et ne porte ni lift ni q-value, ce que l'écran affiche
+comme un tiret. Le Hub montre trois chiffres :
+
+- le taux de déclenchement (`confidence`) est la part des occurrences du premier finding que le
+  second a suivies dans le délai ;
+- le lift est le nombre de co-occurrences vues divisé par le nombre que le daemon attend si les deux
+  findings se déclenchaient indépendamment, donc 1 est ce que donne le hasard et 4 est quatre fois
+  plus ;
+- la q-value est le taux de fausses découvertes auquel la paire serait publiée : à 0,05, au plus
+  environ une paire sur vingt parmi celles publiées à ce niveau est attendue comme une
+  coïncidence.
+
+Un épisode garde le lift le plus haut et la q-value la plus basse de ses envois, et l'écran des
+corrélations montre, pour une paire, le plus haut et la plus basse de ses épisodes. Un ≈ après la
+q-value d'un épisode dit que le dernier test de la paire était approximatif. Deux limites en
+découlent :
+
+- la q-value dépend du nombre de paires que le daemon teste, qui bouge quand des findings entrent
+  dans sa fenêtre et en sortent, si bien qu'une paire proche de `fdr_alpha` peut disparaître puis
+  revenir sans que ses propres comptes aient changé. La règle qui ferme un épisode après son écart
+  sans co-occurrence fait de chaque retour un ou plusieurs épisodes, et une absence ne montre pas
+  que le couplage a cessé ;
+- deux findings qui montent tous deux au même pic de trafic peuvent coïncider sans aucun couplage
+  entre eux. Le daemon teste chaque strate de 30 s de sa fenêtre à part, ce qui réduit cet effet
+  sans le supprimer, et un couplage limité à une seule rafale ne se distingue pas d'une rafale
+  partagée. Les [limites du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/LIMITATIONS.md#cross-trace-correlation) décrivent cet angle mort.
+
 ## Ce qu'affirme un niveau de lien d'incident
 
 Un niveau de lien est un soupçon à vérifier, pas une cause. Son signal d'intensité compare la
