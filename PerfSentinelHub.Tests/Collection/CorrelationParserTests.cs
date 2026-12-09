@@ -106,7 +106,7 @@ public sealed class CorrelationParserTests
         Assert.True(episode.LastApproximate);
     }
 
-    // The daemon leaves the lift out when its expected count was 0: the q-value and the flag stay.
+    // The daemon leaves the lift out when its expected count was 0, with p and q at 1 and the flag set.
     [Fact]
     public async Task A_body_without_a_lift_keeps_the_q_value_and_the_approximate_flag()
     {
@@ -116,8 +116,8 @@ public sealed class CorrelationParserTests
         var episode = Assert.Single(import.Episodes);
         Assert.Null(episode.PeakLift);
         Assert.Null(episode.LastLift);
-        Assert.Equal(0.01, episode.MinQValue);
-        Assert.Equal(0.01, episode.LastQValue);
+        Assert.Equal(1.0, episode.MinQValue);
+        Assert.Equal(1.0, episode.LastQValue);
         Assert.True(episode.LastApproximate);
     }
 
