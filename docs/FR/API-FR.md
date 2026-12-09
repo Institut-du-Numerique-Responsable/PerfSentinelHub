@@ -622,8 +622,8 @@ daemon. Toutes deux sont un `POST` à corps JSON, et aucune n'est jamais ouverte
 
 `expires_at` est optionnel, et un acquittement qui n'en porte pas est permanent. `kind` l'est
 aussi : `false_positive`, `intentional` ou `other`, pourquoi l'acquittement est pris, et le
-`false-positive` de la CLI est transmis en `false_positive`. Tout autre `kind`, même vide, est
-refusé en `400`, et une révocation l'ignore. Un daemon antérieur à perf-sentinel `0.52.0`
+`false-positive` de la CLI est transmis en `false_positive`. Un `kind` à `null` se lit comme
+aucun type. Tout autre `kind`, même vide, est refusé en `400`, et une révocation l'ignore. Un daemon antérieur à perf-sentinel `0.52.0`
 ignore `kind`, et l'acquittement se relit alors sans type. Un `by` dans le corps est ignoré :
 le Hub nomme lui-même l'appelant.
 

@@ -573,8 +573,8 @@ a `POST` with a JSON body, and neither is ever open: under `Hub:Auth` they need 
 
 `expires_at` is optional, and an ack without one is permanent. `kind` is optional too:
 `false_positive`, `intentional` or `other`, why the ack is taken, and the CLI's
-`false-positive` is forwarded as `false_positive`. Any other `kind`, an empty one included, is
-refused with a `400`, and a revoke ignores it. A daemon older than perf-sentinel `0.52.0`
+`false-positive` is forwarded as `false_positive`. A `kind` of `null` reads as no kind. Any
+other `kind`, an empty one included, is refused with a `400`, and a revoke ignores it. A daemon older than perf-sentinel `0.52.0`
 ignores `kind`, and the ack reads back without one. A `by` in the body is ignored: the Hub
 names the caller itself.
 

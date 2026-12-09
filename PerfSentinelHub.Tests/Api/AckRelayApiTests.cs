@@ -52,7 +52,10 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         // A kind the daemon would answer a 422, then one that is present and empty, then one that is no text.
         """{"signature":"known","reason":"r","kind":"wontfix"}""",
         """{"signature":"known","reason":"r","kind":""}""",
-        """{"signature":"known","reason":"r","kind":7}"""
+        """{"signature":"known","reason":"r","kind":7}""",
+        // The match is exact: neither the wrong case nor a padded kind passes for a known one.
+        """{"signature":"known","reason":"r","kind":"Intentional"}""",
+        """{"signature":"known","reason":"r","kind":"intentional "}"""
     ];
 
     [Fact]
@@ -297,6 +300,18 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await AssertDetailAsync(response);
+    }
+
+    [Fact]
+    public async Task A_kind_the_hub_does_not_know_is_refused_with_the_kinds_it_does()
+    {
+        var body = BodyOf(Signature);
+        body["kind"] = "wontfix";
+
+        using var response = await RefusedAsync("kind-refused", Relay("kind-refused", body.ToJsonString()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("kind must be false_positive, intentional or other.", await AssertDetailAsync(response));
     }
 
     [Fact]
