@@ -55,7 +55,7 @@ export type SidewaysBox = { box: string, tabbable: boolean, viaChildren: boolean
  * Every box on view that scrolls sideways, and every tab stop the launcher made of a table's frame, so a
  * check can say both ways: what scrolls is a named tab stop, what does not scroll is none.
  */
-export async function scrollBoxes(page: Page): Promise<{ sideways: SidewaysBox[], stillStops: string[] }> {
+export function scrollBoxes(page: Page): Promise<{ sideways: SidewaysBox[], stillStops: string[] }> {
     return page.evaluate(() => {
         const label = (node: Element) => `${node.tagName.toLowerCase()}.${[...node.classList].join(".")}`;
         const name = (node: Element) => (node.getAttribute("aria-labelledby") ?? "").split(/\s+/)
