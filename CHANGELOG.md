@@ -2,6 +2,16 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.27.1] - 2026-12-09
+
+### Changed
+
+- The image ships perf-sentinel `0.52.1` as its analysis engine, repinned by digest from `0.52.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine's grid intensities come from Ember's 2025 data: an analysis run from the Hub in a Belgian region (`be`, `europe-west1`) reports about 38 % more carbon, one in Australia about 5 % less with hourly profiles, and the other national rows move by less than 3 %.
+
+### Fixed
+
+- On a narrow screen, a table that scrolls sideways is now a named region the keyboard reaches: the sources, incidents, correlations and episode tables, the ack page's sources, the disclosure detail tables and the access and coverage tables. The frame becomes a tab stop only while its table overflows, and a frame that fits is none. The technical recap no longer overflows a 390 px screen, where the screen reader text of the precision table spilled out of its frame.
+
 ## [0.27.0] - 2026-12-09
 
 ### Added
