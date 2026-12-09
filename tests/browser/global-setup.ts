@@ -354,12 +354,9 @@ async function seedCorrelations(importKey: string): Promise<void> {
         return endedAt - midnight.getTime() + minute;
     };
     const episode = (n: number, pair: object, pairKey: number, start: number, seen: number,
-                     ended: number | null, peak: number, stats: object = {}) => {
+                     ended: number | null, peak: number) => {
         const shift = ended === null ? 0 : beforeMidnight(start, ended);
-        return {
-            ...episodeAt(n, pair, pairKey, start - shift, seen - shift, ended === null ? null : ended - shift, peak),
-            ...stats
-        };
+        return episodeAt(n, pair, pairKey, start - shift, seen - shift, ended === null ? null : ended - shift, peak);
     };
     const episodeAt = (n: number, pair: object, pairKey: number, startedAt: number, lastSeen: number,
                        endedAt: number | null, peak: number) => ({
@@ -385,12 +382,12 @@ async function seedCorrelations(importKey: string): Promise<void> {
             episode(1, pool, 0xa1, now - 20 * hour, now - 1170 * minute, now - 1170 * minute, 0.88),
             // The test's figures, as perf-sentinel 0.52.0 pushes them. Episode 1 and the search daemon's
             // predate it and carry none; episode 4 has a peak but no last, which reads as unknown.
-            episode(2, pool, 0xa1, now - 8 * hour, now - 450 * minute, now - 450 * minute, 0.81,
-                {peak_lift: 4.1, last_lift: 3.7, min_q_value: 0.012, last_q_value: 0.031, last_approximate: true}),
-            episode(3, pool, 0xa1, firstWindow - 20 * minute, now - minute, null, 0.92,
-                {peak_lift: 6.4, last_lift: 5.8, min_q_value: 0.0004, last_q_value: 0.002, last_approximate: false}),
-            episode(4, slow, 0xa2, now - 3 * hour, now - 156 * minute, now - 156 * minute, 0.74,
-                {peak_lift: 2.3, last_lift: null, min_q_value: 0.041, last_q_value: null, last_approximate: null})
+            {...episode(2, pool, 0xa1, now - 8 * hour, now - 450 * minute, now - 450 * minute, 0.81),
+                peak_lift: 4.1, last_lift: 3.7, min_q_value: 0.012, last_q_value: 0.031, last_approximate: true},
+            {...episode(3, pool, 0xa1, firstWindow - 20 * minute, now - minute, null, 0.92),
+                peak_lift: 6.4, last_lift: 5.8, min_q_value: 0.0004, last_q_value: 0.002, last_approximate: false},
+            {...episode(4, slow, 0xa2, now - 3 * hour, now - 156 * minute, now - 156 * minute, 0.74),
+                peak_lift: 2.3, last_lift: null, min_q_value: 0.041, last_q_value: null, last_approximate: null}
         ]
     });
     // The dead daemon's incident, pushed: its own read fails, a push does not need it.
