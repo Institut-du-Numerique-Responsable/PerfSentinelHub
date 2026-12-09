@@ -133,6 +133,16 @@ devant et l'abandonne ensuite, donc une date posée sur le finding de la page
 viderait cette ligne quelques mois après la capture et l'écran se lirait comme
 si personne n'avait jamais acquitté quoi que ce soit.
 
+L'exécution qui prend l'acquittement à chaud pose aussi des acquittements typés
+(intentionnel, faux positif, autre) sur des findings que seul le daemon Orders
+porte. La précision des détecteurs du récap n'affiche une part qu'à partir de
+cinq findings d'un même type portant un acquittement typé, et le fichier de
+traces de démo n'a qu'un finding par détecteur. `daemon-findings-acked.json`
+vient donc d'`analyze` sur des traces que le script écrit, un motif par
+endpoint : assez d'acquittements typés sur les requêtes n+1 et les lectures
+répétées pour que leurs parts s'affichent, trop peu sur les requêtes lentes, qui
+gardent le tiret.
+
 Les horodatages du finding lui-même relèvent de la même règle, en sens inverse.
 `first_seen_ms` est figé dans `daemon-findings.json`, alors que le Hub date le
 `last_seen` d'un finding à sa propre horloge, donc le faux daemon glisse la

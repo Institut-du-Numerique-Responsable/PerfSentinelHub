@@ -1,13 +1,13 @@
 {
-  "version": "0.51.1",
+  "version": "0.52.0",
   "uptime_seconds": 511500,
   "active_traces": 344,
   "max_active_traces": 1000,
   "analysis_queue_depth": 7,
   "analysis_queue_capacity": 1024,
-  "stored_findings": 11,
+  "stored_findings": 27,
   "max_retained_findings": 10000,
-  "findings_stored_total": 11,
+  "findings_stored_total": 27,
   "detection_ledger": {
     "ledger_id": "f42dda4f-0717-401a-8ade-94f44e847bd5",
     "started_ms": 1796671674853,

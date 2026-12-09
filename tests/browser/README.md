@@ -123,6 +123,13 @@ serves a mirrored ack while its expiry is ahead and drops it afterwards, so a
 dated one on the page's own finding would empty that row a few months after the
 capture and the screen would read as if nobody had ever acknowledged anything.
 
+The run that takes the ack at runtime also takes typed acks (intentional, false positive, other) on
+findings the Orders daemon alone carries. The recap's detector precision shows a share only once five
+findings of one type carry a typed ack, and the demo trace file holds one finding per detector. So
+`daemon-findings-acked.json` comes from `analyze` on traces the script writes, one pattern per
+endpoint: enough typed acks on the n+1 queries and the repeated reads for their shares to show, too
+few on the slow queries, which keep the dash.
+
 The stamps of the finding itself are held to the same rule the other way round.
 `first_seen_ms` is pinned in `daemon-findings.json`, while the Hub dates a
 finding's `last_seen` by its own clock, so the fake daemon slides the findings
