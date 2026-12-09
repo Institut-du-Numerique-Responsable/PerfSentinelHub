@@ -6749,7 +6749,7 @@ legend.field-label {
     padding: 0;
 }
 
-/* The kind of an ack, once a reason is typed and no kind is picked: the same red as an invalid field. */
+/* The kind of an ack, once the reason is left behind and no kind is picked: the same red as an invalid field. */
 .share-group[aria-invalid="true"] .choice:not(:hover) {
     border-color: var(--crit-fg);
 }
