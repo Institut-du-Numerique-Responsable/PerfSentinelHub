@@ -377,8 +377,14 @@
             + 'as together.',
         'daemon.setting.correlation_min_co_occurrences': 'How many times a pair has to happen before it is '
             + 'reported at all.',
-        'daemon.setting.correlation_min_confidence': 'How often the second finding follows the first, as a '
-            + 'share of the first\'s own occurrences, before the pair is worth reporting.',
+        'daemon.setting.correlation_min_confidence': 'Deprecated since perf-sentinel 0.52.0: pairs are reported '
+            + 'on their q-value. Above 0 it still adds a floor on the trigger rate, the share of the first '
+            + 'finding\'s occurrences that the second one followed.',
+        'daemon.setting.correlation_fdr_alpha': 'The false discovery rate the daemon accepts: a pair is reported '
+            + 'once its q-value is at most this.',
+        'daemon.setting.correlation_fdr_method': 'How the q-values hold the false discovery rate: bh '
+            + '(Benjamini-Hochberg), or by (Benjamini-Yekutieli), which holds under any dependence between pairs '
+            + 'and reports fewer.',
         'daemon.setting.correlation_max_tracked_pairs': 'Cap on tracked pairs. The least frequent are evicted '
             + 'past it, and the daemon says so above when that happens.',
         'daemon.setting.energy_source': 'Where the energy figure comes from: the power backends that measured '
@@ -1096,12 +1102,15 @@
         'correlations.col.pair': 'Pair',
         'correlations.col.episodes': 'Episodes',
         'correlations.col.last': 'Last active',
-        'correlations.col.peak': 'Peak',
+        'correlations.col.peak': 'Peak trigger rate',
+        'correlations.col.lift': 'Peak lift',
+        'correlations.col.q': 'Min. q-value',
         'correlations.col.lag': 'Lag',
         'correlations.col.source': 'Source',
         'correlations.col.episode': 'Episode',
         'correlations.col.lasted': 'Lasted',
-        'correlations.col.peak_conf': 'Peak conf.',
+        'correlations.col.peak_conf': 'Peak trigger rate',
+        'correlations.approximate': 'Approximate: the test\'s assumptions are stretched for this pair.',
         'correlations.col.peak_co': 'Peak co-occ.',
         'correlations.col.incidents': 'Incidents',
         'correlations.overline': '// correlations',
@@ -2304,7 +2313,7 @@
         'guide.correlations.empty.title': 'No correlation over this period',
         'guide.correlations.empty.body': 'A pair shows here as soon as a daemon with [daemon.correlation] and [daemon.hub_export] on pushes an episode of it. A daemon without those settings pushes none.',
         'guide.correlations.table.title': 'One row per pair',
-        'guide.correlations.table.body': 'On top the finding that fires first, below the one that follows it. Then the number of episodes over the period, the last one, marked active while it lasts, the peak confidence, the median lag between the two and the daemon.',
+        'guide.correlations.table.body': 'On top the finding that fires first, below the one that follows it. Then the number of episodes over the period, the last one, marked active while it lasts, the peak trigger rate (the share of the first finding\'s occurrences that the second one followed), the peak lift (how many times more often than chance), the smallest q-value (the false discovery rate at which the pair would be published), the median lag between the two and the daemon.',
         'guide.correlations.table.episodes': 'Several episodes mean the pair became active again several times over the period.',
         'guide.correlations.table.limit': 'The Hub stopped at the {limit} most recent episodes: narrow the period or the filters.',
         'guide.correlations.pair.title': 'Unfold a pair',

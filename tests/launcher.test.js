@@ -1673,6 +1673,36 @@ test("episodes fold into one row per pair and daemon, the most recently active f
     assert.equal(pairs[0].key, "checkout-prod:" + "a".repeat(32));
 });
 
+test("a pair keeps the highest lift and the lowest q-value of its episodes", () => {
+    const pairs = PSL.correlationPairs([
+        episode({peak_lift: 3, min_q_value: 0.01}),
+        episode({started_at_ms: 2_000_000, peak_lift: 5, min_q_value: null}),
+        episode({pair_key: "d".repeat(32), peak_lift: null, min_q_value: null}),
+        episode({pair_key: "e".repeat(32)})
+    ]);
+    assert.deepEqual(pairs.map((pair) => [pair.pair_key[0], pair.peakLift, pair.minQ]),
+        [["a", 5, 0.01], ["d", null, null], ["e", null, null]], "a pushed episode older than 0.52.0 carries neither");
+});
+
+test("a q-value or a lift reads as a dash when unknown, a q-value as a bound below a thousandth", () => {
+    assert.equal(PSL.qValue(null), "\u2014");
+    assert.equal(PSL.qValue(undefined), "\u2014");
+    assert.equal(PSL.qValue(0.0002), "< 0.001");
+    assert.equal(PSL.qValue(0), "< 0.001");
+    assert.equal(PSL.qValue(0.0123), "0.012");
+    assert.equal(PSL.qValue(1), "1.000");
+    assert.equal(PSL.liftValue(null), "\u2014", "an unknown lift is never 0");
+    assert.equal(PSL.liftValue(4.26), "4.3");
+    PSL.setLang("fr");
+    try {
+        assert.equal(PSL.qValue(0.0002), "< 0,001");
+        assert.equal(PSL.qValue(0.04), "0,040");
+        assert.equal(PSL.liftValue(4.26), "4,3");
+    } finally {
+        PSL.setLang("en");
+    }
+});
+
 test("two spans share a moment on their bounds, and a running one reaches every later moment", () => {
     assert.equal(PSL.spansOverlap(0, 10, 10, 20), true, "an end on the other's start");
     assert.equal(PSL.spansOverlap(0, 10, 11, 20), false);

@@ -406,8 +406,14 @@
             + 'encore comme simultané.',
         'daemon.setting.correlation_min_co_occurrences': 'Combien de fois une paire doit se produire avant '
             + 'd\'être signalée.',
-        'daemon.setting.correlation_min_confidence': 'À quelle fréquence le second finding suit le premier, '
-            + 'rapportée aux occurrences du premier, avant que la paire mérite d\'être signalée.',
+        'daemon.setting.correlation_min_confidence': 'Déprécié depuis perf-sentinel 0.52.0\u00a0: les paires sont '
+            + 'signalées sur leur q-value. Au-dessus de 0, il ajoute encore un plancher au taux de déclenchement, '
+            + 'la part des occurrences du premier finding suivies du second.',
+        'daemon.setting.correlation_fdr_alpha': 'Le taux de fausses découvertes que le daemon accepte\u00a0: une '
+            + 'paire est signalée dès que sa q-value vaut au plus ce seuil.',
+        'daemon.setting.correlation_fdr_method': 'Comment les q-values tiennent le taux de fausses '
+            + 'découvertes\u00a0: bh (Benjamini-Hochberg), ou by (Benjamini-Yekutieli), valable quelle que soit '
+            + 'la dépendance entre paires et qui en signale moins.',
         'daemon.setting.correlation_max_tracked_pairs': 'Plafond des paires suivies. Au-delà, les moins '
             + 'fréquentes sont évincées, et le daemon le signale plus haut quand cela arrive.',
         'daemon.setting.energy_source': 'D\'où vient le chiffre d\'énergie\u00a0: les backends de puissance qui ont '
@@ -1158,12 +1164,15 @@
         'correlations.col.pair': 'Paire',
         'correlations.col.episodes': 'Épisodes',
         'correlations.col.last': 'Dernière activité',
-        'correlations.col.peak': 'Pic',
+        'correlations.col.peak': 'Taux de décl. au pic',
+        'correlations.col.lift': 'Lift au pic',
+        'correlations.col.q': 'q-value min.',
         'correlations.col.lag': 'Décalage',
         'correlations.col.source': 'Source',
         'correlations.col.episode': 'Épisode',
         'correlations.col.lasted': 'Durée',
-        'correlations.col.peak_conf': 'Pic de conf.',
+        'correlations.col.peak_conf': 'Taux de décl. au pic',
+        'correlations.approximate': 'Approximative\u00a0: les hypothèses du test sont forcées pour cette paire.',
         'correlations.col.peak_co': 'Pic de co-occ.',
         'correlations.col.incidents': 'Incidents',
         'correlations.overline': '// corrélations',
@@ -2378,7 +2387,7 @@
         'guide.correlations.empty.title': 'Aucune corrélation sur cette période',
         'guide.correlations.empty.body': 'Une paire apparaît ici dès qu\'un daemon où [daemon.correlation] et [daemon.hub_export] sont activés en pousse un épisode. Un daemon sans ces réglages n\'en pousse aucune.',
         'guide.correlations.table.title': 'Une ligne par paire',
-        'guide.correlations.table.body': 'En haut le finding qui se déclenche en premier, dessous celui qui le suit. Puis le nombre d\'épisodes sur la période, le dernier, marqué actif tant qu\'il dure, le pic de confiance, le décalage médian entre les deux et le daemon.',
+        'guide.correlations.table.body': 'En haut le finding qui se déclenche en premier, dessous celui qui le suit. Puis le nombre d\'épisodes sur la période, le dernier, marqué actif tant qu\'il dure, le taux de déclenchement au pic (la part des occurrences du premier finding suivies du second), le lift au pic (combien de fois plus souvent que le hasard), la plus petite q-value (le taux de fausses découvertes auquel la paire serait publiée), le décalage médian entre les deux et le daemon.',
         'guide.correlations.table.episodes': 'Plusieurs épisodes veulent dire que la paire est redevenue active plusieurs fois sur la période.',
         'guide.correlations.table.limit': 'Le Hub s\'est arrêté aux {limit} épisodes les plus récents : resserrez la période ou les filtres.',
         'guide.correlations.pair.title': 'Déplier une paire',
