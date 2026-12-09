@@ -5,11 +5,12 @@ namespace PerfSentinelHub.Api;
 
 /// <summary>
 ///     What a caller asks the relay to write at a daemon: an ack with its reason
-///     and its optional expiry, or a revoke, which names the signature alone.
+///     its optional expiry and its optional kind, or a revoke, which names the signature alone.
 /// </summary>
-public sealed record AckWrite(string Signature, bool Revoke, string? Reason, long? ExpiresAtMs)
+public sealed record AckWrite(string Signature, bool Revoke, string? Reason, long? ExpiresAtMs, string? Kind)
 {
     private const int MaxReasonChars = 1024;
+    private const int MaxKindChars = 32;
 
     public static AckWrite? TryParse(ReadOnlyMemory<byte> payload, bool revoke, long nowMs, out string? error)
     {
@@ -36,13 +37,27 @@ public sealed record AckWrite(string Signature, bool Revoke, string? Reason, lon
             signature is "." or "..")
             return Refuse("signature is required, 1024 characters at most and no control character.", out error);
         if (revoke)
-            return Accept(new AckWrite(signature, true, null, null), out error);
+            return Accept(new AckWrite(signature, true, null, null, null), out error);
         if (ReadText(root, "reason", MaxReasonChars) is not { } reason || string.IsNullOrWhiteSpace(reason))
             return Refuse("reason is required, 1024 characters at most and no control character.", out error);
         if (!AckParser.TryReadExpiry(root, out _, out var expiresAtMs) || expiresAtMs <= nowMs)
             return Refuse("expires_at must be an RFC 3339 time in the future.", out error);
 
-        return Accept(new AckWrite(signature, false, reason, expiresAtMs), out error);
+        if (!TryReadKind(root, out var kind))
+            return Refuse("kind must be false_positive, intentional or other.", out error);
+
+        return Accept(new AckWrite(signature, false, reason, expiresAtMs, kind), out error);
+    }
+
+    // Absent or null is an ack without a kind. One that is present and not a kind the
+    // daemon takes is refused here, where it would answer a 422 and surface as a 502.
+    private static bool TryReadKind(JsonElement root, out string? kind)
+    {
+        kind = null;
+        if (!root.TryGetProperty("kind", out var value) || value.ValueKind == JsonValueKind.Null)
+            return true;
+        kind = AckKinds.Normalize(ReadText(root, "kind", MaxKindChars));
+        return kind is not null;
     }
 
     internal static string? ReadText(JsonElement root, string name, int maxChars)

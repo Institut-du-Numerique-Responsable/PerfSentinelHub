@@ -615,13 +615,17 @@ Deux routes écrivent sur le daemon derrière une source, avec la clé d'acquitt
 daemon. Toutes deux sont un `POST` à corps JSON, et aucune n'est jamais ouverte : sous
 `Hub:Auth` elles demandent une session.
 
-| Endpoint                                   | Corps                                             | Effet                                      |
-|--------------------------------------------|---------------------------------------------------|--------------------------------------------|
-| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…"}` | Acquitte le finding sur ce daemon          |
-| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                               | Révoque l'acquittement que tient ce daemon |
+| Endpoint                                   | Corps                                                        | Effet                                      |
+|--------------------------------------------|--------------------------------------------------------------|--------------------------------------------|
+| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…","kind":"…"}` | Acquitte le finding sur ce daemon          |
+| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                                          | Révoque l'acquittement que tient ce daemon |
 
-`expires_at` est optionnel, et un acquittement qui n'en porte pas est permanent. Un `by`
-dans le corps est ignoré : le Hub nomme lui-même l'appelant.
+`expires_at` est optionnel, et un acquittement qui n'en porte pas est permanent. `kind` l'est
+aussi : `false_positive`, `intentional` ou `other`, pourquoi l'acquittement est pris, et le
+`false-positive` de la CLI est transmis en `false_positive`. Tout autre `kind`, même vide, est
+refusé en `400`, et une révocation l'ignore. Un daemon antérieur à perf-sentinel `0.52.0`
+ignore `kind`, et l'acquittement se relit alors sans type. Un `by` dans le corps est ignoré :
+le Hub nomme lui-même l'appelant.
 
 `GET /api/sources/{sourceId}/acks` liste les acquittements de daemon que le Hub copie pour
 cette source, sous la forme que donne le `GET /api/acks` du daemon lui-même
@@ -661,8 +665,8 @@ daemon. Avec le contrôle d'accès, des étapes propres s'y ajoutent, voir
 5. **Le corps.** `signature` est obligatoire, de 1 024 caractères au plus, sans caractère
    de contrôle, et ni `.` ni `..`, qui sortiraient du chemin d'acquittement du daemon. Sa
    forme reste la règle du daemon. `reason` est obligatoire sur un acquittement, non blanc,
-   et tenu aux mêmes bornes. `expires_at` est un instant RFC 3339 dans le futur. Tout le
-   reste est un `400`.
+   et tenu aux mêmes bornes. `expires_at` est un instant RFC 3339 dans le futur. `kind`, quand il
+   est donné, vaut `false_positive`, `intentional` ou `other`. Tout le reste est un `400`.
 6. **La paire.** Le Hub doit détenir ce finding sur cette source. Une révocation passe
    elle aussi à ce titre, et également sur un acquittement de ce finding que le Hub reflète
    depuis cette source, qui peut survivre au finding. Sinon un `404`. Un daemon acquitte
@@ -674,7 +678,8 @@ voyage en octets. C'est un `POST`, ou un `DELETE` pour une révocation, sur
 `api/findings/{signature}/ack`, la signature encodée en pourcent pour qu'une signature qui
 contient une barre oblique reste un seul segment de chemin. Elle porte l'identifiant
 d'acquittement de la source et jamais celui de lecture. Le corps d'un acquittement est
-`{"by":"…","reason":"…","expires_at":"…"}`, `expires_at` réécrit en UTC à la seconde.
+`{"by":"…","reason":"…","expires_at":"…","kind":"…"}`, `expires_at` réécrit en UTC à la
+seconde. Les deux derniers manquent quand l'appelant n'en a donné aucun.
 L'appelant voyage en `by` sur un acquittement et en `X-User-Id` sur une révocation, inchangé
 quand il est en ASCII imprimable sans espace à ses extrémités, encodé en pourcent sinon, et
 sous la même forme des deux côtés pour que les deux se comparent égaux sur le daemon.

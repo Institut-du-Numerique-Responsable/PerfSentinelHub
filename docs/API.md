@@ -566,13 +566,17 @@ predecessor ages out through normal retention.
 Two routes write at the daemon behind one source, with that daemon's own ack key. Both are
 a `POST` with a JSON body, and neither is ever open: under `Hub:Auth` they need a session.
 
-| Endpoint                                   | Body                                              | Does                                    |
-|--------------------------------------------|---------------------------------------------------|-----------------------------------------|
-| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…"}` | Acknowledges the finding at that daemon |
-| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                               | Revokes the ack that daemon holds       |
+| Endpoint                                   | Body                                                         | Does                                    |
+|--------------------------------------------|--------------------------------------------------------------|-----------------------------------------|
+| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…","kind":"…"}` | Acknowledges the finding at that daemon |
+| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                                          | Revokes the ack that daemon holds       |
 
-`expires_at` is optional, and an ack without one is permanent. A `by` in the body is
-ignored: the Hub names the caller itself.
+`expires_at` is optional, and an ack without one is permanent. `kind` is optional too:
+`false_positive`, `intentional` or `other`, why the ack is taken, and the CLI's
+`false-positive` is forwarded as `false_positive`. Any other `kind`, an empty one included, is
+refused with a `400`, and a revoke ignores it. A daemon older than perf-sentinel `0.52.0`
+ignores `kind`, and the ack reads back without one. A `by` in the body is ignored: the Hub
+names the caller itself.
 
 `GET /api/sources/{sourceId}/acks` lists the daemon acks the Hub mirrors at that source,
 in the shape the daemon's own `GET /api/acks` lists them
@@ -609,7 +613,8 @@ With access control on, steps of its own join these, see
 5. **The body.** `signature` is required, at most 1,024 characters, free of control
    characters, and neither `.` nor `..`, which would leave the daemon's ack path. Its shape
    stays the daemon's rule. `reason` is required on an ack, not blank, and held to the same
-   bounds. `expires_at` is an RFC 3339 time in the future. Anything else is a `400`.
+   bounds. `expires_at` is an RFC 3339 time in the future. `kind`, when it is given, is
+   `false_positive`, `intentional` or `other`. Anything else is a `400`.
 6. **The pair.** The Hub must hold that finding at that source. A revoke passes on that
    too, and also on an ack of it the Hub mirrors from that source, which can outlive the
    finding. Otherwise a `404`. A daemon acknowledges any canonical signature, so this is
@@ -619,7 +624,8 @@ The Hub then writes the daemon's request itself, and nothing the caller sent tra
 bytes. It is a `POST`, or a `DELETE` for a revoke, on `api/findings/{signature}/ack`, the
 signature percent-encoded so that one holding a slash stays one path segment. It carries the
 source's ack credential and never the read one. The body of an ack is
-`{"by":"…","reason":"…","expires_at":"…"}`, `expires_at` written back in UTC to the second.
+`{"by":"…","reason":"…","expires_at":"…","kind":"…"}`, `expires_at` written back in UTC to the
+second. The last two are left out when the caller gave none.
 The caller travels as `by` on an ack and as `X-User-Id` on a revoke, unchanged when it is
 printable ASCII with no space at either end, percent-encoded otherwise, and in the same
 form on both so the two compare equal at the daemon. The whole exchange has three times

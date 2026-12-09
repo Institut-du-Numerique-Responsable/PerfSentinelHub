@@ -156,6 +156,8 @@ public sealed partial class AckRelay(
                     "expires_at",
                     DateTimeOffset.FromUnixTimeMilliseconds(expiresAtMs)
                         .ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+            if (write.Kind is { } kind)
+                writer.WriteString("kind", kind);
             writer.WriteEndObject();
         }
 

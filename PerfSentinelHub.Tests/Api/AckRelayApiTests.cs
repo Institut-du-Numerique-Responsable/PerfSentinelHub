@@ -48,7 +48,11 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         """{"signature":"known","reason":"r","expires_at":7}""",
         """{"signature":"known","reason":"r","expires_at":"tomorrow"}""",
         // Five seconds after the epoch, behind the factory's clock.
-        """{"signature":"known","reason":"r","expires_at":"1970-01-01T00:00:05Z"}"""
+        """{"signature":"known","reason":"r","expires_at":"1970-01-01T00:00:05Z"}""",
+        // A kind the daemon would answer a 422, then one that is present and empty, then one that is no text.
+        """{"signature":"known","reason":"r","kind":"wontfix"}""",
+        """{"signature":"known","reason":"r","kind":""}""",
+        """{"signature":"known","reason":"r","kind":7}"""
     ];
 
     [Fact]
@@ -75,6 +79,37 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal("alice", sent.RootElement.GetProperty("by").GetString());
         Assert.Equal(Reason, sent.RootElement.GetProperty("reason").GetString());
         Assert.Equal("2027-01-01T00:00:00Z", sent.RootElement.GetProperty("expires_at").GetString());
+    }
+
+    [Theory]
+    [InlineData("intentional", "intentional")]
+    [InlineData("false_positive", "false_positive")]
+    // The CLI's spelling, forwarded in the daemon's own.
+    [InlineData("false-positive", "false_positive")]
+    public async Task A_create_forwards_the_kind(string kind, string expected)
+    {
+        var body = BodyOf(Signature);
+        body["expires_at"] = "2027-01-01T00:00:00Z";
+        body["kind"] = kind;
+
+        var call = await RelayedAsync($"kind-{kind}", body, "alice", false);
+
+        using var sent = JsonDocument.Parse(call.Body);
+        // The three fields of a create, and the kind.
+        Assert.Equal(4, sent.RootElement.EnumerateObject().Count());
+        Assert.Equal(expected, sent.RootElement.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task A_null_kind_is_no_kind()
+    {
+        var body = BodyOf(Signature);
+        body["kind"] = null;
+
+        var call = await RelayedAsync("kind-null", body, "alice", false);
+
+        using var sent = JsonDocument.Parse(call.Body);
+        Assert.False(sent.RootElement.TryGetProperty("kind", out _));
     }
 
     [Fact]
@@ -104,6 +139,20 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal($"/api/findings/{Uri.EscapeDataString(Signature)}/ack", call.Target);
         Assert.Equal(AckKey, call.ApiKey);
         Assert.Equal("alice", call.UserId);
+        Assert.Empty(call.Body);
+    }
+
+    [Fact]
+    public async Task A_revoke_ignores_a_kind()
+    {
+        // Not even a kind the daemon would refuse: a revoke has no body to carry one.
+        var call = await RelayedAsync(
+            "revoke-kind",
+            new JsonObject { ["signature"] = Signature, ["kind"] = "wontfix" },
+            "alice",
+            true);
+
+        Assert.Equal("DELETE", call.Method);
         Assert.Empty(call.Body);
     }
 
