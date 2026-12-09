@@ -55,7 +55,7 @@ public sealed partial class HubDatabase
             var after = new Dictionary<string, long?>(StringComparer.Ordinal);
             foreach (var ack in acks)
                 after[ack.Signature] = ack.ExpiresAtMs;
-            // A kind-only change does not touch the recap inputs: nothing derived reads the kind yet.
+            // A kind-only change does not touch the recap inputs: the precision route reads the kind live, nothing cached derives from it.
             var changed = stateBefore != state || !before.SetEquals(after.Select(pair => (pair.Key, pair.Value)));
             if (changed)
                 TouchRecapInputs();

@@ -154,6 +154,23 @@ public sealed class AckParserTests
         Assert.All(page.Acks, ack => Assert.Null(ack.Kind));
     }
 
+    // The body the engine's own test of its listing serializes, as perf-sentinel 0.52.0 sends it:
+    // two daemon rows with a kind, a baseline row without one, a baseline row with one.
+    [Fact]
+    public async Task A_listing_a_daemon_serialized_carries_the_kind_of_each_typed_ack()
+    {
+        var payload = await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "daemon-acks-0.52.0.json"),
+            TestContext.Current.CancellationToken);
+
+        var page = AckParser.Parse(payload);
+
+        Assert.Equal(0, page.RejectedCount);
+        Assert.Equal(
+            [("daemon", "false_positive"), ("daemon", "intentional"), ("toml", null), ("toml", "other")],
+            page.Acks.Select(ack => (ack.Origin, ack.Kind)));
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("not json")]

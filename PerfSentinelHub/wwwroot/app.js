@@ -394,10 +394,10 @@
         /** @type {RecapReport[] | 'error'} */
         recapReports: null,
         // The observed detector precision under the technical recap: what GET /api/detectors/precision
-        // answered; null while it loads, in the Management view, or when the Hub refused it or lacks the
-        // route (the section stays hidden); 'error' when it failed otherwise.
-        /** @type {DetectorPrecision | 'error' | null} */
-        recapPrecision: null,
+        // answered; undefined until it was asked, null once the Hub refused it or lacks the route (the section
+        // stays hidden, and a reload does not ask again); 'error' when it failed otherwise.
+        /** @type {DetectorPrecision | 'error' | null | undefined} */
+        recapPrecision: undefined,
         recapGenerating: false,
         recapGenerateError: null,
         // The checkbox lists of the filter line: the one open with its search and boxes, the names the Hub
@@ -8104,7 +8104,7 @@
             state.recapMovesWhole = false;
             state.recapMovesFailed = null;
             state.recapReports = null;
-            state.recapPrecision = null;
+            state.recapPrecision = undefined;
             state.recapGenerateError = null;
             state.recapHubBusy = false;
             state.recapPollFailures = 0;
@@ -8318,7 +8318,7 @@
             state.recapReports = results[1];
             state.recapError = null;
             // Read once per recap: a fresh load empties it (loadRecap), a row write's reload keeps the one on screen.
-            if (state.recapPrecision === null) loadRecapPrecision(sequence, results[0]);
+            if (state.recapPrecision === undefined) loadRecapPrecision(sequence, results[0]);
             if (opening) {
                 state.recapMovesOpen[opening] = true;
                 state.recapMovesFailed = null;
@@ -10781,13 +10781,13 @@
     // ---- the observed detector precision
 
     /**
-     * The shares of each detector's acknowledged findings, in the technical view only; null (loading, no
-     * right to read it, the Management view) leaves the section out.
+     * The shares of each detector's acknowledged findings, in the technical view only; undefined or null
+     * (loading, no right to read it, the Management view) leaves the section out.
      * @param {RecapSnapshot} snapshot
      */
     function recapPrecisionPanel(snapshot) {
         const precision = state.recapPrecision;
-        if (precision === null || snapshot.view !== 'tech') return null;
+        if (!precision || snapshot.view !== 'tech') return null;
         const section = el('section', {
             class: 'recap-section', 'aria-labelledby': 'recap-h-precision', 'data-guide': 'recap.precision'
         }, [
@@ -10864,14 +10864,16 @@
     }
 
     /**
-     * The sources left out and, under a service or namespace filter, the scope the panel keeps.
+     * The sources left out and, under a service or namespace filter, the scope the panel keeps; none
+     * when the read failed, since the one sentence of the error says all there is to say.
      * @param {DetectorPrecision | 'error'} precision
      * @param {RecapSnapshot} snapshot
      * @returns {HTMLElement[]}
      */
     function precisionNotes(precision, snapshot) {
+        if (precision === 'error') return [];
         const notes = [];
-        const skipped = precision === 'error' ? 0 : precision.sources_skipped;
+        const skipped = precision.sources_skipped;
         if (skipped > 0) {
             notes.push(t('recap.precision.skipped.' + PSL.plural(skipped), {count: skipped}));
         }
