@@ -221,8 +221,10 @@ async function captureEmbedFixtures(runs: string[], disclosures: string[]): Prom
     await readAll((routes[incidents] as { id: string }[]).map((incident) => `/api/incidents/${incident.id}`));
     // The detector precision each technical recap reads once it lands, keyed by the query the launcher
     // builds from that snapshot: its period's whole UTC days, which the embed replays unshifted.
-    await readAll(["day", "week", "month"].map((period) =>
-        `/api/detectors/precision?${PSL.precisionQuery(routes[`/api/recap?period=${period}&view=tech`])}`));
+    await readAll(["day", "week", "month"].map((period) => {
+        const snapshot = routes[`/api/recap?period=${period}&view=tech`];
+        return "/api/detectors/precision?" + PSL.precisionQuery(snapshot);
+    }));
     // The card section previews and downloads through POSTs a replay cannot answer, so the
     // embed reads the status of a Hub with cards off and draws no section, not a dead one.
     delete (routes["/api/status"] as { cards?: boolean }).cards;
