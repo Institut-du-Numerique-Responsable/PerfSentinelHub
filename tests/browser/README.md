@@ -54,7 +54,9 @@ dark, and on the Management recap: every step and the focus on exit, a redraw du
 held running (and no request added), the failed card, a row taller than the window, the browser's
 back button, the page behind left inert, the figures of the titles against the tiles in English and
 French, the entry on the same row as the theme and language buttons, no sideways scroll
-and reduced motion. It writes nothing to `docs/img/`, and `npm run demo`
+and reduced motion. Both specs also open every screen that has a table or a block of code, its folds
+unfolded, and check that each box scrolling sideways is a named tab stop and that a table frame that
+fits is none, the first in English and French. It writes nothing to `docs/img/`, and `npm run demo`
 leaves it out, since it runs the capture projects only. Run it by its projects:
 
 ```bash

@@ -47,3 +47,36 @@ export async function settled(page: Page, marker: string | RegExp): Promise<void
         .toBe("static");
 }
 
+
+/** A box on view that scrolls sideways, as the keyboard and a screen reader meet it. */
+export type SidewaysBox = { box: string, tabbable: boolean, viaChildren: boolean, role: string | null, name: string };
+
+/**
+ * Every box on view that scrolls sideways, and every tab stop the launcher made of a table's frame, so a
+ * check can say both ways: what scrolls is a named tab stop, what does not scroll is none.
+ */
+export function scrollBoxes(page: Page): Promise<{ sideways: SidewaysBox[], stillStops: string[] }> {
+    return page.evaluate(() => {
+        const label = (node: Element) => `${node.tagName.toLowerCase()}.${[...node.classList].join(".")}`;
+        const name = (node: Element) => (node.getAttribute("aria-labelledby") ?? "").split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim()
+            || (node.getAttribute("aria-label") ?? "").trim();
+        const tabbable = (node: Element) => (node as HTMLElement).tabIndex >= 0 && !(node as HTMLElement).hidden;
+        const sideways = [...document.querySelectorAll("#main *, .shell-topbar *")].filter((node) =>
+            /auto|scroll/.test(getComputedStyle(node).overflowX) && node.checkVisibility()
+            && node.scrollWidth > node.clientWidth + 1);
+        // The frame of a table, a tab stop while nothing in it scrolls either way.
+        const stillStops = [...document.querySelectorAll("#main .sources-wrap[tabindex='0']:not(.findings-wrap)")]
+            .filter((node) => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1);
+        return {
+            sideways: sideways.map((node) => ({
+                box: label(node), tabbable: tabbable(node),
+                // A row of tabs scrolls the one the keyboard lands on into view: it needs no tab stop of its own.
+                viaChildren: node.children.length > 0
+                    && [...node.children].filter((child) => child.checkVisibility()).every(tabbable),
+                role: node.getAttribute("role"), name: name(node)
+            })),
+            stillStops: stillStops.map(label)
+        };
+    });
+}

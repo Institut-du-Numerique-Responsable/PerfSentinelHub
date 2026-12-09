@@ -1,5 +1,5 @@
 import {expect, Page, Request, Route, test} from "@playwright/test";
-import {state} from "./capture";
+import {scrollBoxes, state} from "./capture";
 
 // The pilotage guide walked on the real recap of the demo Hub. Assertions, not captures: nothing
 // here writes to docs/img, and `npm run demo` does not run it (see README).
@@ -872,3 +872,63 @@ test("a storage that throws leaves the menu and the path working", async ({page}
     await expect(page.locator('#guide-menu [aria-checked="true"]')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+// ---- Boxes that scroll sideways
+
+// Every screen with a table or a block of code, its folds opened. On a phone the tables scroll in
+// their frame, which the keyboard reaches only as a tab stop, named so a screen reader says what it
+// scrolls. A frame that does not scroll stays out of the tab order.
+const SCROLL_SCREENS: Array<[string, string, ((page: Page) => Promise<void>)?]> = [
+    ["/#/new", "button.source-row", async (page) => {
+        await page.locator("button.source-row", {hasText: "Tempo EU"}).click();
+        await expect(page.locator('input[placeholder="order-service"]')).toBeVisible();
+    }],
+    ["/#/recent", ".shell-footer"],
+    ["/#/sources", "button.row-toggle", async (page) => {
+        await page.locator("button.row-toggle", {hasText: "Checkout production"}).click();
+        await expect(page.locator(".daemon-panel .count").first()).toBeVisible({timeout: 15_000});
+    }],
+    ["/#/incidents", "button.row-toggle", async (page) => {
+        await page.locator("button.row-toggle", {hasText: "checkout-svc"}).click();
+        await expect(page.locator(".daemon-detail:not([hidden]) .incident-correlations tbody tr"))
+            .toHaveCount(1, {timeout: 15_000});
+    }],
+    ["/#/correlations", "button.row-toggle", async (page) => {
+        await page.locator("button.row-toggle", {hasText: "orders-svc"}).click();
+        await expect(page.locator(".daemon-detail:not([hidden]) .timeline-strip")).toBeVisible();
+    }],
+    [`/?ack=${encodeURIComponent(state.ackSignature)}&environment=production`, ".ack-table tbody tr"],
+    [`/#/run/${state.succeeded}`, ".shell-footer"],
+    ["/#/recap", ".recap-report"],
+    [RECAP, ".recap-row"],
+    ["/#/disclosures", ".disc-open"],
+    [`/#/disclosures/${state.disclosure}`, ".disc .table"]
+];
+
+for (const lang of ["en", "fr"] as const) {
+    test(`every box that scrolls sideways is a named tab stop, and no other frame is, in ${lang}`, async ({page}) => {
+        test.setTimeout(180_000);
+        await useLang(page, lang);
+        const gaps: string[] = [];
+        for (const [route, ready, open] of SCROLL_SCREENS) {
+            await page.goto(route);
+            await expect(page.locator(ready).first()).toBeVisible({timeout: 60_000});
+            if (open) await open(page);
+            // A frame becomes a tab stop once it is measured, a frame after its table lands.
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+            const {sideways, stillStops} = await scrollBoxes(page);
+            for (const box of sideways) {
+                if (box.viaChildren) continue;
+                if (!box.tabbable) gaps.push(`${route}: ${box.box} scrolls and takes no focus`);
+                // A block of code is named by the code it holds.
+                else if (box.box.startsWith("pre.")) continue;
+                else if (!box.name || /^[a-z_]+(\.[a-z_]+)+$/.test(box.name)) gaps.push(`${route}: ${box.box} is named "${box.name}"`);
+                else if (box.role !== "region") gaps.push(`${route}: ${box.box} is no region`);
+            }
+            for (const box of stillStops) gaps.push(`${route}: ${box} does not scroll and is a tab stop`);
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+            if (wide > page.viewportSize()!.width) gaps.push(`${route}: the page itself is ${wide} px wide`);
+        }
+        expect(gaps).toEqual([]);
+    });
+}
