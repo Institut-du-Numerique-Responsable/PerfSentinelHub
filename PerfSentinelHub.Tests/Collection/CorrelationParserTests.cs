@@ -83,11 +83,46 @@ public sealed class CorrelationParserTests
         Assert.Null(episode.LastApproximate);
     }
 
+    [Fact]
+    public void The_bounds_of_the_test_figures_are_accepted()
+    {
+        var bounds = EpisodeJson.Episode(EpisodeJson.Id(1));
+        bounds["peak_lift"] = 0.0;
+        bounds["min_q_value"] = 1.0;
+
+        var import = Parse(bounds);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(0.0, episode.PeakLift);
+        Assert.Equal(1.0, episode.MinQValue);
+    }
+
+    [Fact]
+    public void An_explicit_null_lift_or_approximation_reads_as_unknown()
+    {
+        var nulls = EpisodeJson.Episode(EpisodeJson.Id(1));
+        nulls["peak_lift"] = null;
+        nulls["last_lift"] = null;
+        nulls["last_approximate"] = null;
+
+        var import = Parse(nulls);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.LastApproximate);
+    }
+
     [Theory]
     [InlineData("peak_lift", "-1")]
     [InlineData("min_q_value", "1.5")]
     [InlineData("last_q_value", "\"x\"")]
     [InlineData("last_approximate", "1")]
+    [InlineData("last_lift", "-0.5")]
+    [InlineData("last_q_value", "-0.01")]
+    [InlineData("last_approximate", "\"false\"")]
     public void A_test_figure_the_engine_cannot_have_written_rejects_its_episode(string field, string json)
     {
         var invalid = EpisodeJson.Episode(EpisodeJson.Id(2));
