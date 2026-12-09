@@ -630,7 +630,8 @@ et 1000 au plus. `kind` vaut `false_positive`, `intentional` ou `other`, pourquo
 l'acquittement a été pris, et la clé est absente pour un acquittement qui n'en a pas : pris sans
 `kind`, ou listé par un daemon antérieur à perf-sentinel `0.52.0`. Un `kind` que le Hub ne
 connaît pas, venu d'un daemon plus récent, est écarté et l'acquittement est copié sans type.
-L'orthographe `false-positive` du daemon est servie en `false_positive`. Un rapport que le Hub
+L'orthographe `false-positive` vient d'une saisie à la main ou de la CLI, le listing du daemon
+écrit toujours `false_positive`, et le Hub la sert en `false_positive`. Un rapport que le Hub
 rend avec `--hub-relay` y lit ses acquittements, et la copie est relue après chaque écriture du
 relais, donc la liste suit aussitôt. La source
 est jugée comme pour une écriture, même `404` compris. Avec le contrôle d'accès, un

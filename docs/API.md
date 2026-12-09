@@ -580,7 +580,8 @@ in the shape the daemon's own `GET /api/acks` lists them
 and 1000 at most. `kind` is `false_positive`, `intentional` or `other`, why the ack was taken,
 and the key is absent for an ack with none: one taken without it, or listed by a daemon older
 than perf-sentinel `0.52.0`. A kind the Hub does not know, from a newer daemon, is dropped and
-the ack is mirrored without one. The daemon's `false-positive` spelling is served as
+the ack is mirrored without one. The hyphenated `false-positive` comes from hand-written or CLI
+input, the daemon's own listing always writes `false_positive`, and the Hub serves it as
 `false_positive`. A report the Hub renders with `--hub-relay` reads its acknowledgments there,
 and the mirror is read again after each write the relay makes, so the list follows at
 once. The source is judged as for a write, the same `404` included. With access control

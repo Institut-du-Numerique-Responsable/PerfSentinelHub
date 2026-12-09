@@ -150,6 +150,7 @@ public sealed class AckParserTests
 
         var page = AckParser.Parse(payload);
 
+        Assert.NotEmpty(page.Acks);
         Assert.All(page.Acks, ack => Assert.Null(ack.Kind));
     }
 
