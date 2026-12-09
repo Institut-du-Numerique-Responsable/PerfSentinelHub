@@ -8317,7 +8317,8 @@
             state.recapMovesWhole = Boolean(all);
             state.recapReports = results[1];
             state.recapError = null;
-            loadRecapPrecision(sequence, results[0]);
+            // Read once per recap: a fresh load empties it (loadRecap), a row write's reload keeps the one on screen.
+            if (state.recapPrecision === null) loadRecapPrecision(sequence, results[0]);
             if (opening) {
                 state.recapMovesOpen[opening] = true;
                 state.recapMovesFailed = null;
@@ -10800,17 +10801,22 @@
     }
 
     /**
-     * The table and the three biases, or the one sentence that stands for them.
+     * The table, the note that reads its dashes when a row has some, and the three biases; or the one sentence
+     * that stands for them all.
      * @param {DetectorPrecision | 'error'} precision
      * @returns {HTMLElement[]}
      */
     function precisionBody(precision) {
         if (precision === 'error') return [el('p', {class: 'sources-note', text: t('recap.precision.error')})];
         if (precision.detectors.length === 0) return [el('p', {class: 'recap-more', text: t('recap.precision.empty')})];
-        return [precisionTable(precision.detectors), el('ul', {class: 'recap-more'},
+        const hidden = precision.detectors.some(function (row) {
+            return !row.shown;
+        });
+        return [precisionTable(precision.detectors),
+            hidden ? el('p', {class: 'recap-more', text: t('recap.precision.hidden.note')}) : null, el('ul', {class: 'recap-more'},
             ['nonresponse', 'selection', 'intentional'].map(function (bias) {
                 return el('li', {text: t('recap.precision.bias.' + bias)});
-            }))];
+            }))].filter(Boolean);
     }
 
     /**
@@ -10838,17 +10844,15 @@
             el('td', {'data-align': 'right', class: 'table-mono', text: cells.coverage})
         ];
         if (cells.fp === null) {
-            const typed = row.false_positive + row.intentional + row.other;
-            return el('tr', {}, head.concat(el('td', {
-                colspan: '2', class: 'table-muted', text: t('recap.precision.hidden.' + PSL.plural(typed), {count: typed})
-            })));
+            const spoken = t('recap.precision.hidden.spoken');
+            return el('tr', {}, head.concat(precisionShareCell('\u2014', spoken), precisionShareCell('\u2014', spoken)));
         }
         return el('tr', {}, head.concat(precisionShareCell(cells.fp, cells.fpSpoken),
             precisionShareCell(cells.effective, cells.effectiveSpoken)));
     }
 
     /**
-     * A share as the eye reads it, and as a screen reader says it: what the square brackets hold, in words.
+     * A share as the eye reads it, and as a screen reader says it: what the square brackets or the dash hold, in words.
      * @param {string} shown
      * @param {string} spoken
      */
@@ -10871,7 +10875,7 @@
         if (skipped > 0) {
             notes.push(t('recap.precision.skipped.' + PSL.plural(skipped), {count: skipped}));
         }
-        if (PSL.recapFiltered(snapshot)) notes.push(t('recap.precision.scope'));
+        if (PSL.recapNamesFiltered(snapshot)) notes.push(t('recap.precision.scope'));
         return notes.map(function (note) {
             return el('p', {class: 'recap-more', text: note});
         });

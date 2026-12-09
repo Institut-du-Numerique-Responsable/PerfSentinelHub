@@ -4013,6 +4013,15 @@ test("precisionQuery spans whole UTC days", () => {
     assert.equal(PSL.precisionQuery(pilotageSnapshot({period})), null);
 });
 
+test("only a service or namespace filter is one the precision does not follow", () => {
+    assert.equal(PSL.recapNamesFiltered(techSnapshot()), false);
+    assert.equal(PSL.recapNamesFiltered(techSnapshot({filters: {environment: "prod", source_id: "a"}})), false);
+    for (const filters of [{service: "shop"}, {grouping: "ns"}, {services: ["a", "b"]}, {groupings: ["x", "y"]},
+        {excluded_services: ["z"]}]) {
+        assert.equal(PSL.recapNamesFiltered(techSnapshot({filters})), true, JSON.stringify(filters));
+    }
+});
+
 // The row of DetectorPrecisionTests: 120 findings, 16 acked, 2 untyped, then 3 false positives, 8 intentional, 3 other.
 const precisionRow = (over) => Object.assign({
     finding_type: "n_plus_one_sql", findings_total: 120, acked: 16, untyped: 2, false_positive: 3, intentional: 8,

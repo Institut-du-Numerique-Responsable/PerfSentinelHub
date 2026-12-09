@@ -4107,9 +4107,18 @@
      * @returns {boolean}
      */
     function recapFiltered(snapshot) {
+        return Boolean(snapshot.filters.environment || snapshot.filters.source_id) || recapNamesFiltered(snapshot);
+    }
+
+    /**
+     * Whether a service or namespace filter narrows the snapshot: the filters the detector precision does not follow.
+     * @param {import('../types').RecapSnapshot} snapshot
+     * @returns {boolean}
+     */
+    function recapNamesFiltered(snapshot) {
         const filters = snapshot.filters;
-        return [filters.environment, filters.source_id, filters.service, filters.grouping,
-            ...(filters.services || []), ...(filters.groupings || []), ...(filters.excluded_services || [])].some(Boolean);
+        return [filters.service, filters.grouping, ...(filters.services || []), ...(filters.groupings || []),
+            ...(filters.excluded_services || [])].some(Boolean);
     }
 
     /**
@@ -6119,7 +6128,7 @@
         recapCount,
         precisionQuery,
         precisionCells,
-        recapFiltered,
+        recapNamesFiltered,
         guideIdFor,
         GUIDE_ROLES,
         guidePath,

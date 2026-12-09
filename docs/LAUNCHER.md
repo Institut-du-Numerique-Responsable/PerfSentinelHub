@@ -418,9 +418,10 @@ were acknowledged, then the false positive share and the effective one, which ad
 acks, each among the acks that carry a kind, from `GET /api/detectors/precision`
 ([the API](API.md#detector-precision)). The two figures after a share, `21% [8, 48]`, are its Wilson
 95% interval, wide under 40 acks; a screen reader hears it in words. A detector with fewer than five
-acks with a kind says so on its row and shows no share. The table follows the period and the
-environment, not the service or namespace filters, and a note counts the daemons left out because the
-Hub could not read all of their acks. Three sentences under it say why these shares describe the
+acks with a kind shows a dash in both share columns, which a screen reader hears as not shown, and a
+note under the table explains the dash when a row has one. The table follows the period and the
+environment, not the service or namespace filters, and says so when one of those is set. A note counts
+the daemons left out because the Hub could not read all of their acks. Three sentences under it say why these shares describe the
 acknowledged findings only, see [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims).
 The Management view neither shows nor reads it.
 

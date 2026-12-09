@@ -445,15 +445,16 @@ technique, ses sept textes d'aide non plus.
 
 ### Précision observée des détecteurs
 
-En vue Technique seulement, sous Ce qui a bougé, un tableau donne par détecteur combien de ses findings
+En vue Technique seulement, sous What moved, un tableau donne par détecteur combien de ses findings
 ont été acquittés, puis la part de faux positifs et la part effective, qui ajoute les acquittements
 assumés, chacune parmi les acquittements qui portent un type, d'après `GET /api/detectors/precision`
 ([l'API](API-FR.md#précision-des-détecteurs)). Les deux nombres après une part, `21 % [8, 48]`, sont
 son intervalle de Wilson à 95 %, large sous 40 acquittements ; un lecteur d'écran l'entend en toutes
-lettres. Un détecteur qui compte moins de cinq acquittements avec un type le dit sur sa ligne et
-n'affiche aucune part. Le tableau suit la période et l'environnement, pas les filtres de services ou
-de namespaces, et une note compte les daemons laissés de côté faute d'avoir pu lire tous leurs
-acquittements. Trois phrases en dessous disent pourquoi ces parts ne décrivent que les findings
+lettres. Un détecteur qui compte moins de cinq acquittements avec un type affiche un tiret dans les
+deux colonnes de parts, qu'un lecteur d'écran entend comme non affichée, et une note sous le tableau
+explique le tiret dès qu'une ligne en porte un. Le tableau suit la période et l'environnement, pas les
+filtres de services ou de namespaces, et le dit quand l'un d'eux est posé. Une note compte les daemons
+laissés de côté faute d'avoir pu lire tous leurs acquittements. Trois phrases en dessous disent pourquoi ces parts ne décrivent que les findings
 acquittés, voir [LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs). La
 vue Pilotage ne l'affiche ni ne la lit.
 
