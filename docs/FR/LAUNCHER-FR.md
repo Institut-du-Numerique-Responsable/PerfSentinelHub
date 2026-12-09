@@ -443,6 +443,20 @@ phrase fixe par type, le nom de l'endpoint quand quelqu'un l'a donné (sinon l'e
 chiffre en opérations inutiles, la tendance et l'action, en lecture seule. Elle ne porte aucun mot
 technique, ses sept textes d'aide non plus.
 
+### Précision observée des détecteurs
+
+En vue Technique seulement, sous Ce qui a bougé, un tableau donne par détecteur combien de ses findings
+ont été acquittés, puis la part de faux positifs et la part effective, qui ajoute les acquittements
+assumés, chacune parmi les acquittements qui portent un type, d'après `GET /api/detectors/precision`
+([l'API](API-FR.md#précision-des-détecteurs)). Les deux nombres après une part, `21 % [8, 48]`, sont
+son intervalle de Wilson à 95 %, large sous 40 acquittements ; un lecteur d'écran l'entend en toutes
+lettres. Un détecteur qui compte moins de cinq acquittements avec un type le dit sur sa ligne et
+n'affiche aucune part. Le tableau suit la période et l'environnement, pas les filtres de services ou
+de namespaces, et une note compte les daemons laissés de côté faute d'avoir pu lire tous leurs
+acquittements. Trois phrases en dessous disent pourquoi ces parts ne décrivent que les findings
+acquittés, voir [LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs). La
+vue Pilotage ne l'affiche ni ne la lit.
+
 ### Rapports
 
 Sous What moved, Reports (Rapports en français) liste les copies figées des périodes closes, la plus récente d'abord, depuis

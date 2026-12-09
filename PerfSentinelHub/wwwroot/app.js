@@ -145,6 +145,7 @@
     /** @typedef {import('../types').RecapJob} RecapJob */
     /** @typedef {RecapJob & {key: string, receivedAt: number}} FollowedRecapJob A job the screen follows, with the key of its filters and when it was read. */
     /** @typedef {import('../types').RecapReport} RecapReport */
+    /** @typedef {import('../types').DetectorPrecision} DetectorPrecision */
     /** @typedef {import('../types').CardOptions} CardOptions */
     /** @typedef {import('../types').CardFix} CardFix */
     /** @typedef {import('../types').CardKeys} CardKeys */
@@ -392,6 +393,11 @@
         // otherwise; whether a generate is in flight and the sentence a refused one left.
         /** @type {RecapReport[] | 'error'} */
         recapReports: null,
+        // The observed detector precision under the technical recap: what GET /api/detectors/precision
+        // answered; null while it loads, in the Management view, or when the Hub refused it or lacks the
+        // route (the section stays hidden); 'error' when it failed otherwise.
+        /** @type {DetectorPrecision | 'error' | null} */
+        recapPrecision: null,
         recapGenerating: false,
         recapGenerateError: null,
         // The checkbox lists of the filter line: the one open with its search and boxes, the names the Hub
@@ -8098,6 +8104,7 @@
             state.recapMovesWhole = false;
             state.recapMovesFailed = null;
             state.recapReports = null;
+            state.recapPrecision = null;
             state.recapGenerateError = null;
             state.recapHubBusy = false;
             state.recapPollFailures = 0;
@@ -8310,6 +8317,7 @@
             state.recapMovesWhole = Boolean(all);
             state.recapReports = results[1];
             state.recapError = null;
+            loadRecapPrecision(sequence, results[0]);
             if (opening) {
                 state.recapMovesOpen[opening] = true;
                 state.recapMovesFailed = null;
@@ -8335,6 +8343,25 @@
             if (currentScreen() !== 'recap') return;
             render();
             if (opening) focusFirstNewMove(opening);
+        });
+    }
+
+    /**
+     * Reads the detector precision for the snapshot that landed, once it is on screen: the Management view
+     * asks nothing, and only the latest recap read lands its answer. A failure leaves the recap as it is.
+     * @param {number} sequence
+     * @param {RecapSnapshot} snapshot
+     */
+    function loadRecapPrecision(sequence, snapshot) {
+        const query = PSL.precisionQuery(snapshot);
+        if (query === null) return;
+        getJson('/api/detectors/precision?' + query).catch(function (error) {
+            // A caller with no right to it, or a Hub without the route: the section stays hidden.
+            return error.status === 403 || error.status === 404 ? null : 'error';
+        }).then(function (precision) {
+            if (sequence !== state.recapSeq) return;
+            state.recapPrecision = precision;
+            if (currentScreen() === 'recap') render();
         });
     }
 
@@ -8377,7 +8404,8 @@
         const snapshot = state.recap;
         const labels = PSL.RECAP_LABELS[snapshot.view === 'pilotage' ? 'pilotage' : 'tech'];
         [recapFreshnessLine(route), recapPeriodBlock(snapshot), recapTiles(snapshot, labels), recapPriorities(snapshot, route),
-            recapIncidents(snapshot), recapMoved(snapshot, labels), recapReportsPanel(route), recapCardPanel(route)].forEach(function (part) {
+            recapIncidents(snapshot), recapMoved(snapshot, labels), recapPrecisionPanel(snapshot), recapReportsPanel(route),
+            recapCardPanel(route)].forEach(function (part) {
             if (part) section.appendChild(part);
         });
         return section;
@@ -10747,6 +10775,106 @@
             el('span', {class: 'recap-freshness-text', text: t('recap.job.fresh', fresh)}),
             again
         ]);
+    }
+
+    // ---- the observed detector precision
+
+    /**
+     * The shares of each detector's acknowledged findings, in the technical view only; null (loading, no
+     * right to read it, the Management view) leaves the section out.
+     * @param {RecapSnapshot} snapshot
+     */
+    function recapPrecisionPanel(snapshot) {
+        const precision = state.recapPrecision;
+        if (precision === null || snapshot.view !== 'tech') return null;
+        const section = el('section', {
+            class: 'recap-section', 'aria-labelledby': 'recap-h-precision', 'data-guide': 'recap.precision'
+        }, [
+            ruledOverline(t('recap.precision.overline')),
+            recapHeading('recap-h-precision', t('recap.precision.title'), t('recap.precision.hint'), '', '')
+        ]);
+        precisionBody(precision).concat(precisionNotes(precision, snapshot)).forEach(function (part) {
+            section.appendChild(part);
+        });
+        return section;
+    }
+
+    /**
+     * The table and the three biases, or the one sentence that stands for them.
+     * @param {DetectorPrecision | 'error'} precision
+     * @returns {HTMLElement[]}
+     */
+    function precisionBody(precision) {
+        if (precision === 'error') return [el('p', {class: 'sources-note', text: t('recap.precision.error')})];
+        if (precision.detectors.length === 0) return [el('p', {class: 'recap-more', text: t('recap.precision.empty')})];
+        return [precisionTable(precision.detectors), el('ul', {class: 'recap-more'},
+            ['nonresponse', 'selection', 'intentional'].map(function (bias) {
+                return el('li', {text: t('recap.precision.bias.' + bias)});
+            }))];
+    }
+
+    /**
+     * One row per detector, named by its row header, its table named by the section's heading.
+     * @param {import('../types').DetectorPrecisionRow[]} detectors
+     */
+    function precisionTable(detectors) {
+        const columns = ['detector', 'coverage', 'fp', 'effective'].map(function (column) {
+            return t('recap.precision.col.' + column);
+        });
+        const wrap = simpleTable(columns, detectors.map(precisionRow), columns.slice(1));
+        const table = wrap.querySelector('table');
+        table.classList.add('precision-table');
+        table.setAttribute('aria-labelledby', 'recap-h-precision');
+        return wrap;
+    }
+
+    /**
+     * @param {import('../types').DetectorPrecisionRow} row
+     */
+    function precisionRow(row) {
+        const cells = PSL.precisionCells(row);
+        const head = [
+            el('th', {scope: 'row', text: PSL.FINDING_TYPE_LABEL[row.finding_type] || row.finding_type}),
+            el('td', {'data-align': 'right', class: 'table-mono', text: cells.coverage})
+        ];
+        if (cells.fp === null) {
+            const typed = row.false_positive + row.intentional + row.other;
+            return el('tr', {}, head.concat(el('td', {
+                colspan: '2', class: 'table-muted', text: t('recap.precision.hidden.' + PSL.plural(typed), {count: typed})
+            })));
+        }
+        return el('tr', {}, head.concat(precisionShareCell(cells.fp, cells.fpSpoken),
+            precisionShareCell(cells.effective, cells.effectiveSpoken)));
+    }
+
+    /**
+     * A share as the eye reads it, and as a screen reader says it: what the square brackets hold, in words.
+     * @param {string} shown
+     * @param {string} spoken
+     */
+    function precisionShareCell(shown, spoken) {
+        return el('td', {'data-align': 'right', class: 'table-mono'}, [
+            el('span', {'aria-hidden': 'true', text: shown}),
+            el('span', {class: 'visually-hidden', text: spoken})
+        ]);
+    }
+
+    /**
+     * The sources left out and, under a service or namespace filter, the scope the panel keeps.
+     * @param {DetectorPrecision | 'error'} precision
+     * @param {RecapSnapshot} snapshot
+     * @returns {HTMLElement[]}
+     */
+    function precisionNotes(precision, snapshot) {
+        const notes = [];
+        const skipped = precision === 'error' ? 0 : precision.sources_skipped;
+        if (skipped > 0) {
+            notes.push(t('recap.precision.skipped.' + PSL.plural(skipped), {count: skipped}));
+        }
+        if (PSL.recapFiltered(snapshot)) notes.push(t('recap.precision.scope'));
+        return notes.map(function (note) {
+            return el('p', {class: 'recap-more', text: note});
+        });
     }
 
     // ---- the frozen reports

@@ -3983,7 +3983,7 @@ test("the technical steps come in the screen's order, each on its anchors", () =
         ["row", ["recap.row"]], ["fix", ["recap.row.detail"]], ["sql", ["recap.row.sql"]],
         ["act", ["recap.row.facts", "recap.row.state"]],
         ["below", ["recap.below"]], ["incidents", ["recap.incidents"]], ["moved", ["recap.moved"]],
-        ["reports", ["recap.reports"]], ["card", ["recap.card"]], ["end", []]]);
+        ["precision", ["recap.precision"]], ["reports", ["recap.reports"]], ["card", ["recap.card"]], ["end", []]]);
     const row = list.find((step) => step.id === "row");
     assert.deepEqual(row.body, []);
     assert.deepEqual(row.marks.map((mark) => mark.anchor),
@@ -3993,6 +3993,53 @@ test("the technical steps come in the screen's order, each on its anchors", () =
     // The card is the pilotage card, word for word.
     const card = list.find((step) => step.id === "card");
     assert.deepEqual([card.title, card.body], [PSL.t("guide.pilotage.card.title"), [PSL.t("guide.pilotage.card.body")]]);
+});
+
+test("the engineering guide visits precision between below and reports, the management guide never", () => {
+    const ids = PSL.recapTechSteps(techSnapshot(), {}).map((step) => step.id);
+    assert.ok(ids.indexOf("below") < ids.indexOf("precision") && ids.indexOf("precision") < ids.indexOf("reports"));
+    assert.ok(text(techSteps().precision).length > 0);
+    assert.ok(!PSL.recapPilotageSteps(pilotageSnapshot()).some((step) => step.id === "precision"));
+});
+
+test("precisionQuery spans whole UTC days", () => {
+    const period = {from: "2026-12-01", to: "2026-12-07"};
+    assert.equal(PSL.precisionQuery(techSnapshot({period})), "from=1796083200000&to=1796687999999");
+    assert.equal(PSL.precisionQuery(techSnapshot({period, filters: {environment: "prod"}})),
+        "from=1796083200000&to=1796687999999&environment=prod");
+    assert.equal(PSL.precisionQuery(techSnapshot({period, filters: {environment: "pre prod"}})),
+        "from=1796083200000&to=1796687999999&environment=pre%20prod");
+    // The Management view asks nothing.
+    assert.equal(PSL.precisionQuery(pilotageSnapshot({period})), null);
+});
+
+// The row of DetectorPrecisionTests: 120 findings, 16 acked, 2 untyped, then 3 false positives, 8 intentional, 3 other.
+const precisionRow = (over) => Object.assign({
+    finding_type: "n_plus_one_sql", findings_total: 120, acked: 16, untyped: 2, false_positive: 3, intentional: 8,
+    other: 3, fp_rate: 0.2143, fp_ci_low: 0.0757, fp_ci_high: 0.4759, effective_rate: 0.7857, effective_ci_low: 0.5241,
+    effective_ci_high: 0.9243, shown: true
+}, over);
+
+test("precisionCells shows shares only when shown", () => {
+    const cells = PSL.precisionCells(precisionRow());
+    for (const figure of ["16", "120", "2"]) assert.ok(cells.coverage.includes(figure), figure);
+    assert.equal(cells.fp, "21% [8, 48]");
+    assert.equal(cells.effective, "79% [52, 92]");
+    // A screen reader hears what the square brackets hold.
+    assert.equal(cells.fpSpoken, "21%, 95% interval from 8% to 48%");
+    assert.equal(cells.effectiveSpoken, "79%, 95% interval from 52% to 92%");
+    assert.equal(PSL.precisionCells(precisionRow({untyped: 0})).coverage, "16 of 120");
+    const hidden = PSL.precisionCells(precisionRow({
+        shown: false, fp_rate: null, fp_ci_low: null, fp_ci_high: null, effective_rate: null, effective_ci_low: null,
+        effective_ci_high: null
+    }));
+    assert.equal(hidden.fp, null);
+    assert.equal(hidden.effective, null);
+    inLang("fr", () => {
+        const french = PSL.precisionCells(precisionRow());
+        assert.equal(french.fp, "21\u202f% [8, 48]");
+        assert.equal(french.coverage, "16 sur 120, dont 2 sans type");
+    });
 });
 
 test("no priority drops the row, its fix and its action", () => {

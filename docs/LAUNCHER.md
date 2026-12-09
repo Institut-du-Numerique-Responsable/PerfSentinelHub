@@ -411,6 +411,19 @@ type, the label of the endpoint when someone named it (else the endpoint under t
 figure as unnecessary operations, the trend and the action, read only. It carries no technical
 word, and its seven help texts do not either.
 
+### Observed detector precision
+
+In the Engineering view only, under What moved, a table gives per detector how many of its findings
+were acknowledged, then the false positive share and the effective one, which adds the intentional
+acks, each among the acks that carry a kind, from `GET /api/detectors/precision`
+([the API](API.md#detector-precision)). The two figures after a share, `21% [8, 48]`, are its Wilson
+95% interval, wide under 40 acks; a screen reader hears it in words. A detector with fewer than five
+acks with a kind says so on its row and shows no share. The table follows the period and the
+environment, not the service or namespace filters, and a note counts the daemons left out because the
+Hub could not read all of their acks. Three sentences under it say why these shares describe the
+acknowledged findings only, see [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims).
+The Management view neither shows nor reads it.
+
 ### Reports
 
 Under What moved, Reports lists the frozen copies of closed periods, newest first, from

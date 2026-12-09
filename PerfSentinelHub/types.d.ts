@@ -885,6 +885,33 @@ export interface RecapReport {
     language: string;
 }
 
+/** One finding type of GET /api/detectors/precision, `DetectorPrecision`. The shares are null while `shown` is false. */
+export interface DetectorPrecisionRow {
+    finding_type: string;
+    findings_total: number;
+    acked: number;
+    untyped: number;
+    false_positive: number;
+    intentional: number;
+    other: number;
+    fp_rate: number | null;
+    fp_ci_low: number | null;
+    fp_ci_high: number | null;
+    effective_rate: number | null;
+    effective_ci_low: number | null;
+    effective_ci_high: number | null;
+    shown: boolean;
+}
+
+/** GET /api/detectors/precision: the window as asked, the daemons counted and left out, one row per finding type. */
+export interface DetectorPrecision {
+    from: number | null;
+    to: number | null;
+    sources_counted: number;
+    sources_skipped: number;
+    detectors: DetectorPrecisionRow[];
+}
+
 /** A fix a story card may tell, `CardFix`. */
 export interface CardFix {
     signature: string;

@@ -5750,6 +5750,16 @@ a.chip {
     list-style: none;
 }
 
+/* Four columns: the width the sources table holds would scroll this one for nothing. */
+.table.precision-table {
+    min-width: 560px;
+}
+
+/* A row header sits on the first line of its row, as the cells beside it do. */
+.precision-table th[scope="row"] {
+    vertical-align: top;
+}
+
 .recap-row {
     display: grid;
     grid-template-columns: 26px minmax(0, 1fr) minmax(128px, auto);

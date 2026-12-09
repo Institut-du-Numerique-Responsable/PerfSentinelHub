@@ -3926,6 +3926,59 @@
         return value === null || value === undefined ? null : num(value);
     }
 
+    // ---- the observed detector precision, under the technical recap
+
+    /**
+     * The query of GET /api/detectors/precision for a snapshot: its period as whole UTC days, from the first
+     * millisecond of its first day to the last of its last, and its environment. Null in the Management view,
+     * which shows no precision and asks for none.
+     * @param {import('../types').RecapSnapshot} snapshot
+     * @returns {string | null}
+     */
+    function precisionQuery(snapshot) {
+        if (snapshot.view !== 'tech') return null;
+        const from = cardDate(snapshot.period.from).getTime();
+        const to = cardDate(snapshot.period.to).getTime() + DAY_MS - 1;
+        const environment = snapshot.filters.environment;
+        return 'from=' + from + '&to=' + to + (environment ? '&environment=' + encodeURIComponent(environment) : '');
+    }
+
+    /**
+     * A detector's row as the panel writes it: how many findings were acknowledged, then each share with its
+     * 95% interval, shown and spoken, or null under the five typed acks the Hub needs to show one.
+     * @param {import('../types').DetectorPrecisionRow} row
+     * @returns {{coverage: string, fp: string | null, effective: string | null, fpSpoken: string | null, effectiveSpoken: string | null}}
+     */
+    function precisionCells(row) {
+        const coverage = t('recap.precision.coverage', {acked: num(row.acked), total: num(row.findings_total)})
+            + (row.untyped > 0 ? t('recap.precision.coverage_untyped', {count: num(row.untyped)}) : '');
+        if (!row.shown) return {coverage, fp: null, effective: null, fpSpoken: null, effectiveSpoken: null};
+        return {
+            coverage,
+            fp: precisionShare('recap.precision.share', row.fp_rate, row.fp_ci_low, row.fp_ci_high),
+            effective: precisionShare('recap.precision.share', row.effective_rate, row.effective_ci_low, row.effective_ci_high),
+            fpSpoken: precisionShare('recap.precision.share.spoken', row.fp_rate, row.fp_ci_low, row.fp_ci_high),
+            effectiveSpoken: precisionShare('recap.precision.share.spoken', row.effective_rate, row.effective_ci_low,
+                row.effective_ci_high)
+        };
+    }
+
+    /**
+     * A share and its interval in whole percents: the bounds bare in the shown form, as percents in the spoken one.
+     * @param {string} key
+     * @param {number} rate
+     * @param {number} low
+     * @param {number} high
+     * @returns {string}
+     */
+    function precisionShare(key, rate, low, high) {
+        const spoken = key.endsWith('.spoken');
+        const bound = function (/** @type {number} */ value) {
+            return spoken ? pct(value) : String(Math.round(value * 100));
+        };
+        return t(key, {rate: pct(rate), low: bound(low), high: bound(high)});
+    }
+
     // ---- the guide of the manager's recap
 
     /** The rows the technical ranking shows before its Show all button. */
@@ -4234,6 +4287,7 @@
             techStep('below', ['recap.below']),
             recapIncidentsStep(snapshot, techText),
             techMovedStep(snapshot, (ctx && ctx.movesOpen) || {}, Boolean(ctx && ctx.movesWhole)),
+            techStep('precision', ['recap.precision']),
             techStep('reports', ['recap.reports']),
             guideStep('card', ['recap.card']),
             techStep('end', []));
@@ -6063,6 +6117,9 @@
         periodText,
         incompleteText,
         recapCount,
+        precisionQuery,
+        precisionCells,
+        recapFiltered,
         guideIdFor,
         GUIDE_ROLES,
         guidePath,
