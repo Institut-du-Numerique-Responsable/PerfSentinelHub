@@ -1,0 +1,11 @@
+# Trivy reads this file from the repository root on every image scan.
+#
+# CVE-2026-136270 (glibc, HIGH): privilege escalation in AT_SECURE programs
+# (setuid, setgid or file capabilities) through OUTPUT_CHARSET. Fixed in libc6
+# 2.43-2ubuntu2.8; on 2026-12-09 every published
+# mcr.microsoft.com/dotnet/runtime-deps resolute-chiseled-extra image, 10.0.16
+# included, still ships 2.43-2ubuntu2.7. The Hub image holds no setuid or
+# setgid file and runs one AOT executable as user 1654, so no AT_SECURE program
+# exists to exploit. Remove this entry once the base image carries 2.8; the
+# expiry makes the scan fail again if it is still here on that date.
+CVE-2026-136270 exp:2026-12-23

@@ -303,8 +303,8 @@
       "name": "mcr.microsoft.com/dotnet/runtime-deps",
       "kind": "container",
       "version": "10.0.15-resolute-chiseled-extra",
-      "digest_or_sha": "sha256:21f636dfa1e34282a96032c76d39d7e82fb0f34a4f2441a1f5fe1e1a1301b91f",
-      "released_at": "2026-11-10",
+      "digest_or_sha": "sha256:07e507a71a3010c4772ba9b3cb8d0c6333de9138e47bfe59db575f5d302d3b60",
+      "released_at": "2026-12-02",
       "source": "https://mcr.microsoft.com/v2/dotnet/runtime-deps/manifests/10.0.15-resolute-chiseled-extra",
       "reason": "Official chiseled runtime dependencies image matching .NET 10.0.15."
     },
