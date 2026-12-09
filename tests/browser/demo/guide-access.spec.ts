@@ -1,5 +1,5 @@
 import {expect, Page, test} from "@playwright/test";
-import {state} from "./capture";
+import {scrollBoxes, state} from "./capture";
 
 // The guides of Access and Coverage, walked on the access-on Hub global-setup stands up: Ada is in an
 // admin group, Sam in two team groups that grants name, Noor in a group no grant names. Assertions, not
@@ -98,4 +98,26 @@ test("a member's CTO path skips Disclosures, which the last card names", async (
     for (let index = 1; index < total; index += 1) await next(page).click();
     await expect(next(page)).toHaveText("Close");
     await expect(card(page).locator("#guide-body")).toContainText("Skipped, because it does not show for you: Disclosures.");
+});
+
+test("the tables of Access and Coverage that scroll sideways are named tab stops, and no others are", async ({page}) => {
+    await signIn(page, "ada@example.com");
+    const gaps: string[] = [];
+    for (const [route, ready] of [["/#/access", "access.admin"], ["/#/coverage", "coverage.tokens"]]) {
+        await page.goto(route);
+        await expect(page.locator(`[data-guide="${ready}"]`).first()).toBeVisible({timeout: 30_000});
+        // The configuration's parts, unfolded: a table measured while folded away is measured again when shown.
+        for (const part of await page.locator("details.access-part > summary").all()) await part.click();
+        // A frame becomes a tab stop once it is measured, a frame after its table lands.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const {sideways, stillStops} = await scrollBoxes(page);
+        for (const box of sideways) {
+            if (box.viaChildren || box.box.startsWith("pre.")) continue;
+            if (!box.tabbable || box.role !== "region" || !box.name) gaps.push(`${route}: ${JSON.stringify(box)}`);
+        }
+        for (const box of stillStops) gaps.push(`${route}: ${box} does not scroll and is a tab stop`);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (wide > page.viewportSize()!.width) gaps.push(`${route}: the page itself is ${wide} px wide`);
+    }
+    expect(gaps).toEqual([]);
 });

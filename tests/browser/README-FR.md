@@ -57,7 +57,10 @@ de chaque autre écran, le menu et les parcours par rôle sur le Hub que monte g
 pendant que le calcul du récapitulatif est retenu en cours (sans requête ajoutée), la carte d'échec,
 une ligne plus haute que la fenêtre, le bouton retour du navigateur, la page derrière restée inerte,
 les chiffres des titres contre les tuiles en anglais et en français, l'entrée sur la même ligne que
-les boutons de thème et de langue, aucun défilement horizontal et le mouvement réduit. Elle n'écrit
+les boutons de thème et de langue, aucun défilement horizontal et le mouvement réduit. Les deux specs
+ouvrent aussi chaque écran qui a un tableau ou un bloc de code, ses replis dépliés, et vérifient que
+chaque boîte qui défile en largeur est un arrêt de tabulation nommé et qu'un cadre de tableau qui tient
+n'en est pas un, la première en anglais et en français. Elle n'écrit
 rien dans `docs/img/`, et `npm run demo` la laisse de côté, puisqu'il ne lance que les projets de
 capture. Lancez-la par ses projets :
 
