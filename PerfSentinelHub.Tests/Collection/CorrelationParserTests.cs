@@ -83,6 +83,44 @@ public sealed class CorrelationParserTests
         Assert.Null(episode.LastApproximate);
     }
 
+    private static async Task<ParsedEpisodeImport> ParseFixtureAsync(string name)
+    {
+        var payload = await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", name), TestContext.Current.CancellationToken);
+        return CorrelationParser.ParseImport(payload);
+    }
+
+    // The body the engine's own test of its payload serializes, as perf-sentinel 0.52.0 sends it.
+    [Fact]
+    public async Task A_body_a_daemon_serialized_carries_its_five_test_figures()
+    {
+        var import = await ParseFixtureAsync("daemon-correlations-0.52.0.json");
+
+        Assert.Equal("0.52.0", import.ProducerVersion);
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(3.0, episode.PeakLift);
+        Assert.Equal(3.0, episode.LastLift);
+        Assert.Equal(0.01, episode.MinQValue);
+        Assert.Equal(0.01, episode.LastQValue);
+        Assert.True(episode.LastApproximate);
+    }
+
+    // The daemon leaves the lift out when its expected count was 0: the q-value and the flag stay.
+    [Fact]
+    public async Task A_body_without_a_lift_keeps_the_q_value_and_the_approximate_flag()
+    {
+        var import = await ParseFixtureAsync("daemon-correlations-0.52.0-no-lift.json");
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Equal(0.01, episode.MinQValue);
+        Assert.Equal(0.01, episode.LastQValue);
+        Assert.True(episode.LastApproximate);
+    }
+
     [Fact]
     public void The_bounds_of_the_test_figures_are_accepted()
     {
