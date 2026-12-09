@@ -69,6 +69,11 @@ La mise en place est celle de toute la démo, binaire du moteur compris. Comme p
 elle rafraîchit `demo/fixtures/hub-embed.json` au passage : restaurez ce fichier ensuite, sauf si la
 capture était voulue.
 
+`demo/ack-kind.spec.ts` vérifie le champ de type du formulaire d'acquittement dans le projet `ack-kind` : un
+formulaire neuf reste calme, le groupe est signalé une fois la raison quittée, il est désactivé et dit
+pourquoi tant que seules des révocations sont cochées, et les corps envoyés portent le type pour un
+acquittement et aucun pour une révocation. Même mise en place, et la fixture d'embed qu'elle réécrit se restaure ensuite.
+
 ## Ce que global-setup doit monter d'abord
 
 Le Hub n'a ni semeur, ni chargeur de fixtures, ni mode démo. Sa validation

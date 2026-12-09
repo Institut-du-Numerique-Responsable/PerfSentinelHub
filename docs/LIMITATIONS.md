@@ -426,6 +426,72 @@ the Hub's screen. E-mail goes through a relay that offers STARTTLS and, when cre
 `AUTH LOGIN`. The Hub does not speak implicit TLS and does not do OAuth, so an account restricted
 to OAuth needs the organisation's relay in front of it.
 
+## What the detector precision claims
+
+The observed detector precision, served by `GET /api/detectors/precision` (see
+[API.md](API.md#detector-precision)) and shown as the "Observed detector precision" panel, is a
+count of what developers said about the findings they acknowledged. It is not a measured error rate
+of the detectors.
+
+It covers, for each finding type, the findings observed in the window at the daemons whose last ack
+read came to `ok`. A daemon whose acks were not read in full is left out with its findings, since
+its mirror cannot say which of them are acked. The window is the observed days, without the
+detection counts, unlike `/api/findings`, which also lists a finding that was only counted in the
+window.
+
+The acks counted are those of the mirror as it stands now, not those held during the period. An ack
+revoked or expired since leaves the count, even for a window in the past, and an ack taken after the
+window counts for it.
+
+An ack without a kind counts in `acked` and `untyped`, and stays out of the shares. An ack taken by
+a daemon older than perf-sentinel 0.52.0 has no kind, nor has one whose kind this Hub does not know.
+
+A finding acknowledged on several sources with different kinds counts under one of them, in this
+order: `false_positive`, then `intentional`, then `other`. A finding one team marks `intentional`
+and another `false_positive` reads as a false positive.
+
+`fp_rate` and `effective_rate` are shares among the typed acks, each with a 95 % Wilson score
+interval. The interval follows
+[Wilson 1927](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#wilson-1927)
+(pp. 209-210), and
+[Brown, Cai and DasGupta 2001](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#brown-cai-dasgupta-2001)
+(section 5, p. 115) recommend the Wilson or the equal-tailed Jeffreys prior interval for n ≤ 40.
+The panel hides the shares under 5 typed acks, and the interval stays wide on few acks: with 6 false
+positives among 10 typed acks it runs from 31 % to 83 %. It treats the counted acks as binomial
+trials, which a voluntary, self-selected set of acks is not.
+
+`effective_rate` follows the effective false positive of Tricorder
+([Sadowski et al. 2015](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#sadowski-et-al-2015),
+section III.A): a report the developer chooses not to act on, whatever its technical correctness.
+`effective_rate` leaves `other` out of its count: deferred, duplicate or out of scope says nothing
+about the finding. That choice is Perf Sentinel's, not Tricorder's definition.
+The split between `false_positive` and `intentional` follows Coverity's triage labels as
+[Imtiaz et al. 2019](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#imtiaz-et-al-2019)
+report them (section III.A): "False Positive", an alert wrong through a tool limitation, and
+"Intentional", a correct alert on code written that way on purpose.
+
+The shares carry four biases.
+
+- Non-response: most findings are never acknowledged. Across five open-source projects, Imtiaz et
+  al. found 15.2 % to 56.5 % of Coverity alerts triaged at all (section III.C). The shares say
+  nothing of the findings nobody acknowledged.
+- Selection: what gets acknowledged is not drawn at random. A developer acknowledges the findings
+  they looked at and had a view on, so the typed acks are not a sample of the findings.
+- Labelling: by the account of
+  [Bessey et al. 2010](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#bessey-et-al-2010)
+  (section "False Positives"), users label an error they do not understand as false, so a
+  `false_positive` can hide a real problem.
+- `intentional` is not a detector error: the finding is right and the code stays as it is on
+  purpose. `effective_rate` counts it, because the finding led to no change, and `fp_rate` leaves it
+  out.
+
+It is not a recall: what the detectors missed leaves no finding and no ack, so these counts cannot
+show false negatives.
+
+The engine's
+[sources registry](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md)
+says what each of these works was read for and what it does not support.
+
 ## What the Jira link claims
 
 With `Hub:Jira` set, Jira carries an action's status and the Hub carries what Jira cannot say,

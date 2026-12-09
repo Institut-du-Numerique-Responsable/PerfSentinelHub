@@ -465,6 +465,76 @@ qui offre STARTTLS et, quand des identifiants sont posés, `AUTH LOGIN`. Le Hub 
 implicite et ne fait pas d'OAuth : un compte restreint à OAuth demande le relais de l'organisation
 devant lui.
 
+## Ce qu'affirme la précision des détecteurs
+
+La précision observée des détecteurs, servie par `GET /api/detectors/precision` (voir
+[API-FR.md](API-FR.md#précision-des-détecteurs)) et affichée dans le panneau « Précision observée
+des détecteurs », est un compte de ce que les développeurs ont dit des findings qu'ils ont
+acquittés. Ce n'est pas un taux d'erreur mesuré des détecteurs.
+
+Elle couvre, par type de finding, les findings observés dans la fenêtre aux daemons dont la dernière
+lecture des acquittements a donné `ok`. Un daemon dont les acquittements n'ont pas été lus en entier
+est écarté avec ses findings, puisque sa copie ne peut pas dire lesquels sont acquittés. La fenêtre
+est celle des jours observés, sans les comptes de détection, à la différence de `/api/findings`, qui
+liste aussi un finding seulement compté dans la fenêtre.
+
+Les acquittements comptés sont ceux de la copie telle qu'elle est maintenant, pas ceux tenus pendant
+la période. Un acquittement révoqué ou expiré depuis sort du compte, même pour une fenêtre passée,
+et un acquittement pris après la fenêtre compte pour elle.
+
+Un acquittement sans type compte dans `acked` et `untyped`, et reste hors des parts. Un acquittement
+pris par un daemon antérieur à perf-sentinel 0.52.0 n'a pas de type, pas plus que celui dont ce Hub
+ne connaît pas le type.
+
+Un finding acquitté sur plusieurs sources avec des types différents se range sous un seul, dans cet
+ordre : `false_positive`, puis `intentional`, puis `other`. Un finding qu'une équipe marque
+`intentional` et une autre `false_positive` se lit comme un faux positif.
+
+`fp_rate` et `effective_rate` sont des parts parmi les acquittements typés, chacune avec un
+intervalle de score de Wilson à 95 %. L'intervalle suit
+[Wilson 1927](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#wilson-1927)
+(p. 209-210), et
+[Brown, Cai et DasGupta 2001](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#brown-cai-dasgupta-2001)
+(section 5, p. 115) recommandent l'intervalle de Wilson ou l'intervalle de Jeffreys à queues égales
+pour n ≤ 40. Le panneau masque les parts sous 5 acquittements typés, et l'intervalle reste large
+sur peu d'acquittements : avec 6 faux positifs parmi 10 acquittements typés, il va de 31 % à 83 %. Il
+traite les acquittements comptés comme des épreuves binomiales, ce que n'est pas un ensemble
+d'acquittements volontaires et autosélectionnés.
+
+`effective_rate` suit le faux positif effectif de Tricorder
+([Sadowski et al. 2015](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#sadowski-et-al-2015),
+section III.A) : un rapport sur lequel le développeur choisit de ne pas agir, quelle que soit sa
+justesse technique. `effective_rate` laisse `other` hors de son compte : reporté, doublon ou hors
+périmètre ne dit rien du finding. Ce choix est celui de Perf Sentinel, pas la définition de Tricorder.
+La séparation entre `false_positive` et `intentional` suit les étiquettes de tri de Coverity telles que
+les rapportent
+[Imtiaz et al. 2019](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#imtiaz-et-al-2019)
+(section III.A) : « False Positive », une alerte fausse par une limite de l'outil, et
+« Intentional », une alerte juste sur du code écrit ainsi exprès.
+
+Les parts portent quatre biais.
+
+- La non-réponse : la plupart des findings ne sont jamais acquittés. Sur cinq projets open source,
+  Imtiaz et al. ont trouvé 15,2 % à 56,5 % des alertes de Coverity triées (section III.C). Les parts
+  ne disent rien des findings que personne n'a acquittés.
+- La sélection : ce qu'on acquitte n'est pas tiré au hasard. Un développeur acquitte les findings
+  qu'il a regardés et sur lesquels il a un avis, donc les acquittements typés ne sont pas un
+  échantillon des findings.
+- Le libellé : selon
+  [Bessey et al. 2010](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#bessey-et-al-2010)
+  (section « False Positives »), un utilisateur étiquette fausse une erreur qu'il ne comprend pas,
+  si bien qu'un `false_positive` peut cacher un vrai problème.
+- `intentional` n'est pas une erreur du détecteur : le finding est juste et le code reste tel quel
+  exprès. `effective_rate` le compte, parce que le finding n'a amené aucun changement, et `fp_rate`
+  le laisse de côté.
+
+Ce n'est pas un rappel : ce que les détecteurs ont manqué ne laisse ni finding ni acquittement, donc
+ces comptes ne peuvent pas montrer les faux négatifs.
+
+Le
+[registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md)
+du moteur dit pour quoi chacun de ces travaux a été lu et ce qu'il ne soutient pas.
+
 ## Ce qu'affirme le lien Jira
 
 Avec `Hub:Jira` posé, Jira porte le statut d'une action et le Hub porte ce que Jira ne sait pas

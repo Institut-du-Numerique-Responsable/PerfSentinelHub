@@ -48,7 +48,14 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         """{"signature":"known","reason":"r","expires_at":7}""",
         """{"signature":"known","reason":"r","expires_at":"tomorrow"}""",
         // Five seconds after the epoch, behind the factory's clock.
-        """{"signature":"known","reason":"r","expires_at":"1970-01-01T00:00:05Z"}"""
+        """{"signature":"known","reason":"r","expires_at":"1970-01-01T00:00:05Z"}""",
+        // A kind the daemon would answer a 422, then one that is present and empty, then one that is no text.
+        """{"signature":"known","reason":"r","kind":"wontfix"}""",
+        """{"signature":"known","reason":"r","kind":""}""",
+        """{"signature":"known","reason":"r","kind":7}""",
+        // The match is exact: neither the wrong case nor a padded kind passes for a known one.
+        """{"signature":"known","reason":"r","kind":"Intentional"}""",
+        """{"signature":"known","reason":"r","kind":"intentional "}"""
     ];
 
     [Fact]
@@ -75,6 +82,37 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal("alice", sent.RootElement.GetProperty("by").GetString());
         Assert.Equal(Reason, sent.RootElement.GetProperty("reason").GetString());
         Assert.Equal("2027-01-01T00:00:00Z", sent.RootElement.GetProperty("expires_at").GetString());
+    }
+
+    [Theory]
+    [InlineData("intentional", "intentional")]
+    [InlineData("false_positive", "false_positive")]
+    // The CLI's spelling, forwarded in the daemon's own.
+    [InlineData("false-positive", "false_positive")]
+    public async Task A_create_forwards_the_kind(string kind, string expected)
+    {
+        var body = BodyOf(Signature);
+        body["expires_at"] = "2027-01-01T00:00:00Z";
+        body["kind"] = kind;
+
+        var call = await RelayedAsync($"kind-{kind}", body, "alice", false);
+
+        using var sent = JsonDocument.Parse(call.Body);
+        // The three fields of a create, and the kind.
+        Assert.Equal(4, sent.RootElement.EnumerateObject().Count());
+        Assert.Equal(expected, sent.RootElement.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task A_null_kind_is_no_kind()
+    {
+        var body = BodyOf(Signature);
+        body["kind"] = null;
+
+        var call = await RelayedAsync("kind-null", body, "alice", false);
+
+        using var sent = JsonDocument.Parse(call.Body);
+        Assert.False(sent.RootElement.TryGetProperty("kind", out _));
     }
 
     [Fact]
@@ -104,6 +142,20 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         Assert.Equal($"/api/findings/{Uri.EscapeDataString(Signature)}/ack", call.Target);
         Assert.Equal(AckKey, call.ApiKey);
         Assert.Equal("alice", call.UserId);
+        Assert.Empty(call.Body);
+    }
+
+    [Fact]
+    public async Task A_revoke_ignores_a_kind()
+    {
+        // Not even a kind the daemon would refuse: a revoke has no body to carry one.
+        var call = await RelayedAsync(
+            "revoke-kind",
+            new JsonObject { ["signature"] = Signature, ["kind"] = "wontfix" },
+            "alice",
+            true);
+
+        Assert.Equal("DELETE", call.Method);
         Assert.Empty(call.Body);
     }
 
@@ -248,6 +300,18 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await AssertDetailAsync(response);
+    }
+
+    [Fact]
+    public async Task A_kind_the_hub_does_not_know_is_refused_with_the_kinds_it_does()
+    {
+        var body = BodyOf(Signature);
+        body["kind"] = "wontfix";
+
+        using var response = await RefusedAsync("kind-refused", Relay("kind-refused", body.ToJsonString()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("kind must be false_positive, intentional or other.", await AssertDetailAsync(response));
     }
 
     [Fact]
@@ -557,6 +621,35 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
             await response.Content.ReadAsStringAsync(cancellationToken));
         // Served from the mirror: the daemon is not asked.
         Assert.Empty(calls);
+    }
+
+    [Fact]
+    public async Task The_listing_carries_the_kind_of_a_typed_ack_and_no_kind_key_for_an_untyped_one()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var calls = new ConcurrentQueue<DaemonCall>();
+        await using var daemon = await DaemonAsync(calls, StatusCodes.Status201Created);
+        await using var scoped = Scoped(factory, Relayed("listed-kinds", daemon));
+        await factory.Database.ReplaceSourceAcksAsync(
+            "listed-kinds",
+            [
+                new ParsedAck("a-typed", "daemon", "robin", "known", "2026-09-20T10:00:00Z", null, null,
+                    AckKinds.FalsePositive),
+                new ParsedAck("b-untyped", "daemon", "robin", "known", "2026-09-20T10:00:00Z", null, null)
+            ],
+            AckReadStates.Ok,
+            NowMs,
+            cancellationToken);
+        using var client = scoped.CreateClient();
+
+        using var response = await client.GetAsync("/api/sources/listed-kinds/acks", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var listed = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var rows = listed.RootElement.EnumerateArray().ToArray();
+        Assert.Equal(2, rows.Length);
+        Assert.Equal("false_positive", rows[0].GetProperty("kind").GetString());
+        Assert.False(rows[1].TryGetProperty("kind", out _));
     }
 
     [Theory]

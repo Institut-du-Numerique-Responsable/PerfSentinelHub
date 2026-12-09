@@ -149,6 +149,7 @@ public sealed class AccessRoutesTests : IAsyncLifetime
     [InlineData("PUT", "/api/labels/services")]
     [InlineData("GET", "/api/recap")]
     [InlineData("GET", "/api/recap/filters")]
+    [InlineData("GET", "/api/detectors/precision")]
     [InlineData("POST", "/api/recap/jobs")]
     [InlineData("GET", "/api/recap/jobs/0123456789abcdef0123456789abcdef")]
     [InlineData("GET", "/api/recap/jobs/0123456789abcdef0123456789abcdef/result")]

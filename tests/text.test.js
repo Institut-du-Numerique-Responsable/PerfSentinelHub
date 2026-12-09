@@ -564,7 +564,7 @@ const TASK5_FUNCTIONS = ["renderIncidentsScreen", "unauthorizedBanners", "filter
     "correlationFilterLine", "correlationsTable", "pairRow", "pairCell", "pairSide", "episodeSpanCell", "pairPanel",
     "timelineStrip", "episodesTable", "episodeActions", "incidentChip", "incidentCorrelationsBlock",
     "incidentEpisodesTable", "allEpisodesLink", "renderAckScreen", "ackResultLines", "ackDetectionFacts",
-    "ackDetectionLines", "ackFindingCard", "updateAckButtons", "ackForm", "daemonAckBlock", "ackSourcesTable",
+    "ackDetectionLines", "ackFindingCard", "updateAckButtons", "updateAckKind", "ackKindField", "ackForm", "daemonAckBlock", "ackSourcesTable",
     "ackCell", "relayAck", "submitAck", "renderAccessScreen", "renderCoverageScreen", "accessCard", "accessTable",
     "tokensCard", "revokeButton", "projectsTable", "configurationPart", "configurationCard", "attentionCard",
     "conflictsCard", "renderRecentScreen", "runCard", "cardFacts", "renderMissingScreen", "renderReportScreen",
@@ -574,7 +574,7 @@ const TASK5_FUNCTIONS = ["renderIncidentsScreen", "unauthorizedBanners", "filter
 // French is pinned below instead.
 const TASK5_HELPERS = ["moreFiltersLabel", "phaseLabel", "incidentsCopy", "lagText", "episodeSpan", "pairLabel",
     "episodeEndNote", "ackRows", "formatDetections", "gapLabel", "ackExpiry", "ackExpiryLine",
-    "sourceCount", "ackPlan", "ackSummary", "shellBanner", "accessExpiry", "accessSignedIn", "accessReachRows",
+    "sourceCount", "ackBlocker", "ackPlan", "ackKindState", "ackSummary", "shellBanner", "accessExpiry", "accessSignedIn", "accessReachRows",
     "accessRequestText", "revokeOutcome", "tokenRows", "ownerLabel"];
 
 test("the incidents, correlations, acknowledgment and access screens hold no prose literal", () => {
@@ -629,9 +629,11 @@ test("an ack's expiry reads in the shown language", () => {
         assert.equal(PSL.ackExpiry("2026-11-30", now), "2026-11-30T23:59:59Z");
         assert.equal(PSL.ackExpiryLine("", now), "Sans date : l'acquittement est permanent.");
         assert.equal(PSL.ackExpiryLine("2026-11-30", now), "Valable jusqu'au 2026-11-30 23:59:59 UTC.");
-        const plan = PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", "", now);
+        const plan = PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", "other", "", now);
         assert.equal(plan.sentence, "Acquitter écrit sur 1 source, sans échéance.");
-        assert.equal(PSL.ackPlan([], {}, "", "", now).sentence, "Aucune source cochée ne peut recevoir d'acquittement ni de révocation.");
+        assert.equal(PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", null, "", now).blocker,
+            "Un acquittement demande un type.");
+        assert.equal(PSL.ackPlan([], {}, "", null, "", now).sentence, "Aucune source cochée ne peut recevoir d'acquittement ni de révocation.");
     });
 });
 

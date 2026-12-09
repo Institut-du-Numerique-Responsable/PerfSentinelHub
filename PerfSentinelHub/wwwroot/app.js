@@ -145,6 +145,7 @@
     /** @typedef {import('../types').RecapJob} RecapJob */
     /** @typedef {RecapJob & {key: string, receivedAt: number}} FollowedRecapJob A job the screen follows, with the key of its filters and when it was read. */
     /** @typedef {import('../types').RecapReport} RecapReport */
+    /** @typedef {import('../types').DetectorPrecision} DetectorPrecision */
     /** @typedef {import('../types').CardOptions} CardOptions */
     /** @typedef {import('../types').CardFix} CardFix */
     /** @typedef {import('../types').CardKeys} CardKeys */
@@ -170,6 +171,8 @@
      * @typedef {object} AckState
      * @property {string} signature
      * @property {string} reason
+     * @property {import('../types').AckKind | null} kind null until the reader picks one: an ack has no default
+     * @property {boolean} kindTouched the reader left the reason they typed, or the kind group: only then is a missing kind flagged
      * @property {string} expiry
      * @property {Array<{ok: boolean, text: string}>} lines
      * @property {Record<string, {action: string, checked: boolean}>} checked
@@ -390,6 +393,11 @@
         // otherwise; whether a generate is in flight and the sentence a refused one left.
         /** @type {RecapReport[] | 'error'} */
         recapReports: null,
+        // The observed detector precision under the technical recap: what GET /api/detectors/precision
+        // answered; undefined until it was asked, null once the Hub refused it or lacks the route (the section
+        // stays hidden, and a reload does not ask again); 'error' when it failed otherwise.
+        /** @type {DetectorPrecision | 'error' | null | undefined} */
+        recapPrecision: undefined,
         recapGenerating: false,
         recapGenerateError: null,
         // The checkbox lists of the filter line: the one open with its search and boxes, the names the Hub
@@ -7516,6 +7524,8 @@
     // ------------------------------------------------- screen: ack one finding
 
     const ACK_WINDOW_DAYS = 7;
+    /** What an ack says about the detector, in the order the form lists them. The Hub refuses any other. */
+    const ACK_KINDS = ['false_positive', 'intentional', 'other'];
 
     /**
      * Reads the finding the link names, and the sources again, since they say
@@ -7527,7 +7537,9 @@
         const route = PSL.readAckRoute(location.hash);
         if (!route) return;
         if (!afterSubmit) {
-            state.ack = {signature: route.signature, reason: '', expiry: '', lines: [], checked: {}};
+            state.ack = {
+                signature: route.signature, reason: '', kind: null, kindTouched: false, expiry: '', lines: [], checked: {}
+            };
             render();
         }
         const ack = state.ack;
@@ -7701,7 +7713,7 @@
      */
     function ackPlanNow(rows) {
         const ack = state.ack;
-        return PSL.ackPlan(rows, ack.checked, ack.reason, ack.expiry, Date.now());
+        return PSL.ackPlan(rows, ack.checked, ack.reason, ack.kind, ack.expiry, Date.now());
     }
 
     /**
@@ -7718,6 +7730,68 @@
         revoke.disabled = busy || plan.revoke.length === 0;
         sentence.textContent = busy ? t('ack.writing') : plan.sentence;
         sentence.setAttribute('data-blocked', !busy && plan.blocked ? 'true' : 'false');
+        updateAckKind(plan);
+    }
+
+    /**
+     * The kind group as PSL.ackKindState says it stands: asked of an ack and never of a revoke, so it
+     * waits, and says why, while the ticked rows are revokes alone. Invalid, and described by its own
+     * message too, only once the reader has had the chance to pick.
+     * @param {ReturnType<typeof ackPlanNow>} plan
+     */
+    function updateAckKind(plan) {
+        const group = /** @type {HTMLFieldSetElement | null} */ (document.getElementById('ack-kind'));
+        const gloss = document.getElementById('ack-kind-gloss');
+        const message = document.getElementById('ack-kind-error');
+        if (!group || !gloss || !message) return;
+        const view = PSL.ackKindState(plan, state.ack.kindTouched);
+        group.disabled = view.disabled;
+        gloss.textContent = t(view.disabled ? 'ack.field.kind_revoke_only' : 'ack.field.kind_gloss');
+        message.hidden = !view.invalid;
+        if (view.invalid) group.setAttribute('aria-invalid', 'true');
+        else group.removeAttribute('aria-invalid');
+        // The message first, then the gloss, as ids a list names.
+        group.setAttribute('aria-describedby', (view.invalid ? ['ack-kind-error', 'ack-kind-gloss'] : ['ack-kind-gloss']).join(' '));
+    }
+
+    /**
+     * What the ack says about the detector: three radios, none ticked, so the reader has to say it.
+     * The gloss sits in the legend as the other labels carry theirs, out of the group's name and in
+     * its description.
+     * @param {AckRow[]} rows
+     */
+    function ackKindField(rows) {
+        const ack = state.ack;
+        const choices = ACK_KINDS.map(function (/** @type {import('../types').AckKind} */ kind) {
+            const input = el('input', {type: 'radio', name: 'ack-kind', id: 'ack-kind-' + kind, value: kind, required: ''});
+            input.checked = ack.kind === kind;
+            input.addEventListener('change', function () {
+                ack.kind = kind;
+                updateAckButtons(rows);
+            });
+            return el('label', {class: 'choice'}, [input,
+                el('span', {class: 'choice-name', text: t('ack.kind.' + kind)}),
+                el('span', {class: 'choice-line', text: t('ack.kind.' + kind + '_gloss')})]);
+        });
+        const group = el('fieldset', {
+            class: 'share-group', id: 'ack-kind', role: 'radiogroup', 'aria-describedby': 'ack-kind-gloss'
+        }, [
+            el('legend', {class: 'field-label'}, [
+                el('span', {text: t('ack.field.kind')}),
+                el('span', {class: 'field-gloss', id: 'ack-kind-gloss', 'aria-hidden': 'true', text: t('ack.field.kind_gloss')})
+            ]),
+            el('div', {class: 'choice-list'}, choices)
+        ]);
+        // Leaving the group without a pick is the reader's chance taken, like leaving a typed reason.
+        group.addEventListener('focusout', function (event) {
+            if (group.contains(/** @type {Node | null} */ (event.relatedTarget))) return;
+            ack.kindTouched = true;
+            updateAckButtons(rows);
+        });
+        return el('div', {class: 'field'}, [
+            group,
+            el('p', {class: 'tfield-error', id: 'ack-kind-error', hidden: '', text: t('ack.plan.no_kind')})
+        ]);
     }
 
     /**
@@ -7732,6 +7806,14 @@
         reason.addEventListener('input', function () {
             ack.reason = reason.value;
             updateAckButtons(rows);
+        });
+        // A reason left behind is the reader's chance to pick a kind: only then is a missing one flagged.
+        ['change', 'blur'].forEach(function (name) {
+            reason.addEventListener(name, function () {
+                if (reason.value.trim() === '' || ack.kindTouched) return;
+                ack.kindTouched = true;
+                updateAckButtons(rows);
+            });
         });
         // A day and no time: the ack holds through the last second of it, in UTC.
         const expiry = el('input', {
@@ -7748,13 +7830,13 @@
             updateAckButtons(rows);
         });
 
-        const acknowledge = el('button', {type: 'button', class: 'submit', id: 'ack-submit'}, [
+        const acknowledge = el('button', {type: 'button', class: 'submit', id: 'ack-submit', 'aria-describedby': 'ack-sentence'}, [
             el('span', {text: t('ack.button.ack')})
         ]);
         acknowledge.addEventListener('click', function () {
             submitAck('ack', rows);
         });
-        const revoke = el('button', {type: 'button', class: 'pill-button', id: 'ack-revoke'}, [
+        const revoke = el('button', {type: 'button', class: 'pill-button', id: 'ack-revoke', 'aria-describedby': 'ack-sentence'}, [
             el('span', {text: t('ack.button.revoke')})
         ]);
         revoke.addEventListener('click', function () {
@@ -7781,6 +7863,7 @@
         }
         return el('form', {class: 'card params-panel'}, [
             field(t('ack.field.reason'), reason, t('ack.field.reason_gloss')),
+            ackKindField(rows),
             field(t('ack.field.expires'), expiry, t('ack.field.expires_gloss')),
             expiryLine,
             el('div', {class: 'field sources-wrap'}, [ackSourcesTable(rows)]),
@@ -7915,7 +7998,7 @@
         const plan = ackPlanNow(rows);
         const targets = action === 'revoke' ? plan.revoke : plan.ack;
         if (ack.busy || targets.length === 0 || (action === 'ack' && plan.blocker)) return;
-        const body = PSL.ackBody(action, ack.signature, ack.reason, plan.expiresAt);
+        const body = PSL.ackBody(action, ack.signature, ack.reason, ack.kind, plan.expiresAt);
         ack.busy = true;
         updateAckButtons(rows);
 
@@ -8021,6 +8104,7 @@
             state.recapMovesWhole = false;
             state.recapMovesFailed = null;
             state.recapReports = null;
+            state.recapPrecision = undefined;
             state.recapGenerateError = null;
             state.recapHubBusy = false;
             state.recapPollFailures = 0;
@@ -8233,6 +8317,8 @@
             state.recapMovesWhole = Boolean(all);
             state.recapReports = results[1];
             state.recapError = null;
+            // Read once per recap: a fresh load empties it (loadRecap), a row write's reload keeps the one on screen.
+            if (state.recapPrecision === undefined) loadRecapPrecision(sequence, results[0]);
             if (opening) {
                 state.recapMovesOpen[opening] = true;
                 state.recapMovesFailed = null;
@@ -8258,6 +8344,25 @@
             if (currentScreen() !== 'recap') return;
             render();
             if (opening) focusFirstNewMove(opening);
+        });
+    }
+
+    /**
+     * Reads the detector precision for the snapshot that landed, once it is on screen: the Management view
+     * asks nothing, and only the latest recap read lands its answer. A failure leaves the recap as it is.
+     * @param {number} sequence
+     * @param {RecapSnapshot} snapshot
+     */
+    function loadRecapPrecision(sequence, snapshot) {
+        const query = PSL.precisionQuery(snapshot);
+        if (query === null) return;
+        getJson('/api/detectors/precision?' + query).catch(function (error) {
+            // A caller with no right to it, or a Hub without the route: the section stays hidden.
+            return error.status === 403 || error.status === 404 ? null : 'error';
+        }).then(function (precision) {
+            if (sequence !== state.recapSeq) return;
+            state.recapPrecision = precision;
+            if (currentScreen() === 'recap') render();
         });
     }
 
@@ -8300,7 +8405,8 @@
         const snapshot = state.recap;
         const labels = PSL.RECAP_LABELS[snapshot.view === 'pilotage' ? 'pilotage' : 'tech'];
         [recapFreshnessLine(route), recapPeriodBlock(snapshot), recapTiles(snapshot, labels), recapPriorities(snapshot, route),
-            recapIncidents(snapshot), recapMoved(snapshot, labels), recapReportsPanel(route), recapCardPanel(route)].forEach(function (part) {
+            recapIncidents(snapshot), recapMoved(snapshot, labels), recapPrecisionPanel(snapshot), recapReportsPanel(route),
+            recapCardPanel(route)].forEach(function (part) {
             if (part) section.appendChild(part);
         });
         return section;
@@ -10672,6 +10778,111 @@
         ]);
     }
 
+    // ---- the observed detector precision
+
+    /**
+     * The shares of each detector's acknowledged findings, in the technical view only; undefined or null
+     * (loading, no right to read it, the Management view) leaves the section out.
+     * @param {RecapSnapshot} snapshot
+     */
+    function recapPrecisionPanel(snapshot) {
+        const precision = state.recapPrecision;
+        if (!precision || snapshot.view !== 'tech') return null;
+        const section = el('section', {
+            class: 'recap-section', 'aria-labelledby': 'recap-h-precision', 'data-guide': 'recap.precision'
+        }, [
+            ruledOverline(t('recap.precision.overline')),
+            recapHeading('recap-h-precision', t('recap.precision.title'), t('recap.precision.hint'), '', '')
+        ]);
+        precisionBody(precision).concat(precisionNotes(precision, snapshot)).forEach(function (part) {
+            section.appendChild(part);
+        });
+        return section;
+    }
+
+    /**
+     * The table, the note that reads its dashes when a row has some, and the four biases; or the one sentence
+     * that stands for them all.
+     * @param {DetectorPrecision | 'error'} precision
+     * @returns {HTMLElement[]}
+     */
+    function precisionBody(precision) {
+        if (precision === 'error') return [el('p', {class: 'sources-note', text: t('recap.precision.error')})];
+        if (precision.detectors.length === 0) return [el('p', {class: 'recap-more', text: t('recap.precision.empty')})];
+        const hidden = precision.detectors.some(function (row) {
+            return !row.shown;
+        });
+        return [precisionTable(precision.detectors),
+            hidden ? el('p', {class: 'recap-more', text: t('recap.precision.hidden.note')}) : null, el('ul', {class: 'recap-more'},
+            ['nonresponse', 'selection', 'labelling', 'intentional'].map(function (bias) {
+                return el('li', {text: t('recap.precision.bias.' + bias)});
+            }))].filter(Boolean);
+    }
+
+    /**
+     * One row per detector, named by its row header, its table named by the section's heading.
+     * @param {import('../types').DetectorPrecisionRow[]} detectors
+     */
+    function precisionTable(detectors) {
+        const columns = ['detector', 'coverage', 'fp', 'effective'].map(function (column) {
+            return t('recap.precision.col.' + column);
+        });
+        const wrap = simpleTable(columns, detectors.map(precisionRow), columns.slice(1));
+        const table = wrap.querySelector('table');
+        table.classList.add('precision-table');
+        table.setAttribute('aria-labelledby', 'recap-h-precision');
+        return wrap;
+    }
+
+    /**
+     * @param {import('../types').DetectorPrecisionRow} row
+     */
+    function precisionRow(row) {
+        const cells = PSL.precisionCells(row);
+        const head = [
+            el('th', {scope: 'row', text: PSL.FINDING_TYPE_LABEL[row.finding_type] || row.finding_type}),
+            el('td', {'data-align': 'right', class: 'table-mono', text: cells.coverage})
+        ];
+        if (cells.fp === null) {
+            const spoken = t('recap.precision.hidden.spoken');
+            return el('tr', {}, head.concat(precisionShareCell('\u2014', spoken), precisionShareCell('\u2014', spoken)));
+        }
+        return el('tr', {}, head.concat(precisionShareCell(cells.fp, cells.fpSpoken),
+            precisionShareCell(cells.effective, cells.effectiveSpoken)));
+    }
+
+    /**
+     * A share as the eye reads it, and as a screen reader says it: what the square brackets or the dash hold, in words.
+     * @param {string} shown
+     * @param {string} spoken
+     */
+    function precisionShareCell(shown, spoken) {
+        return el('td', {'data-align': 'right', class: 'table-mono'}, [
+            el('span', {'aria-hidden': 'true', text: shown}),
+            el('span', {class: 'visually-hidden', text: spoken})
+        ]);
+    }
+
+    /**
+     * The sources left out and, under a service or namespace filter, the scope the panel keeps; none
+     * when the read failed, since the one sentence of the error says all there is to say.
+     * @param {DetectorPrecision | 'error'} precision
+     * @param {RecapSnapshot} snapshot
+     * @returns {HTMLElement[]}
+     */
+    function precisionNotes(precision, snapshot) {
+        if (precision === 'error') return [];
+        const notes = [];
+        const skipped = precision.sources_skipped;
+        if (skipped > 0) {
+            notes.push(t('recap.precision.skipped.' + PSL.plural(skipped), {count: skipped}));
+        }
+        if (PSL.recapNamesFiltered(snapshot)) notes.push(t('recap.precision.scope'));
+        return notes.map(function (note) {
+            return el('p', {class: 'recap-more', text: note});
+        });
+    }
+
     // ---- the frozen reports
 
     const RECAP_REPORT_VIEWS = ['pilotage', 'tech'];
@@ -11138,21 +11349,14 @@
         return el('fieldset', {class: 'share-group'}, [
             cardLegend(t('card.legend.angle')),
             el('div', {class: 'choice-list'}, PSL.CARD_ANGLES.map(function (/** @type {string} */ angle) {
-                const input = el('input', {
-                    type: 'radio', name: 'card-angle', id: 'card-angle-' + angle, value: angle,
-                    'aria-describedby': 'card-angle-line-' + angle
-                });
+                const input = el('input', {type: 'radio', name: 'card-angle', id: 'card-angle-' + angle, value: angle});
                 input.checked = card.angle === angle;
                 input.addEventListener('change', function () {
                     cardPick({angle: angle});
                 });
                 return el('label', {class: 'choice'}, [input,
                     el('span', {class: 'choice-name', text: PSL.CARD_ANGLE_NAMES[angle]}),
-                    el('span', {
-                        class: 'choice-line',
-                        id: 'card-angle-line-' + angle,
-                        text: PSL.CARD_ANGLE_LINES[angle]
-                    })]);
+                    el('span', {class: 'choice-line', text: PSL.CARD_ANGLE_LINES[angle]})]);
             }))
         ]);
     }

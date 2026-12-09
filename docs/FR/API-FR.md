@@ -147,6 +147,7 @@ joignabilité est un fait sur la route du Hub vers le daemon, qu'un push n'exerc
 | `GET /api/incidents/{id}`            | Un incident entier, findings figés compris                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `POST /api/incidents/refresh`        | Lit maintenant l'anneau d'incidents de chaque daemon, puis répond exactement comme `GET /api/incidents`. Mêmes paramètres. Voir plus bas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `GET /api/correlations`              | Les épisodes de corrélation poussés par les daemons, du plus récent au plus ancien, filtrés par `service`, `source_id`, `environment`, `pair_key`, `from`, `to` et `active`. Voir plus bas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `GET /api/detectors/precision`       | Par type de finding, les findings observés dans une fenêtre aux daemons dont le Hub lit les acquittements en entier, combien sont acquittés et avec quel type, et les parts des acquittements typés, filtrés par `environment`, `source_id`, `from`, `to`. Voir [Précision des détecteurs](#précision-des-détecteurs)                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `GET /api/access`                    | Avec `Hub:Access:Enabled` seulement : qui est l'appelant et ce qu'il atteint, plus la configuration pour un admin. Voir [plus bas](#get-apiaccess)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `GET /metrics`                       | Format texte Prometheus, voir [OPERATIONS-FR.md](OPERATIONS-FR.md#métriques)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /health/live`                   | Si le process est debout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -615,19 +616,29 @@ Deux routes écrivent sur le daemon derrière une source, avec la clé d'acquitt
 daemon. Toutes deux sont un `POST` à corps JSON, et aucune n'est jamais ouverte : sous
 `Hub:Auth` elles demandent une session.
 
-| Endpoint                                   | Corps                                             | Effet                                      |
-|--------------------------------------------|---------------------------------------------------|--------------------------------------------|
-| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…"}` | Acquitte le finding sur ce daemon          |
-| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                               | Révoque l'acquittement que tient ce daemon |
+| Endpoint                                   | Corps                                                        | Effet                                      |
+|--------------------------------------------|--------------------------------------------------------------|--------------------------------------------|
+| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…","kind":"…"}` | Acquitte le finding sur ce daemon          |
+| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                                          | Révoque l'acquittement que tient ce daemon |
 
-`expires_at` est optionnel, et un acquittement qui n'en porte pas est permanent. Un `by`
-dans le corps est ignoré : le Hub nomme lui-même l'appelant.
+`expires_at` est optionnel, et un acquittement qui n'en porte pas est permanent. `kind` l'est
+aussi : `false_positive`, `intentional` ou `other`, pourquoi l'acquittement est pris, et le
+`false-positive` de la CLI est transmis en `false_positive`. Un `kind` à `null` se lit comme
+aucun type. Tout autre `kind`, même vide, est refusé en `400`, et une révocation l'ignore. Un daemon antérieur à perf-sentinel `0.52.0`
+ignore `kind`, et l'acquittement se relit alors sans type. Un `by` dans le corps est ignoré :
+le Hub nomme lui-même l'appelant.
 
 `GET /api/sources/{sourceId}/acks` liste les acquittements de daemon que le Hub copie pour
 cette source, sous la forme que donne le `GET /api/acks` du daemon lui-même
-(`[{"signature","by","reason","at","expires_at"}]`), non expirés, sans la baseline de CI,
-et 1000 au plus. Un rapport que le Hub rend avec `--hub-relay` y lit ses acquittements, et
-la copie est relue après chaque écriture du relais, donc la liste suit aussitôt. La source
+(`[{"signature","by","reason","at","expires_at","kind"}]`), non expirés, sans la baseline de CI,
+et 1000 au plus. `kind` vaut `false_positive`, `intentional` ou `other`, pourquoi
+l'acquittement a été pris, et la clé est absente pour un acquittement qui n'en a pas : pris sans
+`kind`, ou listé par un daemon antérieur à perf-sentinel `0.52.0`. Un `kind` que le Hub ne
+connaît pas, venu d'un daemon plus récent, est écarté et l'acquittement est copié sans type.
+L'orthographe `false-positive` vient d'une saisie à la main ou de la CLI, le listing du daemon
+écrit toujours `false_positive`, et le Hub la sert en `false_positive`. Un rapport que le Hub
+rend avec `--hub-relay` y lit ses acquittements, et la copie est relue après chaque écriture du
+relais, donc la liste suit aussitôt. La source
 est jugée comme pour une écriture, même `404` compris. Avec le contrôle d'accès, un
 acquittement apparaît quand l'appelant lit son finding sur cette source, ou lit la source
 entière quand le Hub ne détient plus le finding, la règle que suit sa révocation.
@@ -655,8 +666,8 @@ daemon. Avec le contrôle d'accès, des étapes propres s'y ajoutent, voir
 5. **Le corps.** `signature` est obligatoire, de 1 024 caractères au plus, sans caractère
    de contrôle, et ni `.` ni `..`, qui sortiraient du chemin d'acquittement du daemon. Sa
    forme reste la règle du daemon. `reason` est obligatoire sur un acquittement, non blanc,
-   et tenu aux mêmes bornes. `expires_at` est un instant RFC 3339 dans le futur. Tout le
-   reste est un `400`.
+   et tenu aux mêmes bornes. `expires_at` est un instant RFC 3339 dans le futur. `kind`, quand il
+   est donné, vaut `false_positive`, `intentional` ou `other`. Tout le reste est un `400`.
 6. **La paire.** Le Hub doit détenir ce finding sur cette source. Une révocation passe
    elle aussi à ce titre, et également sur un acquittement de ce finding que le Hub reflète
    depuis cette source, qui peut survivre au finding. Sinon un `404`. Un daemon acquitte
@@ -668,7 +679,8 @@ voyage en octets. C'est un `POST`, ou un `DELETE` pour une révocation, sur
 `api/findings/{signature}/ack`, la signature encodée en pourcent pour qu'une signature qui
 contient une barre oblique reste un seul segment de chemin. Elle porte l'identifiant
 d'acquittement de la source et jamais celui de lecture. Le corps d'un acquittement est
-`{"by":"…","reason":"…","expires_at":"…"}`, `expires_at` réécrit en UTC à la seconde.
+`{"by":"…","reason":"…","expires_at":"…","kind":"…"}`, `expires_at` réécrit en UTC à la
+seconde. Les deux derniers manquent quand l'appelant n'en a donné aucun.
 L'appelant voyage en `by` sur un acquittement et en `X-User-Id` sur une révocation, inchangé
 quand il est en ASCII imprimable sans espace à ses extrémités, encodé en pourcent sinon, et
 sous la même forme des deux côtés pour que les deux se comparent égaux sur le daemon.
@@ -698,6 +710,100 @@ daemon, et un échec de cette lecture ne change jamais le `204` en erreur : le d
 l'écriture. Chaque relais journalise une ligne, l'événement `1310` quand le daemon a
 répondu et `1311` sinon, avec la source, l'action, l'appelant et le statut. La raison et
 l'identifiant ne sont jamais journalisés.
+
+## Précision des détecteurs
+
+`GET /api/detectors/precision` répond, pour chaque type de finding, combien de findings les
+daemons ont observés dans une fenêtre et ce qu'en disent leurs acquittements : combien sont
+acquittés, et pourquoi quand l'acquittement porte un type. C'est la précision observée des
+détecteurs. La route lit ce que le Hub détient déjà et n'interroge aucun daemon.
+
+| Paramètre                  | Sens                                                                                                           |
+|----------------------------|----------------------------------------------------------------------------------------------------------------|
+| `from`, `to`               | La fenêtre en millisecondes depuis l'epoch, chacun facultatif et tous deux inclus, un côté absent reste ouvert |
+| `environment`, `source_id` | Les sources comptées, des ensembles fermés comme sur `/api/findings`                                           |
+
+Chaque paramètre vient au plus une fois. Une valeur que la route ne sait pas lire, un
+environnement ou une source inconnus, et un `from` supérieur à `to` répondent `400` avec le code
+`invalid_request`. Donné vide ou composé seulement de blancs, un paramètre se lit comme absent.
+La route demande `findings.read` et n'est jamais ouverte : sous `Hub:Auth` elle demande une
+session ou un jeton. Avec le contrôle d'accès actif, elle ne compte que les copies que
+l'appelant lit, comme `/api/findings`, et un appelant qui ne détient `findings.read` nulle
+part reçoit le `403` `no_findings_read`.
+
+Seuls les daemons sont comptés, et seulement ceux dont la dernière lecture des acquittements a
+donné `ok`. Un daemon jamais lu, ou dont la dernière lecture a donné `truncated`, `absent`,
+`unauthorized` ou `error` (voir `acks_state` sur [`GET /api/sources`](#api-de-lecture)), compte
+dans `sources_skipped`, et ses findings sont écartés : sa copie n'est pas toute la liste de ses
+acquittements. La fenêtre est la fenêtre d'observation de `/api/findings`, des jours UTC entiers
+sur l'horloge du Hub, sans le volume de détections : un finding compte quand une source comptée
+l'a observé dans la fenêtre, pas quand elle l'y a seulement compté.
+
+```json
+{
+  "from": 1796083200000,
+  "to": 1798761599999,
+  "sources_counted": 2,
+  "sources_skipped": 1,
+  "detectors": [
+    {
+      "finding_type": "n_plus_one_sql",
+      "findings_total": 40,
+      "acked": 12,
+      "untyped": 2,
+      "false_positive": 6,
+      "intentional": 3,
+      "other": 1,
+      "fp_rate": 0.6,
+      "fp_ci_low": 0.3127,
+      "fp_ci_high": 0.8318,
+      "effective_rate": 0.9,
+      "effective_ci_low": 0.5958,
+      "effective_ci_high": 0.9821,
+      "shown": true
+    },
+    {
+      "finding_type": "slow_sql",
+      "findings_total": 7,
+      "acked": 1,
+      "untyped": 0,
+      "false_positive": 1,
+      "intentional": 0,
+      "other": 0,
+      "fp_rate": null,
+      "fp_ci_low": null,
+      "fp_ci_high": null,
+      "effective_rate": null,
+      "effective_ci_low": null,
+      "effective_ci_high": null,
+      "shown": false
+    }
+  ]
+}
+```
+
+Les bornes des intervalles sont raccourcies à quatre décimales ici ; le Hub les envoie sans
+arrondi.
+
+| Champ                                    | Sens                                                                                                                                                                                                    |
+|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from`, `to`                             | La fenêtre telle que demandée, `null` pour un côté ouvert                                                                                                                                               |
+| `sources_counted`                        | Les daemons du périmètre dont les acquittements ont été comptés                                                                                                                                         |
+| `sources_skipped`                        | Les daemons du périmètre écartés parce que leur dernière lecture des acquittements n'a pas donné `ok`                                                                                                   |
+| `detectors`                              | Une ligne par type de finding qui a un finding dans la fenêtre, triée par `finding_type`                                                                                                                |
+| `findings_total`                         | Les findings de ce type observés dans la fenêtre aux sources comptées. Un finding que plusieurs sources détiennent compte une fois                                                                      |
+| `acked`                                  | Ceux qui ont un acquittement sur au moins une de ces sources, typé ou non, la baseline de CI du daemon comprise. Un acquittement passé son `expires_at`, ou que son daemon ne liste plus, ne compte pas |
+| `untyped`                                | La part d'`acked` dont les acquittements ne portent aucun type                                                                                                                                          |
+| `false_positive`, `intentional`, `other` | Les acquittements typés, un type par finding. Quand les sources d'un même finding divergent, `false_positive` passe en premier, puis `intentional`, puis `other`                                        |
+| `fp_rate`                                | `false_positive` sur les acquittements typés, `false_positive + intentional + other`                                                                                                                    |
+| `effective_rate`                         | `false_positive + intentional` sur les acquittements typés : les findings que les développeurs ont choisi de laisser tels quels                                                                         |
+| `*_ci_low`, `*_ci_high`                  | L'intervalle de score de Wilson à 95 % de chaque part                                                                                                                                                   |
+| `shown`                                  | `false` tant que moins de 5 acquittements portent un type. Les six champs de part valent alors `null`                                                                                                   |
+
+`untyped` et les trois types font `acked` à eux quatre. Les parts se calculent sur les seuls
+acquittements typés, jamais sur `findings_total`.
+[LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs) dit comment les
+lire et comment ne pas les lire.
 
 ## Recap
 

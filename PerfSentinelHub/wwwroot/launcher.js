@@ -2062,21 +2062,46 @@
     }
 
     /**
+     * What keeps an ack from being sent, read in this order: a checked source, a reason, a kind, then
+     * an expiry the Hub would take. When nothing does, `expiresAt` is the expiry's last second in UTC,
+     * null for a permanent ack.
+     * @param {Array<{id: string, action: string, checked: boolean}>} ack the checked rows that take an ack
+     * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind one of the ack kinds, null until the reader picks one
+     * @param {string | null | undefined} expiryValue
+     * @param {number} nowMs
+     * @returns {{blocker: string | null, expiresAt: string | null}}
+     */
+    function ackBlocker(ack, reason, kind, expiryValue, nowMs) {
+        if (ack.length === 0) return {blocker: t('ack.plan.no_ack_source'), expiresAt: null};
+        if (String(reason || '').trim() === '') return {blocker: t('ack.plan.no_reason'), expiresAt: null};
+        if (!kind) return {blocker: t('ack.plan.no_kind'), expiresAt: null};
+        try {
+            return {blocker: null, expiresAt: ackExpiry(expiryValue, nowMs)};
+        } catch (error) {
+            return {blocker: String(error.message), expiresAt: null};
+        }
+    }
+
+    /**
      * What the two buttons would do with the form as it stands. `blocker` is
      * what keeps Acknowledge dead, while a revoke needs a checked row and nothing
      * else. `blocked` is true only when neither button can be pressed, so the
      * sentence never reads as a refusal beside a button that is ready. A checked
-     * row that takes `either` action counts for both buttons.
+     * row that takes `either` action counts for both buttons. An ack is read in
+     * this order: a source, a reason, a kind, then the expiry. A revoke asks for
+     * none of the last three.
      * @param {Array<{id: string, action: string, checked: boolean}>} rows
      * @param {Record<string, {action: string, checked: boolean}> | null | undefined} ticks
      * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind one of the ack kinds, null until the reader picks one
      * @param {string | null | undefined} expiryValue
      * @param {number} nowMs
      * @returns {{ack: Array<{id: string, action: string, checked: boolean}>,
      *   revoke: Array<{id: string, action: string, checked: boolean}>, expiresAt: string | null,
      *   blocker: string | null, blocked: boolean, sentence: string}}
      */
-    function ackPlan(rows, ticks, reason, expiryValue, nowMs) {
+    function ackPlan(rows, ticks, reason, kind, expiryValue, nowMs) {
         /**
          * @param {string} action
          * @returns {Array<{id: string, action: string, checked: boolean}>}
@@ -2088,19 +2113,7 @@
         };
         const ack = checked('ack');
         const revoke = checked('revoke');
-        /** @type {string | null} */
-        let expiresAt = null;
-        /** @type {string | null} */
-        let blocker = null;
-        if (ack.length === 0) blocker = t('ack.plan.no_ack_source');
-        else if (String(reason || '').trim() === '') blocker = t('ack.plan.no_reason');
-        else {
-            try {
-                expiresAt = ackExpiry(expiryValue, nowMs);
-            } catch (error) {
-                blocker = String(error.message);
-            }
-        }
+        const {blocker, expiresAt} = ackBlocker(ack, reason, kind, expiryValue, nowMs);
         const sentences = [];
         if (ack.length > 0) {
             sentences.push(blocker || (expiresAt
@@ -2126,18 +2139,35 @@
     }
 
     /**
+     * How the kind group of the ack form stands. It waits, disabled, while the ticked rows are revokes
+     * alone, since a revoke takes no kind. It is invalid only when the missing kind is what keeps
+     * Acknowledge dead and the reader has had the chance to pick one: `touched` is true once they left
+     * the reason they typed or the group itself, so a fresh form stays calm.
+     * @param {{ack: unknown[], revoke: unknown[], blocker: string | null}} plan
+     * @param {boolean | null | undefined} touched
+     * @returns {{disabled: boolean, invalid: boolean}}
+     */
+    function ackKindState(plan, touched) {
+        return {
+            disabled: plan.ack.length === 0 && plan.revoke.length > 0,
+            invalid: Boolean(touched) && plan.blocker === t('ack.plan.no_kind')
+        };
+    }
+
+    /**
      * The JSON one relay request carries. The Hub names the caller itself, and a
      * revoke names the finding and nothing else.
      * @param {'ack' | 'revoke'} action
      * @param {string} signature
      * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind
      * @param {string | null | undefined} expiresAt
-     * @returns {{signature: string, reason?: string, expires_at?: string}}
+     * @returns {{signature: string, reason?: string, kind?: string | null, expires_at?: string}}
      */
-    function ackBody(action, signature, reason, expiresAt) {
+    function ackBody(action, signature, reason, kind, expiresAt) {
         if (action === 'revoke') return {signature: signature};
-        /** @type {{signature: string, reason: string, expires_at?: string}} */
-        const body = {signature: signature, reason: String(reason || '').trim()};
+        /** @type {{signature: string, reason: string, kind?: string | null, expires_at?: string}} */
+        const body = {signature: signature, reason: String(reason || '').trim(), kind: kind};
         if (expiresAt) body.expires_at = expiresAt;
         return body;
     }
@@ -3896,6 +3926,59 @@
         return value === null || value === undefined ? null : num(value);
     }
 
+    // ---- the observed detector precision, under the technical recap
+
+    /**
+     * The query of GET /api/detectors/precision for a snapshot: its period as whole UTC days, from the first
+     * millisecond of its first day to the last of its last, and its environment. Null in the Management view,
+     * which shows no precision and asks for none.
+     * @param {import('../types').RecapSnapshot} snapshot
+     * @returns {string | null}
+     */
+    function precisionQuery(snapshot) {
+        if (snapshot.view !== 'tech') return null;
+        const from = cardDate(snapshot.period.from).getTime();
+        const to = cardDate(snapshot.period.to).getTime() + DAY_MS - 1;
+        const environment = snapshot.filters.environment;
+        return 'from=' + from + '&to=' + to + (environment ? '&environment=' + encodeURIComponent(environment) : '');
+    }
+
+    /**
+     * A detector's row as the panel writes it: how many findings were acknowledged, then each share with its
+     * 95% interval, shown and spoken, or null under the five typed acks the Hub needs to show one.
+     * @param {import('../types').DetectorPrecisionRow} row
+     * @returns {{coverage: string, fp: string | null, effective: string | null, fpSpoken: string | null, effectiveSpoken: string | null}}
+     */
+    function precisionCells(row) {
+        const coverage = t('recap.precision.coverage', {acked: num(row.acked), total: num(row.findings_total)})
+            + (row.untyped > 0 ? t('recap.precision.coverage_untyped', {count: num(row.untyped)}) : '');
+        if (!row.shown) return {coverage, fp: null, effective: null, fpSpoken: null, effectiveSpoken: null};
+        return {
+            coverage,
+            fp: precisionShare('recap.precision.share', row.fp_rate, row.fp_ci_low, row.fp_ci_high),
+            effective: precisionShare('recap.precision.share', row.effective_rate, row.effective_ci_low, row.effective_ci_high),
+            fpSpoken: precisionShare('recap.precision.share.spoken', row.fp_rate, row.fp_ci_low, row.fp_ci_high),
+            effectiveSpoken: precisionShare('recap.precision.share.spoken', row.effective_rate, row.effective_ci_low,
+                row.effective_ci_high)
+        };
+    }
+
+    /**
+     * A share and its interval in whole percents: the bounds bare in the shown form, as percents in the spoken one.
+     * @param {string} key
+     * @param {number} rate
+     * @param {number} low
+     * @param {number} high
+     * @returns {string}
+     */
+    function precisionShare(key, rate, low, high) {
+        const spoken = key.endsWith('.spoken');
+        const bound = function (/** @type {number} */ value) {
+            return spoken ? pct(value) : String(Math.round(value * 100));
+        };
+        return t(key, {rate: pct(rate), low: bound(low), high: bound(high)});
+    }
+
     // ---- the guide of the manager's recap
 
     /** The rows the technical ranking shows before its Show all button. */
@@ -4024,9 +4107,18 @@
      * @returns {boolean}
      */
     function recapFiltered(snapshot) {
+        return Boolean(snapshot.filters.environment || snapshot.filters.source_id) || recapNamesFiltered(snapshot);
+    }
+
+    /**
+     * Whether a service or namespace filter narrows the snapshot: the filters the detector precision does not follow.
+     * @param {import('../types').RecapSnapshot} snapshot
+     * @returns {boolean}
+     */
+    function recapNamesFiltered(snapshot) {
         const filters = snapshot.filters;
-        return [filters.environment, filters.source_id, filters.service, filters.grouping,
-            ...(filters.services || []), ...(filters.groupings || []), ...(filters.excluded_services || [])].some(Boolean);
+        return [filters.service, filters.grouping, ...(filters.services || []), ...(filters.groupings || []),
+            ...(filters.excluded_services || [])].some(Boolean);
     }
 
     /**
@@ -4204,6 +4296,7 @@
             techStep('below', ['recap.below']),
             recapIncidentsStep(snapshot, techText),
             techMovedStep(snapshot, (ctx && ctx.movesOpen) || {}, Boolean(ctx && ctx.movesWhole)),
+            techStep('precision', ['recap.precision']),
             techStep('reports', ['recap.reports']),
             guideStep('card', ['recap.card']),
             techStep('end', []));
@@ -5937,7 +6030,9 @@
         ackExpiry,
         ackExpiryLine,
         ackChecked,
+        ackBlocker,
         ackPlan,
+        ackKindState,
         ackBody,
         ackSummary,
         shellBanner,
@@ -6031,6 +6126,9 @@
         periodText,
         incompleteText,
         recapCount,
+        precisionQuery,
+        precisionCells,
+        recapNamesFiltered,
         guideIdFor,
         GUIDE_ROLES,
         guidePath,

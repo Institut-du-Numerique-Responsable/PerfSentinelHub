@@ -166,6 +166,7 @@ public sealed partial class HubDatabase
             await EnsureDetectionWalkColumnsAsync(connection, transaction, cancellationToken);
             await EnsureDetectionDayScoringColumnsAsync(connection, transaction, cancellationToken);
             await EnsureCorrelationStatisticsColumnsAsync(connection, transaction, cancellationToken);
+            await EnsureSourceAckKindColumnAsync(connection, transaction, cancellationToken);
             await BackfillGroupingsAsync(connection, transaction, cancellationToken);
 
             await using (var version = connection.CreateCommand())
@@ -182,7 +183,7 @@ public sealed partial class HubDatabase
                                              (19, $applied_at_ms), (20, $applied_at_ms), (21, $applied_at_ms),
                                              (23, $applied_at_ms), (24, $applied_at_ms), (25, $applied_at_ms),
                                              (26, $applied_at_ms), (27, $applied_at_ms), (28, $applied_at_ms),
-                                             (29, $applied_at_ms);
+                                             (29, $applied_at_ms), (30, $applied_at_ms);
                                       """;
                 version.Parameters.AddWithValue(
                     "$applied_at_ms",
@@ -488,6 +489,24 @@ public sealed partial class HubDatabase
                             ALTER TABLE correlation_episodes ADD COLUMN last_q_value REAL;
                             ALTER TABLE correlation_episodes ADD COLUMN last_approximate INTEGER;
                             """;
+        await alter.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Version 30: why a mirrored ack was taken, one of <see cref="AckKinds" />. NULL on an ack
+    ///     taken without a kind, on one a daemon before 0.52.0 lists, and on one already mirrored.
+    /// </summary>
+    private static async Task EnsureSourceAckKindColumnAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (await HasColumnAsync(connection, transaction, "source_acks", "kind", cancellationToken))
+            return;
+
+        await using var alter = connection.CreateCommand();
+        alter.Transaction = transaction;
+        alter.CommandText = "ALTER TABLE source_acks ADD COLUMN kind TEXT;";
         await alter.ExecuteNonQueryAsync(cancellationToken);
     }
 

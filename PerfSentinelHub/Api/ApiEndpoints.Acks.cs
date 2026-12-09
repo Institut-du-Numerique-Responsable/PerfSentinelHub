@@ -44,7 +44,7 @@ public static partial class ApiEndpoints
                 .Where(ack => ack.Held
                     ? reads.Reads(new AccessCopy(source.Id, ack.Service, ack.Rows))
                     : reads.HoldsAtSource(source.Id))
-                .Select(ack => new SourceAckResponse(ack.Signature, ack.By, ack.Reason, ack.At, ack.ExpiresAt))
+                .Select(ack => new SourceAckResponse(ack.Signature, ack.By, ack.Reason, ack.At, ack.ExpiresAt, ack.Kind))
         ];
         return TypedResults.Json(visible, HubJsonContext.Default.IReadOnlyListSourceAckResponse);
     }

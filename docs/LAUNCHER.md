@@ -411,6 +411,23 @@ type, the label of the endpoint when someone named it (else the endpoint under t
 figure as unnecessary operations, the trend and the action, read only. It carries no technical
 word, and its seven help texts do not either.
 
+### Observed detector precision
+
+In the Engineering view only, under What moved, a table gives per detector how many of its findings
+were acknowledged, then the false positive share and the effective one, which adds the intentional
+acks, each among the acks that carry a kind, from `GET /api/detectors/precision`
+([the API](API.md#detector-precision)). The two figures after a share, `21% [8, 48]`, are its Wilson
+95% interval, wide when few acks carry a kind; a screen reader hears it in words. A detector with
+fewer than five acks with a kind shows a dash in both share columns, which a screen reader hears as
+not shown, and a note under the table explains the dash when a row has one. The table follows the
+period and the environment, not the service or namespace filters, and says so when one of those is
+set. A note counts the daemons left out because the Hub could not read all of their acks. Four
+sentences under it give the limits of these shares: most findings are never acknowledged, the
+acknowledged ones are not a random sample, a false positive label is the developer's word, and
+intentional is no detector error, see
+[LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims). The Management view neither
+shows nor reads it.
+
 ### Reports
 
 Under What moved, Reports lists the frozen copies of closed periods, newest first, from
@@ -592,12 +609,18 @@ reads "No detection known in the last 7 days". Any failure of this second read, 
 request or an answer that is not a list, leaves the card and the form as they are and adds
 the one line "The Hub could not read the detections of the last 7 days."
 
-Below it sits one form: a required reason, an optional expiry, and one row per source that
-carries the finding. The expiry is a day, sent as the last second of that day in UTC, and
-an empty one is a permanent ack. When no source carrying the finding can take an ack from
-the Hub, the page prints the daemon's own `perf-sentinel ack` command for it instead. A line
-under the field reads the expiry back in UTC, "Holds until
-2026-11-30 23:59:59 UTC.", beside the date the browser shows in its own locale.
+Below it sits one form: a required reason, a required kind, an optional expiry, and one row
+per source that carries the finding. The kind says what the ack says about the detector, and
+it has no default: False positive (the pattern is not there, the detector is wrong),
+Intentional (the pattern is real and kept on purpose) or Other (deferred, duplicate, out of
+scope). Acknowledge stays disabled until one is picked, and the group is flagged invalid,
+with its message, once the reader has left the reason they typed or the group itself. A
+revoke takes no kind: while only revokes are ticked, the group is disabled and says so. A daemon
+older than perf-sentinel 0.52.0 ignores the kind, and the ack reads back without one. The expiry is
+a day, sent as the last second of that day in UTC, and an empty one is a permanent ack. When no
+source carrying the finding can take an ack from the Hub, the page prints the daemon's own
+`perf-sentinel ack` command for it instead. A line under the field reads the expiry back in UTC,
+"Holds until 2026-11-30 23:59:59 UTC.", beside the date the browser shows in its own locale.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/img/hub/launcher-ack-dark.png">

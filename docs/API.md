@@ -133,6 +133,7 @@ reachability is a fact about the Hub's route to the daemon, which a push does no
 | `GET /api/incidents/{id}`            | One incident whole, the frozen findings included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `POST /api/incidents/refresh`        | Reads every daemon's incidents ring now, then answers exactly as `GET /api/incidents`. Same parameters. See below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `GET /api/correlations`              | The correlation episodes the daemons pushed, newest first, filtered by `service`, `source_id`, `environment`, `pair_key`, `from`, `to` and `active`. See below                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `GET /api/detectors/precision`       | Per finding type, the findings observed in a window at the daemons whose acks the Hub reads in full, how many are acknowledged and with which kind, and the shares of the typed acks, filtered by `environment`, `source_id`, `from`, `to`. See [Detector precision](#detector-precision)                                                                                                                                                                                                                                                                                                          |
 | `GET /api/access`                    | With `Hub:Access:Enabled` only: who the caller is and what they reach, plus the configuration for an admin. See [below](#get-apiaccess)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /metrics`                       | Prometheus text format, see [OPERATIONS.md](OPERATIONS.md#metrics)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `GET /health/live`                   | Whether the process is up                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -566,18 +567,27 @@ predecessor ages out through normal retention.
 Two routes write at the daemon behind one source, with that daemon's own ack key. Both are
 a `POST` with a JSON body, and neither is ever open: under `Hub:Auth` they need a session.
 
-| Endpoint                                   | Body                                              | Does                                    |
-|--------------------------------------------|---------------------------------------------------|-----------------------------------------|
-| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…"}` | Acknowledges the finding at that daemon |
-| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                               | Revokes the ack that daemon holds       |
+| Endpoint                                   | Body                                                         | Does                                    |
+|--------------------------------------------|--------------------------------------------------------------|-----------------------------------------|
+| `POST /api/sources/{sourceId}/acks`        | `{"signature":"…","reason":"…","expires_at":"…","kind":"…"}` | Acknowledges the finding at that daemon |
+| `POST /api/sources/{sourceId}/acks/revoke` | `{"signature":"…"}`                                          | Revokes the ack that daemon holds       |
 
-`expires_at` is optional, and an ack without one is permanent. A `by` in the body is
-ignored: the Hub names the caller itself.
+`expires_at` is optional, and an ack without one is permanent. `kind` is optional too:
+`false_positive`, `intentional` or `other`, why the ack is taken, and the CLI's
+`false-positive` is forwarded as `false_positive`. A `kind` of `null` reads as no kind. Any
+other `kind`, an empty one included, is refused with a `400`, and a revoke ignores it. A daemon older than perf-sentinel `0.52.0`
+ignores `kind`, and the ack reads back without one. A `by` in the body is ignored: the Hub
+names the caller itself.
 
 `GET /api/sources/{sourceId}/acks` lists the daemon acks the Hub mirrors at that source,
 in the shape the daemon's own `GET /api/acks` lists them
-(`[{"signature","by","reason","at","expires_at"}]`), unexpired, without the CI baseline, and
-1000 at most. A report the Hub renders with `--hub-relay` reads its acknowledgments there,
+(`[{"signature","by","reason","at","expires_at","kind"}]`), unexpired, without the CI baseline,
+and 1000 at most. `kind` is `false_positive`, `intentional` or `other`, why the ack was taken,
+and the key is absent for an ack with none: one taken without it, or listed by a daemon older
+than perf-sentinel `0.52.0`. A kind the Hub does not know, from a newer daemon, is dropped and
+the ack is mirrored without one. The hyphenated `false-positive` comes from hand-written or CLI
+input, the daemon's own listing always writes `false_positive`, and the Hub serves it as
+`false_positive`. A report the Hub renders with `--hub-relay` reads its acknowledgments there,
 and the mirror is read again after each write the relay makes, so the list follows at
 once. The source is judged as for a write, the same `404` included. With access control
 on, an ack shows when the caller reads its finding at that source, or reads the source as a
@@ -604,7 +614,8 @@ With access control on, steps of its own join these, see
 5. **The body.** `signature` is required, at most 1,024 characters, free of control
    characters, and neither `.` nor `..`, which would leave the daemon's ack path. Its shape
    stays the daemon's rule. `reason` is required on an ack, not blank, and held to the same
-   bounds. `expires_at` is an RFC 3339 time in the future. Anything else is a `400`.
+   bounds. `expires_at` is an RFC 3339 time in the future. `kind`, when it is given, is
+   `false_positive`, `intentional` or `other`. Anything else is a `400`.
 6. **The pair.** The Hub must hold that finding at that source. A revoke passes on that
    too, and also on an ack of it the Hub mirrors from that source, which can outlive the
    finding. Otherwise a `404`. A daemon acknowledges any canonical signature, so this is
@@ -614,7 +625,8 @@ The Hub then writes the daemon's request itself, and nothing the caller sent tra
 bytes. It is a `POST`, or a `DELETE` for a revoke, on `api/findings/{signature}/ack`, the
 signature percent-encoded so that one holding a slash stays one path segment. It carries the
 source's ack credential and never the read one. The body of an ack is
-`{"by":"…","reason":"…","expires_at":"…"}`, `expires_at` written back in UTC to the second.
+`{"by":"…","reason":"…","expires_at":"…","kind":"…"}`, `expires_at` written back in UTC to the
+second. The last two are left out when the caller gave none.
 The caller travels as `by` on an ack and as `X-User-Id` on a revoke, unchanged when it is
 printable ASCII with no space at either end, percent-encoded otherwise, and in the same
 form on both so the two compare equal at the daemon. The whole exchange has three times
@@ -644,6 +656,96 @@ that read never turns the `204` into an error: the daemon took the write. Each r
 one line, event `1310` when the daemon answered and `1311` when it did not, with the
 source, the action, the caller and the status. The reason and the credential are never
 logged.
+
+## Detector precision
+
+`GET /api/detectors/precision` answers, for each finding type, how many findings the daemons
+observed in a window and what their acknowledgments say about them: how many were acked, and
+why when the ack carries a kind: the observed detector precision. The route reads what the
+Hub already holds and asks no daemon.
+
+| Parameter                  | Meaning                                                                                      |
+|----------------------------|----------------------------------------------------------------------------------------------|
+| `from`, `to`               | The window in epoch milliseconds, each optional and both inclusive, an absent side left open |
+| `environment`, `source_id` | The sources counted, closed sets as on `/api/findings`                                       |
+
+Each parameter comes at most once. A value the route cannot read, an unknown environment or
+source, and a `from` greater than `to` are a `400` with the code `invalid_request`. Given empty
+or as whitespace only, a parameter reads as absent. The route asks for `findings.read` and is
+never open: under `Hub:Auth` it needs a session or a token. With access control on, it counts
+only the copies the caller reads, as `/api/findings` does, and a caller who holds
+`findings.read` nowhere gets the `403` `no_findings_read`.
+
+Only daemons are counted, and only those whose last ack read came to `ok`. A daemon never
+read, or whose last read came to `truncated`, `absent`, `unauthorized` or `error` (see
+`acks_state` on [`GET /api/sources`](#read-api)), counts in `sources_skipped`, and its findings
+are left out: its mirror is not its whole list of acks. The window is the observation window
+of `/api/findings`, whole UTC days on the Hub clock, without the detection volume: a finding
+counts when a counted source observed it in the window, not when it was only counted there.
+
+```json
+{
+  "from": 1796083200000,
+  "to": 1798761599999,
+  "sources_counted": 2,
+  "sources_skipped": 1,
+  "detectors": [
+    {
+      "finding_type": "n_plus_one_sql",
+      "findings_total": 40,
+      "acked": 12,
+      "untyped": 2,
+      "false_positive": 6,
+      "intentional": 3,
+      "other": 1,
+      "fp_rate": 0.6,
+      "fp_ci_low": 0.3127,
+      "fp_ci_high": 0.8318,
+      "effective_rate": 0.9,
+      "effective_ci_low": 0.5958,
+      "effective_ci_high": 0.9821,
+      "shown": true
+    },
+    {
+      "finding_type": "slow_sql",
+      "findings_total": 7,
+      "acked": 1,
+      "untyped": 0,
+      "false_positive": 1,
+      "intentional": 0,
+      "other": 0,
+      "fp_rate": null,
+      "fp_ci_low": null,
+      "fp_ci_high": null,
+      "effective_rate": null,
+      "effective_ci_low": null,
+      "effective_ci_high": null,
+      "shown": false
+    }
+  ]
+}
+```
+
+The interval bounds are shortened to four decimals here; the Hub sends them unrounded.
+
+| Field                                    | Meaning                                                                                                                                                                              |
+|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from`, `to`                             | The window as asked, `null` for an open side                                                                                                                                         |
+| `sources_counted`                        | The daemons in scope whose acks were counted                                                                                                                                         |
+| `sources_skipped`                        | The daemons in scope left out because their last ack read was not `ok`                                                                                                               |
+| `detectors`                              | One row per finding type with a finding in the window, sorted by `finding_type`                                                                                                      |
+| `findings_total`                         | The findings of that type observed in the window at the counted sources. A finding several sources hold counts once                                                                  |
+| `acked`                                  | Those with an ack at one of those sources at least, typed or not, the daemon's CI baseline included. An ack past its `expires_at`, or no longer listed by its daemon, does not count |
+| `untyped`                                | The part of `acked` whose acks carry no kind                                                                                                                                         |
+| `false_positive`, `intentional`, `other` | The typed acks, one kind per finding. When the sources of one finding disagree, `false_positive` comes first, then `intentional`, then `other`                                       |
+| `fp_rate`                                | `false_positive` over the typed acks, `false_positive + intentional + other`                                                                                                         |
+| `effective_rate`                         | `false_positive + intentional` over the typed acks: the findings the developers chose to leave alone                                                                                 |
+| `*_ci_low`, `*_ci_high`                  | The 95 % Wilson score interval of each share                                                                                                                                         |
+| `shown`                                  | `false` while fewer than 5 acks carry a kind. The six share fields are then `null`                                                                                                   |
+
+`untyped` and the three kinds add up to `acked`. The shares are taken over the typed acks only,
+never over `findings_total`. [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims)
+says what they can and cannot be read as.
 
 ## Recap
 

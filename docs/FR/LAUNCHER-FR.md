@@ -443,6 +443,24 @@ phrase fixe par type, le nom de l'endpoint quand quelqu'un l'a donné (sinon l'e
 chiffre en opérations inutiles, la tendance et l'action, en lecture seule. Elle ne porte aucun mot
 technique, ses sept textes d'aide non plus.
 
+### Précision observée des détecteurs
+
+En vue Technique seulement, sous What moved, un tableau donne par détecteur combien de ses findings
+ont été acquittés, puis la part de faux positifs et la part effective, qui ajoute les acquittements
+assumés, chacune parmi les acquittements qui portent un type, d'après `GET /api/detectors/precision`
+([l'API](API-FR.md#précision-des-détecteurs)). Les deux nombres après une part, `21 % [8, 48]`, sont
+son intervalle de Wilson à 95 %, large quand peu d'acquittements portent un type ; un lecteur d'écran
+l'entend en toutes lettres. Un détecteur qui compte moins de cinq acquittements avec un type affiche
+un tiret dans les deux colonnes de parts, qu'un lecteur d'écran entend comme non affichée, et une note
+sous le tableau explique le tiret dès qu'une ligne en porte un. Le tableau suit la période et
+l'environnement, pas les filtres de services ou de namespaces, et le dit quand l'un d'eux est posé.
+Une note compte les daemons laissés de côté faute d'avoir pu lire tous leurs acquittements. Quatre
+phrases en dessous donnent les limites de ces parts : la plupart des findings ne sont jamais
+acquittés, ceux qui le sont ne forment pas un échantillon au hasard, une étiquette faux positif est
+l'avis du développeur, et assumé n'est pas une erreur du détecteur, voir
+[LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs). La vue Pilotage ne
+l'affiche ni ne la lit.
+
 ### Rapports
 
 Sous What moved, Reports (Rapports en français) liste les copies figées des périodes closes, la plus récente d'abord, depuis
@@ -635,13 +653,20 @@ fenêtre sans détection connue du Hub se lit "No detection known in the last 7 
 laisse la carte et le formulaire tels quels et ajoute la seule ligne "The Hub could not read
 the detections of the last 7 days."
 
-Dessous, un seul formulaire : une raison obligatoire, une expiration facultative, et une
-ligne par source qui porte le finding. L'expiration est un jour, envoyé comme la dernière
-seconde de ce jour en UTC, et une expiration vide est un acquittement permanent. Quand
-aucune source qui porte le finding ne peut recevoir d'acquittement du Hub, la page affiche
-à la place la commande `perf-sentinel ack` du daemon. Une ligne sous le champ relit
-l'expiration en UTC, "Holds until 2026-11-30 23:59:59 UTC.", à côté de la date
-que le navigateur affiche dans sa propre langue.
+Dessous, un seul formulaire : une raison obligatoire, un type obligatoire, une expiration
+facultative, et une ligne par source qui porte le finding. Le type dit ce que l'acquittement
+dit du détecteur, et il n'a pas de valeur par défaut : Faux positif (le motif n'existe pas,
+le détecteur se trompe), Assumé (le motif est réel et gardé exprès) ou Autre (reporté,
+doublon, hors périmètre). Acknowledge reste désactivé tant qu'aucun n'est choisi, et le
+groupe est signalé invalide, avec son message, une fois que le lecteur a quitté la raison
+qu'il a saisie ou le groupe lui-même. Une révocation ne prend pas de type : tant que seules
+des révocations sont cochées, le groupe est désactivé et le dit. Un daemon antérieur à perf-sentinel
+0.52.0 ignore le type, et l'acquittement se relit sans lui. L'expiration est un jour, envoyé comme la
+dernière seconde de ce jour en UTC, et une expiration vide est un acquittement permanent. Quand
+aucune source qui porte le finding ne peut recevoir d'acquittement du Hub, la page affiche à la place
+la commande `perf-sentinel ack` du daemon. Une ligne sous le champ relit l'expiration en UTC,
+"Holds until 2026-11-30 23:59:59 UTC.", à côté de la date que le navigateur affiche dans sa propre
+langue.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/img/hub/launcher-ack-dark.png">
