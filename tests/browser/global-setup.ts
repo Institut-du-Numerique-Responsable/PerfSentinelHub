@@ -5,6 +5,9 @@ import {join, resolve} from "node:path";
 import {tmpdir} from "node:os";
 // CommonJS, shared with fake-daemon.js, which runs as a plain node script.
 const {reachLastClosedWeek} = require("./demo/seen-window.js") as { reachLastClosedWeek: (firstSeenMs: number) => number };
+// The launcher's own helpers, so a recorded query is spelled the way the launcher spells it.
+require("../../PerfSentinelHub/wwwroot/launcher.js");
+const PSL = (globalThis as unknown as { PSL: { precisionQuery: (snapshot: unknown) => string | null } }).PSL;
 
 // The Hub has no seeder, no fixture loader and no demo mode. Its validation
 // refuses to start without a source, and a daemon view is read live rather
@@ -216,6 +219,10 @@ async function captureEmbedFixtures(runs: string[], disclosures: string[]): Prom
         "/api/recap/reports",
     ]);
     await readAll((routes[incidents] as { id: string }[]).map((incident) => `/api/incidents/${incident.id}`));
+    // The detector precision each technical recap reads once it lands, keyed by the query the launcher
+    // builds from that snapshot: its period's whole UTC days, which the embed replays unshifted.
+    await readAll(["day", "week", "month"].map((period) =>
+        `/api/detectors/precision?${PSL.precisionQuery(routes[`/api/recap?period=${period}&view=tech`])}`));
     // The card section previews and downloads through POSTs a replay cannot answer, so the
     // embed reads the status of a Hub with cards off and draws no section, not a dead one.
     delete (routes["/api/status"] as { cards?: boolean }).cards;

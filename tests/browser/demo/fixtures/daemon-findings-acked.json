@@ -1,0 +1,672 @@
+[
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-0",
+      "service": "order-svc",
+      "source_endpoint": "GET /api/orders/history",
+      "pattern": {
+        "template": "SELECT * FROM customer WHERE id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:05.000Z",
+      "last_timestamp": "2025-07-10T15:00:05.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "CustomerRepository.findById",
+        "filepath": "order-service/src/main/java/com/example/order/repository/CustomerRepository.java",
+        "lineno": 47,
+        "namespace": "com.example.order.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:order-svc:GET__api_orders_history:1549035f7d86ffa43cffc1a007df135f"
+    },
+    "stored_at_ms": 1756511593000,
+    "first_seen_ms": 1756425600000,
+    "seen_count": 1
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-1",
+      "service": "order-svc",
+      "source_endpoint": "GET /api/orders/pending",
+      "pattern": {
+        "template": "SELECT * FROM order_line WHERE order_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:10.000Z",
+      "last_timestamp": "2025-07-10T15:00:10.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 8.0,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "OrderLineRepository.findByOrderId",
+        "filepath": "order-service/src/main/java/com/example/order/repository/OrderLineRepository.java",
+        "lineno": 53,
+        "namespace": "com.example.order.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:order-svc:GET__api_orders_pending:5440d0775843bccefa8f796ee95b7d32"
+    },
+    "stored_at_ms": 1756511556000,
+    "first_seen_ms": 1756339200000,
+    "seen_count": 6
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-2",
+      "service": "inventory-svc",
+      "source_endpoint": "GET /api/stock",
+      "pattern": {
+        "template": "SELECT * FROM warehouse_stock WHERE sku_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:15.000Z",
+      "last_timestamp": "2025-07-10T15:00:15.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "WarehouseStockRepository.findBySku",
+        "filepath": "inventory-service/src/main/java/com/example/inventory/repository/WarehouseStockRepository.java",
+        "lineno": 54,
+        "namespace": "com.example.inventory.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:inventory-svc:GET__api_stock:12c85abb25f63349f27a7b19802a91e2"
+    },
+    "stored_at_ms": 1756511519000,
+    "first_seen_ms": 1756252800000,
+    "seen_count": 11
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-3",
+      "service": "inventory-svc",
+      "source_endpoint": "POST /api/reservations",
+      "pattern": {
+        "template": "SELECT * FROM reservation WHERE sku_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:20.000Z",
+      "last_timestamp": "2025-07-10T15:00:20.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 8.0,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "ReservationRepository.findBySku",
+        "filepath": "inventory-service/src/main/java/com/example/inventory/repository/ReservationRepository.java",
+        "lineno": 51,
+        "namespace": "com.example.inventory.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:inventory-svc:POST__api_reservations:f6b168e866948a68497c19320e995973"
+    },
+    "stored_at_ms": 1756511482000,
+    "first_seen_ms": 1756166400000,
+    "seen_count": 16
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-4",
+      "service": "billing-svc",
+      "source_endpoint": "GET /api/invoices",
+      "pattern": {
+        "template": "SELECT * FROM invoice_line WHERE invoice_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:25.000Z",
+      "last_timestamp": "2025-07-10T15:00:25.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "InvoiceLineRepository.findByInvoiceId",
+        "filepath": "billing-service/src/main/java/com/example/billing/repository/InvoiceLineRepository.java",
+        "lineno": 57,
+        "namespace": "com.example.billing.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:billing-svc:GET__api_invoices:f0ba582da384d9fecb008ac8f664efe8"
+    },
+    "stored_at_ms": 1756511445000,
+    "first_seen_ms": 1756080000000,
+    "seen_count": 4
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-5",
+      "service": "billing-svc",
+      "source_endpoint": "POST /api/invoices/render",
+      "pattern": {
+        "template": "SELECT * FROM tax_rate WHERE country_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:30.000Z",
+      "last_timestamp": "2025-07-10T15:00:30.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 8.0,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "TaxRateRepository.findByCountry",
+        "filepath": "billing-service/src/main/java/com/example/billing/repository/TaxRateRepository.java",
+        "lineno": 51,
+        "namespace": "com.example.billing.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:billing-svc:POST__api_invoices_render:35050a53372d228b70a8e9ab870cfaaa"
+    },
+    "stored_at_ms": 1756511408000,
+    "first_seen_ms": 1756425600000,
+    "seen_count": 9
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-6",
+      "service": "shipping-svc",
+      "source_endpoint": "GET /api/shipments",
+      "pattern": {
+        "template": "SELECT * FROM carrier WHERE id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:35.000Z",
+      "last_timestamp": "2025-07-10T15:00:35.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "CarrierRepository.findById",
+        "filepath": "shipping-service/src/main/java/com/example/shipping/repository/CarrierRepository.java",
+        "lineno": 46,
+        "namespace": "com.example.shipping.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:shipping-svc:GET__api_shipments:ce1a2d92066a799bdf975df7ed96ffa5"
+    },
+    "stored_at_ms": 1756511371000,
+    "first_seen_ms": 1756339200000,
+    "seen_count": 14
+  },
+  {
+    "finding": {
+      "type": "n_plus_one_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-n1-7",
+      "service": "customer-svc",
+      "source_endpoint": "GET /api/customers/addresses",
+      "pattern": {
+        "template": "SELECT * FROM address WHERE customer_id = ?",
+        "occurrences": 8,
+        "window_ms": 280,
+        "distinct_params": 8,
+        "span_duration_us_p50": 745,
+        "span_duration_us_p99": 805,
+        "span_duration_cv_x1000": 46
+      },
+      "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
+      "first_timestamp": "2025-07-10T15:00:40.000Z",
+      "last_timestamp": "2025-07-10T15:00:40.280Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 7,
+        "io_intensity_score": 8.0,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "AddressRepository.findByCustomerId",
+        "filepath": "customer-service/src/main/java/com/example/customer/repository/AddressRepository.java",
+        "lineno": 54,
+        "namespace": "com.example.customer.repository"
+      },
+      "suggested_fix": {
+        "pattern": "n_plus_one_sql",
+        "framework": "java_generic",
+        "recommendation": "Rewrite the per-id loop as a single query with a `JOIN` or `WHERE id IN (...)`. With `JdbcTemplate`, bind the id list through `NamedParameterJdbcTemplate`, or on PostgreSQL pass one array via `= ANY(?)`.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/data-access/jdbc/parameter-handling.html#jdbc-in-clause"
+      },
+      "signature": "n_plus_one_sql:customer-svc:GET__api_customers_addresses:e4018efc984e4b2d3cfc0f7f0af45db0"
+    },
+    "stored_at_ms": 1756511334000,
+    "first_seen_ms": 1756252800000,
+    "seen_count": 2
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-0",
+      "service": "order-svc",
+      "source_endpoint": "GET /api/orders/history",
+      "pattern": {
+        "template": "SELECT * FROM currency WHERE code = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:00:45.000Z",
+      "last_timestamp": "2025-07-10T15:00:45.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "CurrencyRepository.findByCode",
+        "filepath": "order-service/src/main/java/com/example/order/repository/CurrencyRepository.java",
+        "lineno": 49,
+        "namespace": "com.example.order.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:order-svc:GET__api_orders_history:0ff743860f6baed5af0ba841b7fc15b5"
+    },
+    "stored_at_ms": 1756511297000,
+    "first_seen_ms": 1756166400000,
+    "seen_count": 7
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-1",
+      "service": "inventory-svc",
+      "source_endpoint": "GET /api/stock",
+      "pattern": {
+        "template": "SELECT * FROM feature_flag WHERE name = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:00:50.000Z",
+      "last_timestamp": "2025-07-10T15:00:50.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "FeatureFlagRepository.findByName",
+        "filepath": "inventory-service/src/main/java/com/example/inventory/repository/FeatureFlagRepository.java",
+        "lineno": 52,
+        "namespace": "com.example.inventory.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:inventory-svc:GET__api_stock:37188ae95efa3aedeab654294bb3c25e"
+    },
+    "stored_at_ms": 1756511260000,
+    "first_seen_ms": 1756080000000,
+    "seen_count": 12
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-2",
+      "service": "billing-svc",
+      "source_endpoint": "GET /api/invoices",
+      "pattern": {
+        "template": "SELECT * FROM tenant WHERE id = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:00:55.000Z",
+      "last_timestamp": "2025-07-10T15:00:55.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "TenantRepository.findById",
+        "filepath": "billing-service/src/main/java/com/example/billing/repository/TenantRepository.java",
+        "lineno": 45,
+        "namespace": "com.example.billing.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:billing-svc:GET__api_invoices:b15f2ddf21bfbf44b028ba338f1d154c"
+    },
+    "stored_at_ms": 1756511223000,
+    "first_seen_ms": 1756425600000,
+    "seen_count": 17
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-3",
+      "service": "shipping-svc",
+      "source_endpoint": "GET /api/shipments",
+      "pattern": {
+        "template": "SELECT * FROM carrier_config WHERE carrier = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:01:00.000Z",
+      "last_timestamp": "2025-07-10T15:01:00.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 5.5,
+        "io_intensity_band": "high"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "CarrierConfigRepository.findByCarrier",
+        "filepath": "shipping-service/src/main/java/com/example/shipping/repository/CarrierConfigRepository.java",
+        "lineno": 57,
+        "namespace": "com.example.shipping.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:shipping-svc:GET__api_shipments:6f0884d2eddfb5314155a3e7a5895844"
+    },
+    "stored_at_ms": 1756511186000,
+    "first_seen_ms": 1756339200000,
+    "seen_count": 5
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-4",
+      "service": "customer-svc",
+      "source_endpoint": "GET /api/customers/me",
+      "pattern": {
+        "template": "SELECT * FROM session WHERE token = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:01:05.000Z",
+      "last_timestamp": "2025-07-10T15:01:05.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 3.0,
+        "io_intensity_band": "moderate"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "SessionRepository.findByToken",
+        "filepath": "customer-service/src/main/java/com/example/customer/repository/SessionRepository.java",
+        "lineno": 49,
+        "namespace": "com.example.customer.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:customer-svc:GET__api_customers_me:0d9191703c0ccfb2e68ba892ac64208b"
+    },
+    "stored_at_ms": 1756511149000,
+    "first_seen_ms": 1756252800000,
+    "seen_count": 10
+  },
+  {
+    "finding": {
+      "type": "redundant_sql",
+      "severity": "info",
+      "trace_id": "trace-orders-redundant-5",
+      "service": "pricing-svc",
+      "source_endpoint": "GET /api/prices",
+      "pattern": {
+        "template": "SELECT * FROM price_list WHERE region = ?",
+        "occurrences": 3,
+        "window_ms": 100,
+        "distinct_params": 1
+      },
+      "suggestion": "Identical operation executed 3 times: cache result or deduplicate",
+      "first_timestamp": "2025-07-10T15:01:10.000Z",
+      "last_timestamp": "2025-07-10T15:01:10.100Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 2,
+        "io_intensity_score": 3.0,
+        "io_intensity_band": "moderate"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "PriceListRepository.findByRegion",
+        "filepath": "pricing-service/src/main/java/com/example/pricing/repository/PriceListRepository.java",
+        "lineno": 52,
+        "namespace": "com.example.pricing.repository"
+      },
+      "suggested_fix": {
+        "pattern": "redundant_sql",
+        "framework": "java_generic",
+        "recommendation": "Add a service-level cache (`Caffeine`, `Spring Cache`) or deduplicate the query within the request scope.",
+        "reference_url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+      },
+      "signature": "redundant_sql:pricing-svc:GET__api_prices:a8e8549e6ccaf8a9f8c705b2632827b5"
+    },
+    "stored_at_ms": 1756511112000,
+    "first_seen_ms": 1756166400000,
+    "seen_count": 15
+  },
+  {
+    "finding": {
+      "type": "slow_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-slow-0",
+      "service": "billing-svc",
+      "source_endpoint": "GET /api/invoices/export",
+      "pattern": {
+        "template": "SELECT * FROM invoice WHERE created_at > ?",
+        "occurrences": 3,
+        "window_ms": 2000,
+        "distinct_params": 3,
+        "span_duration_us_p50": 720000,
+        "span_duration_us_p99": 750000,
+        "span_duration_cv_x1000": 34
+      },
+      "suggestion": "Consider adding an index or optimizing query",
+      "first_timestamp": "2025-07-10T15:01:15.000Z",
+      "last_timestamp": "2025-07-10T15:01:17.000Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 0,
+        "io_intensity_score": 3.0,
+        "io_intensity_band": "moderate"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "InvoiceRepository.exportSince",
+        "filepath": "billing-service/src/main/java/com/example/billing/repository/InvoiceRepository.java",
+        "lineno": 49,
+        "namespace": "com.example.billing.repository"
+      },
+      "suggested_fix": {
+        "pattern": "slow_sql",
+        "framework": "java_generic",
+        "recommendation": "Profile with `EXPLAIN ANALYZE`. Add an index on the columns used in `WHERE` + `ORDER BY` when selectivity justifies it. If the plan is dominated by a nested loop on a large outer, rewrite to push the selective predicate first.",
+        "reference_url": "https://www.postgresql.org/docs/current/using-explain.html"
+      },
+      "signature": "slow_sql:billing-svc:GET__api_invoices_export:e9f7d51e5f938adb171ff4773c585b7d"
+    },
+    "stored_at_ms": 1756511075000,
+    "first_seen_ms": 1756080000000,
+    "seen_count": 3
+  },
+  {
+    "finding": {
+      "type": "slow_sql",
+      "severity": "warning",
+      "trace_id": "trace-orders-slow-1",
+      "service": "shipping-svc",
+      "source_endpoint": "GET /api/shipments/report",
+      "pattern": {
+        "template": "SELECT carrier_id, count(*) FROM shipment WHERE month = ? GROUP BY carrier_id",
+        "occurrences": 3,
+        "window_ms": 2000,
+        "distinct_params": 3,
+        "span_duration_us_p50": 720000,
+        "span_duration_us_p99": 750000,
+        "span_duration_cv_x1000": 34
+      },
+      "suggestion": "Consider adding an index or optimizing query",
+      "first_timestamp": "2025-07-10T15:01:20.000Z",
+      "last_timestamp": "2025-07-10T15:01:22.000Z",
+      "green_impact": {
+        "estimated_extra_io_ops": 0,
+        "io_intensity_score": 3.0,
+        "io_intensity_band": "moderate"
+      },
+      "confidence": "local_batch",
+      "code_location": {
+        "function": "ShipmentRepository.aggregateByCarrier",
+        "filepath": "shipping-service/src/main/java/com/example/shipping/repository/ShipmentRepository.java",
+        "lineno": 57,
+        "namespace": "com.example.shipping.repository"
+      },
+      "suggested_fix": {
+        "pattern": "slow_sql",
+        "framework": "java_generic",
+        "recommendation": "Profile with `EXPLAIN ANALYZE`. Add an index on the columns used in `WHERE` + `ORDER BY` when selectivity justifies it. If the plan is dominated by a nested loop on a large outer, rewrite to push the selective predicate first.",
+        "reference_url": "https://www.postgresql.org/docs/current/using-explain.html"
+      },
+      "signature": "slow_sql:shipping-svc:GET__api_shipments_report:a598bb595fdbfb16b59ef1055ec2e0d9"
+    },
+    "stored_at_ms": 1756511038000,
+    "first_seen_ms": 1756425600000,
+    "seen_count": 8
+  }
+]

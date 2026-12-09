@@ -23,7 +23,9 @@
 // runtime and one from a daemon that loaded a CI baseline holding the same
 // signature, which no single daemon does: it refuses an ack of its own on a
 // signature its baseline already carries. Their stamps are served as captured,
-// because the page prints them as the daemon wrote them.
+// because the page prints them as the daemon wrote them. The runtime one also
+// holds typed acks on findings of its own, from analyze on traces the capture
+// script writes, which is what the recap's detector precision has to read.
 //
 // Usage: node fake-daemon.js <port> <busy|calm|acked|baseline>
 const http = require("node:http");
@@ -84,7 +86,11 @@ const routes = {
     "/api/status": fixture(`daemon-status-${variant}`),
     "/api/config": fixture("daemon-config"),
     "/api/export/report": JSON.stringify(report),
-    "/api/findings": slideToNow(fixture("daemon-findings"), "stored_at_ms", true),
+    // The shared findings, then the daemon's own where it has a fixture of them: the Orders daemon's
+    // carry the typed acks the recap's detector precision reads.
+    "/api/findings": slideToNow(JSON.stringify([
+        ...JSON.parse(fixture("daemon-findings")), ...JSON.parse(optional(`daemon-findings-${variant}`) ?? "[]"),
+    ]), "stored_at_ms", true),
     // A daemon with no incidents fixture has its alerting unwired, and answers
     // the empty listing a daemon with nothing recorded answers, not a 404.
     "/api/incidents": slideToNow(optional(`daemon-incidents-${variant}`) ?? "[]", "at_ms"),

@@ -69,6 +69,67 @@ WAIT
 "$ENGINE" analyze --input "$TRACES" --format json > "$work/report.json"
 kill $daemon 2>/dev/null || true
 
+# The Orders daemon carries findings of its own beside the demo trace file's, which holds one per
+# detector: the recap's detector precision shows a share only once five findings of one type carry a
+# typed ack. They come from `analyze` too, on traces written here, one trace per pattern and each on
+# its own endpoint, so every finding is a signature of its own: eight n+1 queries, six repeated reads
+# and two slow queries over five services.
+python3 - > "$work/orders-traces.json" <<'TRACES'
+import json, sys
+
+# service, endpoint, method, repository function, table, column
+N1 = [
+    ("order-svc", "GET /api/orders/history", "OrderService::history", "CustomerRepository.findById", "customer", "id"),
+    ("order-svc", "GET /api/orders/pending", "OrderService::pending", "OrderLineRepository.findByOrderId", "order_line", "order_id"),
+    ("inventory-svc", "GET /api/stock", "StockService::list", "WarehouseStockRepository.findBySku", "warehouse_stock", "sku_id"),
+    ("inventory-svc", "POST /api/reservations", "ReservationService::reserve", "ReservationRepository.findBySku", "reservation", "sku_id"),
+    ("billing-svc", "GET /api/invoices", "InvoiceService::list", "InvoiceLineRepository.findByInvoiceId", "invoice_line", "invoice_id"),
+    ("billing-svc", "POST /api/invoices/render", "InvoiceService::render", "TaxRateRepository.findByCountry", "tax_rate", "country_id"),
+    ("shipping-svc", "GET /api/shipments", "ShipmentService::list", "CarrierRepository.findById", "carrier", "id"),
+    ("customer-svc", "GET /api/customers/addresses", "CustomerService::addresses", "AddressRepository.findByCustomerId", "address", "customer_id"),
+]
+REDUNDANT = [
+    ("order-svc", "GET /api/orders/history", "OrderService::history", "CurrencyRepository.findByCode", "SELECT * FROM currency WHERE code = 'EUR'"),
+    ("inventory-svc", "GET /api/stock", "StockService::list", "FeatureFlagRepository.findByName", "SELECT * FROM feature_flag WHERE name = 'stock_v2'"),
+    ("billing-svc", "GET /api/invoices", "InvoiceService::list", "TenantRepository.findById", "SELECT * FROM tenant WHERE id = 7"),
+    ("shipping-svc", "GET /api/shipments", "ShipmentService::list", "CarrierConfigRepository.findByCarrier", "SELECT * FROM carrier_config WHERE carrier = 'dhl'"),
+    ("customer-svc", "GET /api/customers/me", "CustomerService::me", "SessionRepository.findByToken", "SELECT * FROM session WHERE token = 'a1b2'"),
+    ("pricing-svc", "GET /api/prices", "PriceService::list", "PriceListRepository.findByRegion", "SELECT * FROM price_list WHERE region = 'eu'"),
+]
+SLOW = [
+    ("billing-svc", "GET /api/invoices/export", "InvoiceService::export", "InvoiceRepository.exportSince", "SELECT * FROM invoice WHERE created_at > '2025-0{month}-01'"),
+    ("shipping-svc", "GET /api/shipments/report", "ShipmentService::report", "ShipmentRepository.aggregateByCarrier", "SELECT carrier_id, count(*) FROM shipment WHERE month = {month} GROUP BY carrier_id"),
+]
+
+def ts(s, ms):
+    return f"2025-07-10T15:{s // 60:02d}:{s % 60:02d}.{ms:03d}Z"
+
+def span(trace, n, service, endpoint, method, function, target, start_s, ms, duration_us):
+    repo = service.split("-")[0]
+    return {"timestamp": ts(start_s, ms), "trace_id": trace, "span_id": f"{trace}-{n}", "service": service,
+            "type": "sql", "operation": target.split()[0], "target": target, "duration_us": duration_us,
+            "source": {"endpoint": endpoint, "method": method},
+            "code_function": function,
+            "code_filepath": f"{repo}-service/src/main/java/com/example/{repo}/repository/{function.split('.')[0]}.java",
+            "code_lineno": 20 + len(function), "code_namespace": f"com.example.{repo}.repository"}
+
+events, clock = [], 0
+for k, (service, endpoint, method, function, table, column) in enumerate(N1):
+    clock += 5
+    events += [span(f"trace-orders-n1-{k}", i, service, endpoint, method, function,
+                    f"SELECT * FROM {table} WHERE {column} = {100 + i}", clock, i * 40, 700 + 15 * i) for i in range(8)]
+for k, (service, endpoint, method, function, target) in enumerate(REDUNDANT):
+    clock += 5
+    events += [span(f"trace-orders-redundant-{k}", i, service, endpoint, method, function, target, clock, i * 50, 210 + 10 * i)
+               for i in range(3)]
+for k, (service, endpoint, method, function, target) in enumerate(SLOW):
+    clock += 5
+    events += [span(f"trace-orders-slow-{k}", i, service, endpoint, method, function, target.format(month=4 + i), clock + i, 0, 690_000 + 30_000 * i)
+               for i in range(3)]
+json.dump(events, sys.stdout, indent=1)
+TRACES
+"$ENGINE" analyze --input "$work/orders-traces.json" --format json > "$work/orders-report.json"
+
 VERSION="$("$ENGINE" --version | awk '{print $2}')"
 python3 - "$work" "$OUT" "$VERSION" <<'PY'
 import json, sys, pathlib
@@ -94,6 +155,13 @@ stored = [{"finding": f,
            "seen_count": (i * 7) % 23 + 1}
           for i, f in enumerate(rep["findings"])]
 (out / "daemon-findings.json").write_text(json.dumps(stored, indent=2) + "\n")
+# The Orders daemon's own findings, older than every shared one, so the newest stamp stays a shared one.
+orders_findings = [{"finding": f,
+                    "stored_at_ms": NOW - (len(stored) + i) * 37_000,
+                    "first_seen_ms": NOW - 86_400_000 * (i % 5 + 1),
+                    "seen_count": (i * 5) % 17 + 1}
+                   for i, f in enumerate(json.loads((work / "orders-report.json").read_text())["findings"])]
+(out / "daemon-findings-acked.json").write_text(json.dumps(orders_findings, indent=2) + "\n")
 
 base = json.loads((work / "status.json").read_text())
 # 888_120 s is 10 d 6 h 42 m: a round uptime would hide the units the gauge shows.
@@ -119,7 +187,7 @@ calm = base | {"version": behind,
 # 511_500 s is 5 d 22 h 5 m, 97_380 s is 1 d 3 h 3 m.
 orders = base | {"uptime_seconds": 511_500, "active_traces": 344, "max_active_traces": 1000,
                  "analysis_queue_depth": 7, "analysis_queue_capacity": 1024,
-                 "stored_findings": len(stored), "max_retained_findings": 10_000}
+                 "stored_findings": len(stored) + len(orders_findings), "max_retained_findings": 10_000}
 ci = base | {"uptime_seconds": 97_380, "active_traces": 61, "max_active_traces": 1000,
              "analysis_queue_depth": 0, "analysis_queue_capacity": 1024,
              "stored_findings": 6, "max_retained_findings": 10_000}
@@ -400,7 +468,46 @@ report = json.loads((work / "report.json").read_text())
 # than the single row the page reads.
 page = report["findings"][0]["signature"]
 other = next(f["signature"] for f in report["findings"] if f["signature"] != page)
-(work / "signatures.json").write_text(json.dumps({"page": page, "other": other}))
+# The typed acks the Orders daemon takes on its own findings, by type and endpoint: enough on the n+1
+# queries and the repeated reads for the precision to show a share, too few on the slow queries, so
+# that row shows the dash. A few findings stay unacked, as some always do.
+TYPED = {
+    ("n_plus_one_sql", "GET /api/orders/history"): ("intentional", "order-oncall@example.com",
+        "Ten rows a page at most, the join costs more than the loop."),
+    ("n_plus_one_sql", "GET /api/orders/pending"): ("intentional", "order-oncall@example.com",
+        "Kept while the pending list is paged by five."),
+    ("n_plus_one_sql", "GET /api/stock"): ("false_positive", "inventory-team@example.com",
+        "Each read goes to another warehouse shard, no single query can batch them."),
+    ("n_plus_one_sql", "POST /api/reservations"): ("intentional", "inventory-team@example.com",
+        "One locked row per SKU, on purpose."),
+    ("n_plus_one_sql", "GET /api/invoices"): ("intentional", "billing-team@example.com",
+        "The invoice lines load lazily behind a fold nobody opens."),
+    ("n_plus_one_sql", "POST /api/invoices/render"): ("other", "billing-team@example.com",
+        "The renderer moves to the tax service next quarter."),
+    ("n_plus_one_sql", "GET /api/shipments"): ("false_positive", "shipping-team@example.com",
+        "The carrier rows come from the second-level cache, not the database."),
+    ("redundant_sql", "GET /api/orders/history"): ("other", "order-oncall@example.com",
+        "Tracked with the currency cache work."),
+    ("redundant_sql", "GET /api/stock"): ("other", "inventory-team@example.com",
+        "Goes away with the stock_v2 flag."),
+    ("redundant_sql", "GET /api/invoices"): ("false_positive", "billing-team@example.com",
+        "The driver logs the prepared statement and its execution as two reads."),
+    ("redundant_sql", "GET /api/shipments"): ("intentional", "shipping-team@example.com",
+        "Re-read after each label is printed, the carrier may have changed it."),
+    ("redundant_sql", "GET /api/customers/me"): ("other", "customer-team@example.com",
+        "Duplicate of the session cache ticket."),
+    ("slow_sql", "GET /api/invoices/export"): ("intentional", "billing-team@example.com",
+        "Nightly export, it runs off-peak."),
+    ("slow_sql", "GET /api/shipments/report"): ("other", "shipping-team@example.com",
+        "The report moves to the warehouse database."),
+}
+orders = json.loads((work / "orders-report.json").read_text())["findings"]
+typed = [{"signature": f["signature"], "kind": kind, "by": by, "reason": reason}
+         for f in orders
+         for kind, by, reason in [TYPED.get((f["type"], f["source_endpoint"]), (None,) * 3)] if kind]
+if len(typed) != len(TYPED):
+    sys.exit(f"matched {len(typed)} of the {len(TYPED)} typed acks to the Orders findings")
+(work / "signatures.json").write_text(json.dumps({"page": page, "other": other, "typed": typed}))
 (work / "acks.toml").write_text(
     "[[acknowledged]]\n"
     f'signature = "{page}"\n'
@@ -451,10 +558,12 @@ def call(path, method, body=None):
         return answer.read()
 
 
-def ack(signature, by, reason, expires_at=None):
+def ack(signature, by, reason, expires_at=None, kind=None):
     body = {"by": by, "reason": reason}
     if expires_at:
         body["expires_at"] = expires_at
+    if kind:
+        body["kind"] = kind
     call(f"/api/findings/{urllib.parse.quote(signature, safe='')}/ack", "POST",
          json.dumps(body).encode())
 
@@ -475,6 +584,8 @@ ack(signatures["other"], "cache-guild@example.com",
 if which == "runtime":
     ack(signatures["page"], "order-oncall@example.com",
         "Known since the incident, the batched query ships with the order service.")
+    for row in signatures["typed"]:
+        ack(row["signature"], row["by"], row["reason"], kind=row["kind"])
 (work / f"acks-{which}.json").write_bytes(call("/api/acks?include_toml=true", "GET"))
 ACKS
   kill $daemon 2>/dev/null || true
@@ -483,7 +594,8 @@ done
 python3 - "$work" "$OUT" <<'PY'
 import json, pathlib, sys
 work, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-page = json.loads((work / "signatures.json").read_text())["page"]
+signatures = json.loads((work / "signatures.json").read_text())
+page = signatures["page"]
 runtime = json.loads((work / "acks-runtime.json").read_text())
 baseline = json.loads((work / "acks-baseline.json").read_text())
 
@@ -499,12 +611,15 @@ def ordered(rows):
 
 
 # Three listings, one per row the ack page has to be able to draw on the same
-# finding. A capture that lost one of them is a capture to run again.
-unacked = [row for row in runtime if row["signature"] != page]
-if len(held_by(runtime, "daemon")) != 1 or len(held_by(baseline, "toml")) != 1 or not unacked:
+# finding. A capture that lost one of them is a capture to run again. The typed
+# acks stay with the Orders daemon, whose findings they are.
+unacked = [row for row in runtime if row["signature"] != page and row.get("kind") is None]
+kinds = [row for row in runtime if row.get("kind") is not None]
+if len(held_by(runtime, "daemon")) != 1 or len(held_by(baseline, "toml")) != 1 or not unacked \
+        or len(kinds) != len(signatures["typed"]):
     sys.exit(f"captured {len(runtime)} runtime and {len(baseline)} baseline acks, "
-             "expected a daemon ack and a baseline ack on the page's signature "
-             "and one ack on another finding")
+             "expected a daemon ack and a baseline ack on the page's signature, "
+             f"one ack on another finding and {len(signatures['typed'])} typed acks")
 
 (out / "daemon-acks-busy.json").write_text(json.dumps(ordered(unacked), indent=2) + "\n")
 (out / "daemon-acks-acked.json").write_text(json.dumps(ordered(runtime), indent=2) + "\n")
