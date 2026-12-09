@@ -785,20 +785,20 @@ l'a observé dans la fenêtre, pas quand elle l'y a seulement compté.
 Les bornes des intervalles sont raccourcies à quatre décimales ici ; le Hub les envoie sans
 arrondi.
 
-| Champ                                    | Sens                                                                                                                                                              |
-|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `from`, `to`                             | La fenêtre telle que demandée, `null` pour un côté ouvert                                                                                                         |
-| `sources_counted`                        | Les daemons du périmètre dont les acquittements ont été comptés                                                                                                   |
-| `sources_skipped`                        | Les daemons du périmètre écartés parce que leur dernière lecture des acquittements n'a pas donné `ok`                                                             |
-| `detectors`                              | Une ligne par type de finding qui a un finding dans la fenêtre, triée par `finding_type`                                                                          |
-| `findings_total`                         | Les findings de ce type observés dans la fenêtre aux sources comptées. Un finding que plusieurs sources détiennent compte une fois                                |
-| `acked`                                  | Ceux qui ont un acquittement sur au moins une de ces sources, typé ou non. Un acquittement passé son `expires_at`, ou que son daemon ne liste plus, ne compte pas |
-| `untyped`                                | La part d'`acked` dont les acquittements ne portent aucun type                                                                                                    |
-| `false_positive`, `intentional`, `other` | Les acquittements typés, un type par finding. Quand les sources d'un même finding divergent, `false_positive` passe en premier, puis `intentional`, puis `other`  |
-| `fp_rate`                                | `false_positive` sur les acquittements typés, `false_positive + intentional + other`                                                                              |
-| `effective_rate`                         | `false_positive + intentional` sur les acquittements typés : les findings que les développeurs ont choisi de laisser tels quels                                   |
-| `*_ci_low`, `*_ci_high`                  | L'intervalle de score de Wilson à 95 % de chaque part                                                                                                             |
-| `shown`                                  | `false` tant que moins de 5 acquittements portent un type. Les six champs de part valent alors `null`                                                             |
+| Champ                                    | Sens                                                                                                                                                                                                    |
+|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from`, `to`                             | La fenêtre telle que demandée, `null` pour un côté ouvert                                                                                                                                               |
+| `sources_counted`                        | Les daemons du périmètre dont les acquittements ont été comptés                                                                                                                                         |
+| `sources_skipped`                        | Les daemons du périmètre écartés parce que leur dernière lecture des acquittements n'a pas donné `ok`                                                                                                   |
+| `detectors`                              | Une ligne par type de finding qui a un finding dans la fenêtre, triée par `finding_type`                                                                                                                |
+| `findings_total`                         | Les findings de ce type observés dans la fenêtre aux sources comptées. Un finding que plusieurs sources détiennent compte une fois                                                                      |
+| `acked`                                  | Ceux qui ont un acquittement sur au moins une de ces sources, typé ou non, la baseline de CI du daemon comprise. Un acquittement passé son `expires_at`, ou que son daemon ne liste plus, ne compte pas |
+| `untyped`                                | La part d'`acked` dont les acquittements ne portent aucun type                                                                                                                                          |
+| `false_positive`, `intentional`, `other` | Les acquittements typés, un type par finding. Quand les sources d'un même finding divergent, `false_positive` passe en premier, puis `intentional`, puis `other`                                        |
+| `fp_rate`                                | `false_positive` sur les acquittements typés, `false_positive + intentional + other`                                                                                                                    |
+| `effective_rate`                         | `false_positive + intentional` sur les acquittements typés : les findings que les développeurs ont choisi de laisser tels quels                                                                         |
+| `*_ci_low`, `*_ci_high`                  | L'intervalle de score de Wilson à 95 % de chaque part                                                                                                                                                   |
+| `shown`                                  | `false` tant que moins de 5 acquittements portent un type. Les six champs de part valent alors `null`                                                                                                   |
 
 `untyped` et les trois types font `acked` à eux quatre. Les parts se calculent sur les seuls
 acquittements typés, jamais sur `findings_total`.

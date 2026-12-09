@@ -449,14 +449,17 @@ En vue Technique seulement, sous What moved, un tableau donne par détecteur com
 ont été acquittés, puis la part de faux positifs et la part effective, qui ajoute les acquittements
 assumés, chacune parmi les acquittements qui portent un type, d'après `GET /api/detectors/precision`
 ([l'API](API-FR.md#précision-des-détecteurs)). Les deux nombres après une part, `21 % [8, 48]`, sont
-son intervalle de Wilson à 95 %, large sous 40 acquittements ; un lecteur d'écran l'entend en toutes
-lettres. Un détecteur qui compte moins de cinq acquittements avec un type affiche un tiret dans les
-deux colonnes de parts, qu'un lecteur d'écran entend comme non affichée, et une note sous le tableau
-explique le tiret dès qu'une ligne en porte un. Le tableau suit la période et l'environnement, pas les
-filtres de services ou de namespaces, et le dit quand l'un d'eux est posé. Une note compte les daemons
-laissés de côté faute d'avoir pu lire tous leurs acquittements. Trois phrases en dessous disent pourquoi ces parts ne décrivent que les findings
-acquittés, voir [LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs). La
-vue Pilotage ne l'affiche ni ne la lit.
+son intervalle de Wilson à 95 %, large quand peu d'acquittements portent un type ; un lecteur d'écran
+l'entend en toutes lettres. Un détecteur qui compte moins de cinq acquittements avec un type affiche
+un tiret dans les deux colonnes de parts, qu'un lecteur d'écran entend comme non affichée, et une note
+sous le tableau explique le tiret dès qu'une ligne en porte un. Le tableau suit la période et
+l'environnement, pas les filtres de services ou de namespaces, et le dit quand l'un d'eux est posé.
+Une note compte les daemons laissés de côté faute d'avoir pu lire tous leurs acquittements. Quatre
+phrases en dessous donnent les limites de ces parts : la plupart des findings ne sont jamais
+acquittés, ceux qui le sont ne forment pas un échantillon au hasard, une étiquette faux positif est
+l'avis du développeur, et assumé n'est pas une erreur du détecteur, voir
+[LIMITATIONS-FR.md](LIMITATIONS-FR.md#ce-quaffirme-la-précision-des-détecteurs). La vue Pilotage ne
+l'affiche ni ne la lit.
 
 ### Rapports
 
@@ -657,12 +660,13 @@ le détecteur se trompe), Assumé (le motif est réel et gardé exprès) ou Autr
 doublon, hors périmètre). Acknowledge reste désactivé tant qu'aucun n'est choisi, et le
 groupe est signalé invalide, avec son message, une fois que le lecteur a quitté la raison
 qu'il a saisie ou le groupe lui-même. Une révocation ne prend pas de type : tant que seules
-des révocations sont cochées, le groupe est désactivé et le dit. L'expiration est un jour, envoyé comme la dernière
-seconde de ce jour en UTC, et une expiration vide est un acquittement permanent. Quand
-aucune source qui porte le finding ne peut recevoir d'acquittement du Hub, la page affiche
-à la place la commande `perf-sentinel ack` du daemon. Une ligne sous le champ relit
-l'expiration en UTC, "Holds until 2026-11-30 23:59:59 UTC.", à côté de la date
-que le navigateur affiche dans sa propre langue.
+des révocations sont cochées, le groupe est désactivé et le dit. Un daemon antérieur à perf-sentinel
+0.52.0 ignore le type, et l'acquittement se relit sans lui. L'expiration est un jour, envoyé comme la
+dernière seconde de ce jour en UTC, et une expiration vide est un acquittement permanent. Quand
+aucune source qui porte le finding ne peut recevoir d'acquittement du Hub, la page affiche à la place
+la commande `perf-sentinel ack` du daemon. Une ligne sous le champ relit l'expiration en UTC,
+"Holds until 2026-11-30 23:59:59 UTC.", à côté de la date que le navigateur affiche dans sa propre
+langue.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/img/hub/launcher-ack-dark.png">

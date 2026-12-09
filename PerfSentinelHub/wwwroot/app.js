@@ -10801,7 +10801,7 @@
     }
 
     /**
-     * The table, the note that reads its dashes when a row has some, and the three biases; or the one sentence
+     * The table, the note that reads its dashes when a row has some, and the four biases; or the one sentence
      * that stands for them all.
      * @param {DetectorPrecision | 'error'} precision
      * @returns {HTMLElement[]}
@@ -10814,7 +10814,7 @@
         });
         return [precisionTable(precision.detectors),
             hidden ? el('p', {class: 'recap-more', text: t('recap.precision.hidden.note')}) : null, el('ul', {class: 'recap-more'},
-            ['nonresponse', 'selection', 'intentional'].map(function (bias) {
+            ['nonresponse', 'selection', 'labelling', 'intentional'].map(function (bias) {
                 return el('li', {text: t('recap.precision.bias.' + bias)});
             }))].filter(Boolean);
     }

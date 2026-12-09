@@ -496,19 +496,21 @@ intervalle de score de Wilson à 95 %. L'intervalle suit
 (p. 209-210), et
 [Brown, Cai et DasGupta 2001](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#brown-cai-dasgupta-2001)
 (section 5, p. 115) recommandent l'intervalle de Wilson ou l'intervalle de Jeffreys à queues égales
-quand n ≤ 40. Le panneau masque les parts sous 5 acquittements typés, et l'intervalle reste large
-sous 40 : avec 6 faux positifs parmi 10 acquittements typés, il va de 31 % à 83 %. Il traite les
-acquittements comptés comme des épreuves binomiales, ce que n'est pas un ensemble d'acquittements
-volontaires et autosélectionnés.
+pour n ≤ 40. Le panneau masque les parts sous 5 acquittements typés, et l'intervalle reste large
+sur peu d'acquittements : avec 6 faux positifs parmi 10 acquittements typés, il va de 31 % à 83 %. Il
+traite les acquittements comptés comme des épreuves binomiales, ce que n'est pas un ensemble
+d'acquittements volontaires et autosélectionnés.
 
 `effective_rate` suit le faux positif effectif de Tricorder
 ([Sadowski et al. 2015](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#sadowski-et-al-2015),
 section III.A) : un rapport sur lequel le développeur choisit de ne pas agir, quelle que soit sa
-justesse technique. La séparation entre `false_positive` et `intentional` suit les étiquettes de tri
-de Coverity telles que les rapportent
+justesse technique. `effective_rate` laisse `other` hors de son compte : reporté, doublon ou hors
+périmètre ne dit rien du finding. Ce choix est celui de Perf Sentinel, pas la définition de Tricorder.
+La séparation entre `false_positive` et `intentional` suit les étiquettes de tri de Coverity telles que
+les rapportent
 [Imtiaz et al. 2019](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md#imtiaz-et-al-2019)
-(section III.A) : « False Positive », une alerte fausse par une limite de l'outil, et « Intentional
-», une alerte juste sur du code écrit ainsi exprès.
+(section III.A) : « False Positive », une alerte fausse par une limite de l'outil, et
+« Intentional », une alerte juste sur du code écrit ainsi exprès.
 
 Les parts portent quatre biais.
 

@@ -455,15 +455,16 @@ interval. The interval follows
 [Wilson 1927](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#wilson-1927)
 (pp. 209-210), and
 [Brown, Cai and DasGupta 2001](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#brown-cai-dasgupta-2001)
-(section 5, p. 115) recommend the Wilson or the equal-tailed Jeffreys prior interval when n ≤ 40.
-The panel hides the shares under 5 typed acks, and the interval stays wide under 40: with 6 false
+(section 5, p. 115) recommend the Wilson or the equal-tailed Jeffreys prior interval for n ≤ 40.
+The panel hides the shares under 5 typed acks, and the interval stays wide on few acks: with 6 false
 positives among 10 typed acks it runs from 31 % to 83 %. It treats the counted acks as binomial
 trials, which a voluntary, self-selected set of acks is not.
 
 `effective_rate` follows the effective false positive of Tricorder
 ([Sadowski et al. 2015](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#sadowski-et-al-2015),
 section III.A): a report the developer chooses not to act on, whatever its technical correctness.
-The split between `false_positive` and `intentional` follows Coverity's triage labels as
+`effective_rate` leaves `other` out of its count: deferred, duplicate or out of scope says nothing
+about the finding. That choice is Perf Sentinel's, not Tricorder's definition. The split between `false_positive` and `intentional` follows Coverity's triage labels as
 [Imtiaz et al. 2019](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md#imtiaz-et-al-2019)
 report them (section III.A): "False Positive", an alert wrong through a tool limitation, and
 "Intentional", a correct alert on code written that way on purpose.

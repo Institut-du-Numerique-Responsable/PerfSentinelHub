@@ -417,13 +417,16 @@ In the Engineering view only, under What moved, a table gives per detector how m
 were acknowledged, then the false positive share and the effective one, which adds the intentional
 acks, each among the acks that carry a kind, from `GET /api/detectors/precision`
 ([the API](API.md#detector-precision)). The two figures after a share, `21% [8, 48]`, are its Wilson
-95% interval, wide under 40 acks; a screen reader hears it in words. A detector with fewer than five
-acks with a kind shows a dash in both share columns, which a screen reader hears as not shown, and a
-note under the table explains the dash when a row has one. The table follows the period and the
-environment, not the service or namespace filters, and says so when one of those is set. A note counts
-the daemons left out because the Hub could not read all of their acks. Three sentences under it say why these shares describe the
-acknowledged findings only, see [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims).
-The Management view neither shows nor reads it.
+95% interval, wide when few acks carry a kind; a screen reader hears it in words. A detector with
+fewer than five acks with a kind shows a dash in both share columns, which a screen reader hears as
+not shown, and a note under the table explains the dash when a row has one. The table follows the
+period and the environment, not the service or namespace filters, and says so when one of those is
+set. A note counts the daemons left out because the Hub could not read all of their acks. Four
+sentences under it give the limits of these shares: most findings are never acknowledged, the
+acknowledged ones are not a random sample, a false positive label is the developer's word, and
+intentional is no detector error, see
+[LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims). The Management view neither
+shows nor reads it.
 
 ### Reports
 
@@ -612,12 +615,12 @@ it has no default: False positive (the pattern is not there, the detector is wro
 Intentional (the pattern is real and kept on purpose) or Other (deferred, duplicate, out of
 scope). Acknowledge stays disabled until one is picked, and the group is flagged invalid,
 with its message, once the reader has left the reason they typed or the group itself. A
-revoke takes no kind: while only revokes are ticked, the group is disabled and says so. The
-expiry is a day, sent as the last second of that day in UTC, and
-an empty one is a permanent ack. When no source carrying the finding can take an ack from
-the Hub, the page prints the daemon's own `perf-sentinel ack` command for it instead. A line
-under the field reads the expiry back in UTC, "Holds until
-2026-11-30 23:59:59 UTC.", beside the date the browser shows in its own locale.
+revoke takes no kind: while only revokes are ticked, the group is disabled and says so. A daemon
+older than perf-sentinel 0.52.0 ignores the kind, and the ack reads back without one. The expiry is
+a day, sent as the last second of that day in UTC, and an empty one is a permanent ack. When no
+source carrying the finding can take an ack from the Hub, the page prints the daemon's own
+`perf-sentinel ack` command for it instead. A line under the field reads the expiry back in UTC,
+"Holds until 2026-11-30 23:59:59 UTC.", beside the date the browser shows in its own locale.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/PerfSentinelHub/main/docs/img/hub/launcher-ack-dark.png">

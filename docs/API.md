@@ -728,20 +728,20 @@ counts when a counted source observed it in the window, not when it was only cou
 
 The interval bounds are shortened to four decimals here; the Hub sends them unrounded.
 
-| Field                                    | Meaning                                                                                                                                           |
-|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `from`, `to`                             | The window as asked, `null` for an open side                                                                                                      |
-| `sources_counted`                        | The daemons in scope whose acks were counted                                                                                                      |
-| `sources_skipped`                        | The daemons in scope left out because their last ack read was not `ok`                                                                            |
-| `detectors`                              | One row per finding type with a finding in the window, sorted by `finding_type`                                                                   |
-| `findings_total`                         | The findings of that type observed in the window at the counted sources. A finding several sources hold counts once                               |
-| `acked`                                  | Those with an ack at one of those sources at least, typed or not. An ack past its `expires_at`, or no longer listed by its daemon, does not count |
-| `untyped`                                | The part of `acked` whose acks carry no kind                                                                                                      |
-| `false_positive`, `intentional`, `other` | The typed acks, one kind per finding. When the sources of one finding disagree, `false_positive` comes first, then `intentional`, then `other`    |
-| `fp_rate`                                | `false_positive` over the typed acks, `false_positive + intentional + other`                                                                      |
-| `effective_rate`                         | `false_positive + intentional` over the typed acks: the findings the developers chose to leave alone                                              |
-| `*_ci_low`, `*_ci_high`                  | The 95 % Wilson score interval of each share                                                                                                      |
-| `shown`                                  | `false` while fewer than 5 acks carry a kind. The six share fields are then `null`                                                                |
+| Field                                    | Meaning                                                                                                                                                                              |
+|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from`, `to`                             | The window as asked, `null` for an open side                                                                                                                                         |
+| `sources_counted`                        | The daemons in scope whose acks were counted                                                                                                                                         |
+| `sources_skipped`                        | The daemons in scope left out because their last ack read was not `ok`                                                                                                               |
+| `detectors`                              | One row per finding type with a finding in the window, sorted by `finding_type`                                                                                                      |
+| `findings_total`                         | The findings of that type observed in the window at the counted sources. A finding several sources hold counts once                                                                  |
+| `acked`                                  | Those with an ack at one of those sources at least, typed or not, the daemon's CI baseline included. An ack past its `expires_at`, or no longer listed by its daemon, does not count |
+| `untyped`                                | The part of `acked` whose acks carry no kind                                                                                                                                         |
+| `false_positive`, `intentional`, `other` | The typed acks, one kind per finding. When the sources of one finding disagree, `false_positive` comes first, then `intentional`, then `other`                                       |
+| `fp_rate`                                | `false_positive` over the typed acks, `false_positive + intentional + other`                                                                                                         |
+| `effective_rate`                         | `false_positive + intentional` over the typed acks: the findings the developers chose to leave alone                                                                                 |
+| `*_ci_low`, `*_ci_high`                  | The 95 % Wilson score interval of each share                                                                                                                                         |
+| `shown`                                  | `false` while fewer than 5 acks carry a kind. The six share fields are then `null`                                                                                                   |
 
 `untyped` and the three kinds add up to `acked`. The shares are taken over the typed acks only,
 never over `findings_total`. [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims)
