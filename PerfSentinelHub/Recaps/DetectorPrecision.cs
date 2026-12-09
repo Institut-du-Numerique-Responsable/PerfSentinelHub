@@ -30,23 +30,23 @@ public static class DetectorPrecision
     public static DetectorPrecisionRow Of(PrecisionCounts counts)
     {
         var typed = counts.FalsePositive + counts.Intentional + counts.Other;
-        if (typed < MinTypedAcks)
-            return Row(counts, null, null, null, null, null, null, false);
+        if (typed < MinTypedAcks) return Row(counts, null, null);
 
         var effective = counts.FalsePositive + counts.Intentional;
-        var fp = Wilson.Interval(counts.FalsePositive, typed);
-        var eff = Wilson.Interval(effective, typed);
-        return Row(
-            counts, (double)counts.FalsePositive / typed, fp.Low, fp.High,
-            (double)effective / typed, eff.Low, eff.High, true);
+        return Row(counts, Share(counts.FalsePositive, typed), Share(effective, typed));
+    }
+
+    private static (double Rate, double Low, double High) Share(long successes, long typed)
+    {
+        var (low, high) = Wilson.Interval(successes, typed);
+        return ((double)successes / typed, low, high);
     }
 
     private static DetectorPrecisionRow Row(
-        PrecisionCounts c, double? fpRate, double? fpLow, double? fpHigh,
-        double? effectiveRate, double? effectiveLow, double? effectiveHigh, bool shown)
+        PrecisionCounts c, (double Rate, double Low, double High)? fp, (double Rate, double Low, double High)? effective)
     {
         return new DetectorPrecisionRow(
             c.FindingType, c.FindingsTotal, c.Acked, c.Untyped, c.FalsePositive, c.Intentional, c.Other,
-            fpRate, fpLow, fpHigh, effectiveRate, effectiveLow, effectiveHigh, shown);
+            fp?.Rate, fp?.Low, fp?.High, effective?.Rate, effective?.Low, effective?.High, fp is not null);
     }
 }
