@@ -165,6 +165,7 @@ public sealed partial class HubDatabase
             await EnsureDetectionLedgerSplitColumnAsync(connection, transaction, cancellationToken);
             await EnsureDetectionWalkColumnsAsync(connection, transaction, cancellationToken);
             await EnsureDetectionDayScoringColumnsAsync(connection, transaction, cancellationToken);
+            await EnsureCorrelationStatisticsColumnsAsync(connection, transaction, cancellationToken);
             await BackfillGroupingsAsync(connection, transaction, cancellationToken);
 
             await using (var version = connection.CreateCommand())
@@ -180,7 +181,8 @@ public sealed partial class HubDatabase
                                              (16, $applied_at_ms), (17, $applied_at_ms), (18, $applied_at_ms),
                                              (19, $applied_at_ms), (20, $applied_at_ms), (21, $applied_at_ms),
                                              (23, $applied_at_ms), (24, $applied_at_ms), (25, $applied_at_ms),
-                                             (26, $applied_at_ms), (27, $applied_at_ms), (28, $applied_at_ms);
+                                             (26, $applied_at_ms), (27, $applied_at_ms), (28, $applied_at_ms),
+                                             (29, $applied_at_ms);
                                       """;
                 version.Parameters.AddWithValue(
                     "$applied_at_ms",
@@ -460,6 +462,31 @@ public sealed partial class HubDatabase
                             ALTER TABLE detection_days ADD COLUMN traces_analyzed INTEGER;
                             ALTER TABLE detection_days ADD COLUMN n_plus_one_threshold INTEGER;
                             ALTER TABLE detection_days ADD COLUMN n_plus_one_window_ms INTEGER;
+                            """;
+        await alter.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Version 29: each correlation episode's highest lift and lowest q-value across its copies,
+    ///     and the lift, q-value and approximation flag of its newest copy. NULL on a row an engine
+    ///     before 0.52.0 pushed, and the lifts also when the daemon's expected count was 0.
+    /// </summary>
+    private static async Task EnsureCorrelationStatisticsColumnsAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (await HasColumnAsync(connection, transaction, "correlation_episodes", "peak_lift", cancellationToken))
+            return;
+
+        await using var alter = connection.CreateCommand();
+        alter.Transaction = transaction;
+        alter.CommandText = """
+                            ALTER TABLE correlation_episodes ADD COLUMN peak_lift REAL;
+                            ALTER TABLE correlation_episodes ADD COLUMN last_lift REAL;
+                            ALTER TABLE correlation_episodes ADD COLUMN min_q_value REAL;
+                            ALTER TABLE correlation_episodes ADD COLUMN last_q_value REAL;
+                            ALTER TABLE correlation_episodes ADD COLUMN last_approximate INTEGER;
                             """;
         await alter.ExecuteNonQueryAsync(cancellationToken);
     }

@@ -2,7 +2,8 @@
 #
 # Inherits the bundled default ruleset (AWS keys, GitHub tokens, JWT, private
 # keys, and the rest) and adds one narrow allowlist, so `generic-api-key` stops
-# flagging the engine's finding signatures carried by the demo fixtures.
+# flagging the engine's finding signatures carried by the demo fixtures and the
+# episode `pair_key`s of the daemon correlation fixtures.
 #
 # A signature is `<finding_type>:<service>:<sanitized_endpoint>:<32-hex>`, a
 # deterministic SHA-256 prefix that operators copy out of `analyze --format
@@ -37,7 +38,13 @@ regexTarget = "line"
 # that bypass cannot reach hand-written code.
 paths = [
   '''tests/browser/demo/fixtures/.*\.json''',
+  '''PerfSentinelHub\.Tests/Fixtures/daemon-correlations-.*\.json''',
 ]
 regexes = [
   '''(?:n_plus_one_sql|n_plus_one_http|n_plus_one_messaging|redundant_sql|redundant_http|slow_sql|slow_http|slow_messaging|excessive_fanout|chatty_service|pool_saturation|serialized_calls):[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[0-9a-f]{32}''',
+  # A correlation episode as the engine serializes it: its `pair_key` is a 32-hex hash of the
+  # two endpoints, a public identifier like a signature, which `generic-api-key` reads as a key
+  # by name. The fixtures under PerfSentinelHub.Tests/Fixtures/daemon-correlations-*.json are
+  # the serializer output of a 0.52.0 daemon.
+  '''"id":"[0-9a-f]{32}","pair_key":"[0-9a-f]{32}","source":\{"finding_type":"[a-z_]+"''',
 ]

@@ -70,12 +70,17 @@ public static class CorrelationParser
             JsonRead.ReadLong(element, "peak_co_occurrences") is not { } peakCoOccurrences || peakCoOccurrences < 0 ||
             JsonRead.ReadLong(element, "last_co_occurrences") is not { } lastCoOccurrences || lastCoOccurrences < 0 ||
             !TryReadTraceId(element, "sample_trace_id", out var sampleTraceId) ||
-            !TryReadTraceId(element, "source_sample_trace_id", out var sourceSampleTraceId))
+            !TryReadTraceId(element, "source_sample_trace_id", out var sourceSampleTraceId) ||
+            !TryReadOptionalNumber(element, "peak_lift", 0, double.PositiveInfinity, out var peakLift) ||
+            !TryReadOptionalNumber(element, "last_lift", 0, double.PositiveInfinity, out var lastLift) ||
+            !TryReadOptionalNumber(element, "min_q_value", 0, 1, out var minQValue) ||
+            !TryReadOptionalNumber(element, "last_q_value", 0, 1, out var lastQValue) ||
+            !TryReadOptionalBool(element, "last_approximate", out var lastApproximate))
             return false;
 
         episode = new ParsedEpisode(id, pairKey, source, target, startedAtMs, lastSeenMs, endedAtMs, gapMs,
             peakConfidence, peakCoOccurrences, lastConfidence, lastCoOccurrences, ReadMedianLag(element),
-            sampleTraceId, sourceSampleTraceId);
+            sampleTraceId, sourceSampleTraceId, peakLift, lastLift, minQValue, lastQValue, lastApproximate);
         return true;
     }
 
@@ -121,6 +126,34 @@ public static class CorrelationParser
                lag >= 0
             ? lag
             : null;
+    }
+
+    // Absent or null is unknown: a daemon older than 0.52.0, an episode whose last row had no
+    // test output, or a lift the daemon left out because its expected count was 0. Present but
+    // not a finite number inside [min, max] is a figure the engine cannot have written, so the
+    // episode is refused.
+    private static bool TryReadOptionalNumber(JsonElement element, string name, double min, double max,
+        out double? value)
+    {
+        value = null;
+        if (!element.TryGetProperty(name, out var raw) || raw.ValueKind == JsonValueKind.Null)
+            return true;
+        if (raw.ValueKind != JsonValueKind.Number || !raw.TryGetDouble(out var number) ||
+            !double.IsFinite(number) || number < min || number > max)
+            return false;
+        value = number;
+        return true;
+    }
+
+    private static bool TryReadOptionalBool(JsonElement element, string name, out bool? value)
+    {
+        value = null;
+        if (!element.TryGetProperty(name, out var raw) || raw.ValueKind == JsonValueKind.Null)
+            return true;
+        if (raw.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            return false;
+        value = raw.GetBoolean();
+        return true;
     }
 
     private static bool TryReadTraceId(JsonElement element, string name, out string? traceId)

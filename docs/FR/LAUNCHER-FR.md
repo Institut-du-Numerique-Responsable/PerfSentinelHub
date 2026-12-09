@@ -302,8 +302,11 @@ daemon.
 Chaque ligne est une paire de findings qui n'ont pas cessé de se suivre, l'un se déclenchant
 quelques secondes après l'autre, telle que l'ont poussée les daemons qui ont `[daemon.correlation]`
 et `[daemon.hub_export]` actifs : le côté qui se déclenche en premier, celui qui le suit, le nombre
-d'épisodes de la paire sur la période, le dernier, marqué actif tant qu'il dure, son pic de
-confiance, le délai médian entre les deux et le daemon. Les lignes sont construites dans le
+d'épisodes de la paire sur la période, le dernier, marqué actif tant qu'il dure, son taux de
+déclenchement au pic, son lift au pic et sa q-value la plus basse, le délai médian entre les deux et
+le daemon. Une paire d'un daemon antérieur à perf-sentinel 0.52.0 n'a ni lift ni q-value, et affiche
+un tiret. Un lift affiche aussi un tiret quand le daemon n'attendait aucune co-occurrence pour la
+paire. Les lignes sont construites dans le
 navigateur à partir des épisodes de la période, mille au plus, et une ligne sous le tableau dit
 quand la lecture s'est arrêtée là. Une période, les dernières 24 heures par défaut, un service
 cherché des deux côtés, un daemon et un interrupteur "active now only" resserrent la liste.
@@ -320,8 +323,10 @@ nomme les types présents et chaque barre donnant sa durée au survol. La frise 
 au premier épisode de la paire, un peu avant, plutôt qu'au début de la période, pour qu'une semaine
 d'épisodes sur 180 jours ne se tasse pas dans ses derniers pixels, même quand l'un de ses services a eu un
 incident plus ancien dans la période : la frise ne montre que les incidents qu'elle atteint, et jusqu'à
-quatre repères datés se placent entre ses bouts. Vient ensuite la liste de ses épisodes : durée, pics et incidents que chacun recouvre, qui
-ouvrent l'écran des incidents sur cet incident. Analyse this window ouvre New analysis sur la
+quatre repères datés se placent entre ses bouts. Vient ensuite la liste de ses épisodes : durée, taux de déclenchement au pic, lift au pic, q-value la plus basse,
+pic de co-occurrences et incidents que chacun recouvre, qui ouvrent l'écran des incidents sur cet
+incident. Un ≈ après la q-value d'un épisode dit que le dernier test de la paire était approximatif.
+Analyse this window ouvre New analysis sur la
 fenêtre de l'épisode, élargie d'une minute de chaque côté, et sur le service du côté qui se
 déclenche en premier, comme le fait l'écran des incidents. Explain the last pair, affiché quand le
 Hub a un backend de traces, ouvre New analysis sur la trace d'un finding de la dernière

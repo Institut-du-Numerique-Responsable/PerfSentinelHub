@@ -18,9 +18,12 @@ public sealed partial class HubDatabase
                                         """;
 
     // The merge rule, so two copies converge in either order: the earliest start, the latest
-    // last co-occurrence and the highest peaks, the rolling values of the newer copy, an end
-    // kept once seen. The sides never change, they are what pair_key hashes. SQLite reads
-    // every column of the SET from the row as it was, so the order of the lines is free.
+    // last co-occurrence, the highest peaks and the lowest q-value, the rolling values of the
+    // newer copy, an end kept once seen. SQLite's multi-argument MIN and MAX return NULL as soon
+    // as one argument is, hence the COALESCE: a copy without a figure never erases a known peak
+    // or minimum. The rolling last_* columns follow the newer copy, null included.
+    // The sides never change, they are what pair_key hashes. SQLite reads every column of the
+    // SET from the row as it was, so the order of the lines is free.
     private const string EpisodeUpsert = $"""
                                           INSERT INTO correlation_episodes(
                                             id, source_id, pair_key, source_type, source_service, source_template,
@@ -29,7 +32,8 @@ public sealed partial class HubDatabase
                                             started_at_ms, last_seen_ms, ended_at_ms, gap_ms,
                                             peak_confidence, peak_co_occurrences, last_confidence, last_co_occurrences,
                                             median_lag_ms, sample_trace_id, source_sample_trace_id, first_seen_ms,
-                                            last_seen_hub_ms)
+                                            last_seen_hub_ms, peak_lift, last_lift, min_q_value, last_q_value,
+                                            last_approximate)
                                           VALUES (
                                             $id, $source_id, $pair_key, $source_type, $source_service, $source_template,
                                             $source_grouping, $source_grouping_value, $target_type, $target_service,
@@ -37,7 +41,8 @@ public sealed partial class HubDatabase
                                             $started_at_ms, $last_seen_ms, $ended_at_ms, $gap_ms,
                                             $peak_confidence, $peak_co_occurrences, $last_confidence,
                                             $last_co_occurrences, $median_lag_ms, $sample_trace_id,
-                                            $source_sample_trace_id, $observed_at, $observed_at)
+                                            $source_sample_trace_id, $observed_at, $observed_at, $peak_lift,
+                                            $last_lift, $min_q_value, $last_q_value, $last_approximate)
                                           ON CONFLICT(id, source_id) DO UPDATE SET
                                             started_at_ms = MIN(correlation_episodes.started_at_ms, excluded.started_at_ms),
                                             last_seen_ms = MAX(correlation_episodes.last_seen_ms, excluded.last_seen_ms),
@@ -58,6 +63,16 @@ public sealed partial class HubDatabase
                                               ELSE correlation_episodes.source_sample_trace_id END,
                                             gap_ms = CASE WHEN {EpisodeNewer}
                                               THEN excluded.gap_ms ELSE correlation_episodes.gap_ms END,
+                                            peak_lift = MAX(COALESCE(correlation_episodes.peak_lift, excluded.peak_lift),
+                                                            COALESCE(excluded.peak_lift, correlation_episodes.peak_lift)),
+                                            min_q_value = MIN(COALESCE(correlation_episodes.min_q_value, excluded.min_q_value),
+                                                              COALESCE(excluded.min_q_value, correlation_episodes.min_q_value)),
+                                            last_lift = CASE WHEN {EpisodeNewer}
+                                              THEN excluded.last_lift ELSE correlation_episodes.last_lift END,
+                                            last_q_value = CASE WHEN {EpisodeNewer}
+                                              THEN excluded.last_q_value ELSE correlation_episodes.last_q_value END,
+                                            last_approximate = CASE WHEN {EpisodeNewer}
+                                              THEN excluded.last_approximate ELSE correlation_episodes.last_approximate END,
                                             last_seen_hub_ms = excluded.last_seen_hub_ms;
                                           """;
 
@@ -78,7 +93,8 @@ public sealed partial class HubDatabase
                                                     ce.ended_at_ms IS NULL, ce.gap_ms, ce.peak_confidence,
                                                     ce.peak_co_occurrences, ce.last_confidence, ce.last_co_occurrences,
                                                     ce.median_lag_ms, ce.sample_trace_id, ce.source_sample_trace_id,
-                                                    ce.first_seen_ms, ce.last_seen_hub_ms
+                                                    ce.first_seen_ms, ce.last_seen_hub_ms, ce.peak_lift, ce.last_lift,
+                                                    ce.min_q_value, ce.last_q_value, ce.last_approximate
                                              FROM correlation_episodes AS ce
                                              WHERE ($source_ids IS NULL OR ce.source_id IN (SELECT value FROM json_each($source_ids)))
                                                AND ($service IS NULL OR ce.source_service = $service OR ce.target_service = $service)
@@ -174,6 +190,11 @@ public sealed partial class HubDatabase
         parameters.AddWithValue("$median_lag_ms", (object?)episode.MedianLagMs ?? DBNull.Value);
         parameters.AddWithValue("$sample_trace_id", (object?)episode.SampleTraceId ?? DBNull.Value);
         parameters.AddWithValue("$source_sample_trace_id", (object?)episode.SourceSampleTraceId ?? DBNull.Value);
+        parameters.AddWithValue("$peak_lift", (object?)episode.PeakLift ?? DBNull.Value);
+        parameters.AddWithValue("$last_lift", (object?)episode.LastLift ?? DBNull.Value);
+        parameters.AddWithValue("$min_q_value", (object?)episode.MinQValue ?? DBNull.Value);
+        parameters.AddWithValue("$last_q_value", (object?)episode.LastQValue ?? DBNull.Value);
+        parameters.AddWithValue("$last_approximate", (object?)episode.LastApproximate ?? DBNull.Value);
         parameters.AddWithValue(ObservedAtParameter, observedAtMs);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -245,11 +266,21 @@ public sealed partial class HubDatabase
             reader.GetInt64(19),
             reader.GetDouble(20),
             reader.GetInt64(21),
-            reader.IsDBNull(22) ? null : reader.GetDouble(22),
+            OptionalReal(reader, 22),
             OptionalText(reader, 23),
             OptionalText(reader, 24),
             reader.GetInt64(25),
-            reader.GetInt64(26));
+            reader.GetInt64(26),
+            OptionalReal(reader, 27),
+            OptionalReal(reader, 28),
+            OptionalReal(reader, 29),
+            OptionalReal(reader, 30),
+            reader.IsDBNull(31) ? null : reader.GetBoolean(31));
+    }
+
+    private static double? OptionalReal(SqliteDataReader reader, int ordinal)
+    {
+        return reader.IsDBNull(ordinal) ? null : reader.GetDouble(ordinal);
     }
 
     private static string? OptionalText(SqliteDataReader reader, int ordinal)

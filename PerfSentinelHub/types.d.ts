@@ -417,6 +417,12 @@ export interface Episode {
     last_confidence: number;
     last_co_occurrences: number;
     median_lag_ms: number | null;
+    /** Null when unknown: an engine older than 0.52.0, or a value the daemon left out. */
+    peak_lift: number | null;
+    last_lift: number | null;
+    min_q_value: number | null;
+    last_q_value: number | null;
+    last_approximate: boolean | null;
     sample_trace_id: string | null;
     source_sample_trace_id: string | null;
     first_seen_ms: number;
@@ -431,6 +437,10 @@ export interface CorrelationPair {
     episodes: Episode[];
     active: boolean;
     peak: number;
+    /** The highest `peak_lift` of the episodes, null when none carries one. */
+    peakLift: number | null;
+    /** The lowest `min_q_value` of the episodes, null when none carries one. */
+    minQ: number | null;
     last: Episode;
 }
 

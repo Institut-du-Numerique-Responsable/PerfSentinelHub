@@ -1479,30 +1479,46 @@
     /**
      * One row per pair and daemon, built from the episodes of one read, the pair whose last
      * episode was seen most recently first. A row keeps its episodes in the route's order,
-     * newest start first, and names the latest started one as its last.
+     * newest start first, and names the latest started one as its last. The pair's lift is its
+     * episodes' highest and its q-value their lowest, null when none of them carries one.
      * @param {Array<{source_id: string, pair_key: string, started_at_ms: number, last_seen_ms: number,
-     *     ended_at_ms: number | null, peak_confidence: number}>} episodes
+     *     ended_at_ms: number | null, peak_confidence: number, peak_lift?: number | null,
+     *     min_q_value?: number | null}>} episodes
      * @returns {Array<{key: string, source_id: string, pair_key: string, episodes: any[], active: boolean,
-     *     peak: number, last: any}>}
+     *     peak: number, peakLift: number | null, minQ: number | null, last: any}>}
      */
     function correlationPairs(episodes) {
-        /** @type {Map<string, {key: string, source_id: string, pair_key: string, episodes: any[], active: boolean, peak: number, last: any}>} */
+        /** @type {Map<string, {key: string, source_id: string, pair_key: string, episodes: any[], active: boolean, peak: number, peakLift: number | null, minQ: number | null, last: any}>} */
         const pairs = new Map();
         episodes.forEach(function (episode) {
             const key = episode.source_id + ':' + episode.pair_key;
             const pair = pairs.get(key) || {
                 key: key, source_id: episode.source_id, pair_key: episode.pair_key,
-                episodes: [], active: false, peak: 0, last: episode
+                episodes: [], active: false, peak: 0, peakLift: null, minQ: null, last: episode
             };
             pair.episodes.push(episode);
             pair.active = pair.active || episode.ended_at_ms == null;
             pair.peak = Math.max(pair.peak, episode.peak_confidence);
+            pair.peakLift = bound(Math.max, pair.peakLift, episode.peak_lift);
+            pair.minQ = bound(Math.min, pair.minQ, episode.min_q_value);
             if (episode.started_at_ms > pair.last.started_at_ms) pair.last = episode;
             pairs.set(key, pair);
         });
         return Array.from(pairs.values()).sort(function (a, b) {
             return b.last.last_seen_ms - a.last.last_seen_ms || (a.key < b.key ? -1 : 1);
         });
+    }
+
+    /**
+     * `pick` of two values where either may be unknown, null only when both are.
+     * @param {(a: number, b: number) => number} pick
+     * @param {number | null | undefined} a
+     * @param {number | null | undefined} b
+     * @returns {number | null}
+     */
+    function bound(pick, a, b) {
+        if (a == null) return b == null ? null : b;
+        return b == null ? a : pick(a, b);
     }
 
     /**
@@ -5536,6 +5552,25 @@
     }
 
     /**
+     * A correlation's q-value: three decimals, a bound under a thousandth, a dash when unknown.
+     * @param {number | null | undefined} q
+     * @returns {string}
+     */
+    function qValue(q) {
+        if (q == null) return '—';
+        return q < 0.001 ? '< ' + decimal('0.001') : decimal(q.toFixed(3));
+    }
+
+    /**
+     * A correlation's lift with one decimal, a dash when unknown.
+     * @param {number | null | undefined} lift
+     * @returns {string}
+     */
+    function liftValue(lift) {
+        return lift == null ? '—' : decimal(lift.toFixed(1));
+    }
+
+    /**
      * A number already written with a point, with the decimal comma in French.
      * @param {string | number} text
      * @returns {string}
@@ -6071,6 +6106,8 @@
         problemText,
         num,
         decimal,
+        liftValue,
+        qValue,
         pct,
         day,
         dateTime,

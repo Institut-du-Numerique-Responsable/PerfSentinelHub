@@ -34,6 +34,145 @@ public sealed class CorrelationParserTests
     }
 
     [Fact]
+    public void An_episode_carries_its_lift_and_q_values()
+    {
+        var episode = Assert.Single(Parse(EpisodeJson.Episode(EpisodeJson.Id(1))).Episodes);
+
+        Assert.Equal(4.2, episode.PeakLift);
+        Assert.Equal(3.9, episode.LastLift);
+        Assert.Equal(0.0004, episode.MinQValue);
+        Assert.Equal(0.001, episode.LastQValue);
+        Assert.False(episode.LastApproximate);
+    }
+
+    [Fact]
+    public void An_episode_from_an_older_daemon_has_no_test_figures()
+    {
+        var older = EpisodeJson.Episode(EpisodeJson.Id(1));
+        foreach (var key in new[] { "peak_lift", "last_lift", "min_q_value", "last_q_value", "last_approximate" })
+            older.Remove(key);
+
+        var import = Parse(older);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.MinQValue);
+        Assert.Null(episode.LastQValue);
+        Assert.Null(episode.LastApproximate);
+    }
+
+    // An episode whose last row had no test output: the peaks stay, the last_* keys are absent or null.
+    [Fact]
+    public void An_episode_whose_last_row_had_no_test_keeps_its_peaks_and_reads_the_rest_as_unknown()
+    {
+        var partial = EpisodeJson.Episode(EpisodeJson.Id(1));
+        partial.Remove("last_lift");
+        partial["last_q_value"] = null;
+        partial.Remove("last_approximate");
+
+        var import = Parse(partial);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(4.2, episode.PeakLift);
+        Assert.Equal(0.0004, episode.MinQValue);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.LastQValue);
+        Assert.Null(episode.LastApproximate);
+    }
+
+    private static async Task<ParsedEpisodeImport> ParseFixtureAsync(string name)
+    {
+        var payload = await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", name), TestContext.Current.CancellationToken);
+        return CorrelationParser.ParseImport(payload);
+    }
+
+    // The body the engine's own test of its payload serializes, as perf-sentinel 0.52.0 sends it.
+    [Fact]
+    public async Task A_body_a_daemon_serialized_carries_its_five_test_figures()
+    {
+        var import = await ParseFixtureAsync("daemon-correlations-0.52.0.json");
+
+        Assert.Equal("0.52.0", import.ProducerVersion);
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(3.0, episode.PeakLift);
+        Assert.Equal(3.0, episode.LastLift);
+        Assert.Equal(0.01, episode.MinQValue);
+        Assert.Equal(0.01, episode.LastQValue);
+        Assert.True(episode.LastApproximate);
+    }
+
+    // The daemon leaves the lift out when its expected count was 0, with p and q at 1 and the flag set.
+    [Fact]
+    public async Task A_body_without_a_lift_keeps_the_q_value_and_the_approximate_flag()
+    {
+        var import = await ParseFixtureAsync("daemon-correlations-0.52.0-no-lift.json");
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Equal(1.0, episode.MinQValue);
+        Assert.Equal(1.0, episode.LastQValue);
+        Assert.True(episode.LastApproximate);
+    }
+
+    [Fact]
+    public void The_bounds_of_the_test_figures_are_accepted()
+    {
+        var bounds = EpisodeJson.Episode(EpisodeJson.Id(1));
+        bounds["peak_lift"] = 0.0;
+        bounds["min_q_value"] = 1.0;
+
+        var import = Parse(bounds);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Equal(0.0, episode.PeakLift);
+        Assert.Equal(1.0, episode.MinQValue);
+    }
+
+    [Fact]
+    public void An_explicit_null_lift_or_approximation_reads_as_unknown()
+    {
+        var nulls = EpisodeJson.Episode(EpisodeJson.Id(1));
+        nulls["peak_lift"] = null;
+        nulls["last_lift"] = null;
+        nulls["last_approximate"] = null;
+
+        var import = Parse(nulls);
+
+        Assert.Equal(0, import.RejectedCount);
+        var episode = Assert.Single(import.Episodes);
+        Assert.Null(episode.PeakLift);
+        Assert.Null(episode.LastLift);
+        Assert.Null(episode.LastApproximate);
+    }
+
+    [Theory]
+    [InlineData("peak_lift", "-1")]
+    [InlineData("min_q_value", "1.5")]
+    [InlineData("last_q_value", "\"x\"")]
+    [InlineData("last_approximate", "1")]
+    [InlineData("last_lift", "-0.5")]
+    [InlineData("last_q_value", "-0.01")]
+    [InlineData("last_approximate", "\"false\"")]
+    public void A_test_figure_the_engine_cannot_have_written_rejects_its_episode(string field, string json)
+    {
+        var invalid = EpisodeJson.Episode(EpisodeJson.Id(2));
+        invalid[field] = JsonNode.Parse(json);
+
+        var import = Parse(EpisodeJson.Episode(EpisodeJson.Id(1)), invalid);
+
+        Assert.Equal(EpisodeJson.Id(1), Assert.Single(import.Episodes).Id);
+        Assert.Equal(1, import.RejectedCount);
+    }
+
+    [Fact]
     public void A_side_keeps_its_grouping_key_and_value()
     {
         var grouped = EpisodeJson.Episode(EpisodeJson.Id(1));

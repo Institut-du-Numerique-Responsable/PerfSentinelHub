@@ -39,6 +39,11 @@ internal static class EpisodeJson
             ["last_confidence"] = 0.88,
             ["last_co_occurrences"] = 37,
             ["median_lag_ms"] = 1200.0,
+            ["peak_lift"] = 4.2,
+            ["last_lift"] = 3.9,
+            ["min_q_value"] = 0.0004,
+            ["last_q_value"] = 0.001,
+            ["last_approximate"] = false,
             ["sample_trace_id"] = "4bf92f3577b34da6a3ce929d0e0e4736",
             ["source_sample_trace_id"] = "00f067aa0ba902b74bf92f3577b34da6",
             ["gap_ms"] = 600_000

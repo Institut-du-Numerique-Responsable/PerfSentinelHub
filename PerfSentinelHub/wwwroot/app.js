@@ -2500,7 +2500,8 @@
         ['subsystems', ['tls_configured', 'ack_enabled', 'ack_api_key_set', 'cors_allowed_origins',
             'archive_configured']],
         ['correlation', ['correlation_enabled', 'correlation_window_ms', 'correlation_lag_threshold_ms',
-            'correlation_min_co_occurrences', 'correlation_min_confidence', 'correlation_max_tracked_pairs']]
+            'correlation_min_co_occurrences', 'correlation_min_confidence', 'correlation_fdr_alpha',
+            'correlation_fdr_method', 'correlation_max_tracked_pairs']]
     ];
 
     /** The text key of what each setting costs when it is wrong. Two say enough by their name. */
@@ -2532,6 +2533,8 @@
         correlation_lag_threshold_ms: 'daemon.setting.correlation_lag_threshold_ms',
         correlation_min_co_occurrences: 'daemon.setting.correlation_min_co_occurrences',
         correlation_min_confidence: 'daemon.setting.correlation_min_confidence',
+        correlation_fdr_alpha: 'daemon.setting.correlation_fdr_alpha',
+        correlation_fdr_method: 'daemon.setting.correlation_fdr_method',
         correlation_max_tracked_pairs: 'daemon.setting.correlation_max_tracked_pairs',
         energy_source: 'daemon.setting.energy_source',
         api_version: 'daemon.setting.api_version',
@@ -6799,10 +6802,10 @@
     // ---------------------------------------------------- screen: correlations
 
     const CORRELATION_LIMIT = 1000;
-    const CORRELATION_COLUMNS = ['pair', 'episodes', 'last', 'peak', 'lag', 'source'];
-    const CORRELATION_COLUMNS_RIGHT = ['episodes', 'peak', 'lag'];
-    const EPISODE_COLUMNS = ['episode', 'lasted', 'peak_conf', 'peak_co', 'incidents', ''];
-    const EPISODE_COLUMNS_RIGHT = ['lasted', 'peak_conf', 'peak_co'];
+    const CORRELATION_COLUMNS = ['pair', 'episodes', 'last', 'peak', 'lift', 'q', 'lag', 'source'];
+    const CORRELATION_COLUMNS_RIGHT = ['episodes', 'peak', 'lift', 'q', 'lag'];
+    const EPISODE_COLUMNS = ['episode', 'lasted', 'peak_conf', 'lift', 'q', 'peak_co', 'incidents', ''];
+    const EPISODE_COLUMNS_RIGHT = ['lasted', 'peak_conf', 'lift', 'q', 'peak_co'];
     const STRIP_WIDTH = 640;
     const STRIP_KINDS = ['oom_kill', 'memory_saturation', 'restart', 'deploy', 'other'];
 
@@ -6998,6 +7001,8 @@
             el('td', {'data-align': 'right', class: 'table-mono', text: String(pair.episodes.length)}),
             episodeSpanCell(pair.last),
             el('td', {'data-align': 'right', class: 'table-mono', text: PSL.decimal(pair.peak.toFixed(2))}),
+            el('td', {'data-align': 'right', class: 'table-mono', text: PSL.liftValue(pair.peakLift)}),
+            el('td', {'data-align': 'right', class: 'table-mono', text: PSL.qValue(pair.minQ)}),
             el('td', {'data-align': 'right', class: 'table-mono', text: PSL.lagText(pair.last.median_lag_ms)}),
             el('td', {class: 'table-strong', text: sourceName(pair.source_id)})
         ]);
@@ -7277,6 +7282,8 @@
                     class: 'table-mono',
                     text: PSL.decimal(episode.peak_confidence.toFixed(2))
                 }),
+                el('td', {'data-align': 'right', class: 'table-mono', text: PSL.liftValue(episode.peak_lift)}),
+                episodeQCell(episode),
                 el('td', {'data-align': 'right', class: 'table-mono', text: String(episode.peak_co_occurrences)}),
                 el('td', {}, overlapped.length === 0
                     ? [el('span', {class: 'table-muted', text: t('correlations.no_incident')})]
@@ -7285,6 +7292,26 @@
             ]);
         });
         return el('table', {class: 'table'}, [el('thead', {}, [head]), el('tbody', {}, rows)]);
+    }
+
+    // A title shows to a pointer only, so the approximate marker also carries text a screen reader reads.
+    // Every q cell holds the marker, hidden when the test was not approximate, so the digits line up.
+    /**
+     * @param {Episode} episode
+     */
+    function episodeQCell(episode) {
+        const approximate = episode.last_approximate === true;
+        return el('td', {'data-align': 'right', class: 'table-mono'}, [
+            document.createTextNode(PSL.qValue(episode.min_q_value)),
+            el('span', {
+                class: 'q-approx',
+                'data-shown': approximate ? 'true' : null,
+                title: approximate ? t('correlations.approximate') : null,
+                'aria-hidden': 'true',
+                text: ' ≈'
+            }),
+            approximate ? el('span', {class: 'visually-hidden', text: ' ' + t('correlations.approximate')}) : null
+        ]);
     }
 
     /**

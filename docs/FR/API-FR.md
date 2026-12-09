@@ -35,11 +35,14 @@ au plus par requête. Chaque épisode est vérifié seul : un `id` et une `pair_
 hexadécimaux, un type de finding connu des deux côtés, un `started_at_ms` au plus égal à
 `last_seen_ms`, un `ended_at_ms` absent ou au moins égal au début, des confiances entre 0 et 1, un
 `gap_ms` positif, des nombres de co-occurrences d'au moins 0, et des identifiants de trace d'exemple
-de 64 caractères au plus quand ils sont présents. Un épisode invalide est compté dans `rejected` pendant que les autres sont enregistrés, et un lot sans
+de 64 caractères au plus quand ils sont présents. Les cinq champs de lift et de q-value (voir
+Corrélations plus bas) sont facultatifs, et un champ présent doit être un lift d'au moins 0, une
+q-value entre 0 et 1, ou un booléen. Un épisode invalide est compté dans `rejected` pendant que les autres sont enregistrés, et un lot sans
 aucun épisode valide est un `400`. Les copies d'un même épisode fusionnent dans n'importe quel
-ordre : le début le plus ancien, le `last_seen_ms` le plus récent et les pics les plus hauts
-l'emportent, les valeurs glissantes viennent de la copie la plus récente, et une fin est gardée une
-fois vue. Les refus se comptent sur `perf_sentinel_hub_correlation_import_rejected_total`.
+ordre : le début le plus ancien, le `last_seen_ms` le plus récent, les pics les plus hauts et le
+`min_q_value` le plus bas l'emportent, un chiffre absent ne remplace jamais un pic ou un minimum
+connu, les valeurs glissantes viennent de la copie la plus récente, et une fin est gardée une fois
+vue. Les refus se comptent sur `perf_sentinel_hub_correlation_import_rejected_total`.
 
 `POST /api/import/detections?source_id=<id>` accepte le registre de détections qu'un daemon en
 perf-sentinel 0.37.0 ou suivant pousse à côté de ses findings, une page sous la forme que sert
@@ -402,7 +405,16 @@ Hub.
 derniers à null pour un finding sans regroupement), `started_at_ms`, `last_seen_ms`,
 `ended_at_ms`, `gap_ms`, les pics `peak_confidence` et `peak_co_occurrences`, les dernières
 valeurs `last_confidence`, `last_co_occurrences` et `median_lag_ms`, et les deux traces d'exemple
-`source_sample_trace_id` et `sample_trace_id`. Le Hub ajoute `source_id`, `source_name`,
+`source_sample_trace_id` et `sample_trace_id`. Un daemon en perf-sentinel 0.52.0 ou suivant ajoute
+cinq valeurs : `peak_lift` et `last_lift`, combien de fois plus souvent que le hasard le second
+finding a suivi le premier, `min_q_value` et `last_q_value`, le taux de fausses découvertes auquel
+la paire serait publiée, et `last_approximate`, vrai quand le dernier test était approximatif.
+`peak_lift` est le plus haut que le Hub ait vu sur les envois de l'épisode et `min_q_value` le plus
+bas, et un envoi sans lift ni q-value n'efface jamais le pic ou le minimum enregistré. `last_lift`,
+`last_q_value` et `last_approximate` suivent la copie la plus récente, si bien qu'une copie plus
+récente sans chiffres les met à null. Les cinq clés sont toujours présentes, à null quand le daemon
+n'en a pas envoyé : un daemon antérieur à 0.52.0, ou, pour le lift, une paire dont le nombre attendu
+valait 0 (le test est alors marqué approximatif). Le Hub ajoute `source_id`, `source_name`,
 `ended_by`, et `first_seen_ms` et `last_seen_hub_ms` sur sa propre horloge. `ended_at_ms` vaut
 null tant que l'épisode dure. Un épisode ouvert dont le `last_seen_ms` est plus vieux que son
 `gap_ms` plus 15 minutes est servi comme terminé à son `last_seen_ms`, avec `ended_by` à `stale`,

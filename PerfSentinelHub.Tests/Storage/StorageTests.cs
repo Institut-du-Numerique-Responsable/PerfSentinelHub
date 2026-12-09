@@ -63,7 +63,7 @@ public sealed class StorageTests
         await using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT group_concat(version, ',') FROM (SELECT version FROM schema_migrations ORDER BY version);";
-        Assert.Equal("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+        Assert.Equal("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
             (string)(await command.ExecuteScalarAsync(cancellationToken))!);
     }
 
@@ -506,7 +506,7 @@ public sealed class StorageTests
                            """;
         Assert.Equal(
             "avoidable_gco2_high REAL,energy_models TEXT,traces_analyzed INTEGER,n_plus_one_threshold INTEGER,"
-            + "n_plus_one_window_ms INTEGER | ----- | 0 | 28 | 1",
+            + "n_plus_one_window_ms INTEGER | ----- | 0 | 29 | 1",
             (string)(await read.ExecuteScalarAsync(cancellationToken))!);
     }
 
