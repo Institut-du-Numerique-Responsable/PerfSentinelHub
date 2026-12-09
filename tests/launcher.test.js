@@ -905,12 +905,12 @@ test("a tick on a row that takes either action speaks for both, and so does one 
 test("a source the reader unticked is not written to after the rows are read again", () => {
     const ids = ["production-a", "production-b", "ci"];
     const ticks = {"production-b": {action: "ack", checked: false}};
-    const before = PSL.ackPlan(PSL.ackRows(carriedBy(ids), ackSources, IN_PRODUCTION), ticks, "known", "", ACK_NOW);
+    const before = PSL.ackPlan(PSL.ackRows(carriedBy(ids), ackSources, IN_PRODUCTION), ticks, "known", "intentional", "", ACK_NOW);
     assert.deepEqual(before.ack.map((row) => row.id), ["production-a"]);
     // That submit acked one source, which now reads Revoke. A second Acknowledge
     // must not reach the one the reader left out.
     const acked = carriedBy(ids, [ackOn("production-a")]);
-    const after = PSL.ackPlan(PSL.ackRows(acked, ackSources, IN_PRODUCTION), ticks, "known", "", ACK_NOW);
+    const after = PSL.ackPlan(PSL.ackRows(acked, ackSources, IN_PRODUCTION), ticks, "known", "intentional", "", ACK_NOW);
     assert.deepEqual(after.ack, []);
     assert.deepEqual(after.revoke.map((row) => row.id), ["production-a"]);
     assert.equal(after.blocker, "No checked source can take an ack.");
@@ -920,7 +920,7 @@ test("a source the reader unticked is not written to after the rows are read aga
 test("a checked row that takes either action counts for both buttons", () => {
     const rows = PSL.ackRows(carriedBy(["staging-a", "old", "fresh"]), ackSources, IN_STAGING);
     assert.deepEqual(rows.map((row) => row.action), ["ack", "either", "either"]);
-    const plan = PSL.ackPlan(rows, {fresh: {action: "either", checked: false}}, "known", "", ACK_NOW);
+    const plan = PSL.ackPlan(rows, {fresh: {action: "either", checked: false}}, "known", "other", "", ACK_NOW);
     assert.deepEqual(plan.ack.map((row) => row.id), ["staging-a", "old"]);
     assert.deepEqual(plan.revoke.map((row) => row.id), ["old"]);
     assert.equal(plan.blocker, null);
@@ -928,7 +928,7 @@ test("a checked row that takes either action counts for both buttons", () => {
     assert.equal(plan.sentence,
         "Acknowledge writes to 2 sources, with no expiry. Revoke asks 1 source to remove the ack, if there is one.");
     // Alone, it keeps Revoke ready while Acknowledge waits for its reason.
-    const alone = PSL.ackPlan(PSL.ackRows(carriedBy(["old"]), ackSources, null), {}, "", "", ACK_NOW);
+    const alone = PSL.ackPlan(PSL.ackRows(carriedBy(["old"]), ackSources, null), {}, "", null, "", ACK_NOW);
     assert.deepEqual(alone.ack.map((row) => row.id), ["old"]);
     assert.deepEqual(alone.revoke.map((row) => row.id), ["old"]);
     assert.equal(alone.blocker, "An ack needs a reason.");
@@ -936,32 +936,32 @@ test("a checked row that takes either action counts for both buttons", () => {
     assert.equal(alone.sentence, "An ack needs a reason. Revoke asks 1 source to remove the ack, if there is one.");
     // One row of unknown state is enough to hedge the whole list.
     const mixed = PSL.ackRows(carriedBy(["staging-a", "old"], [daemonAck]), ackSources, IN_STAGING);
-    assert.equal(PSL.ackPlan(mixed, {}, "", "", ACK_NOW).revoke.length, 2);
-    assert.match(PSL.ackPlan(mixed, {}, "", "", ACK_NOW).sentence, /Revoke asks 2 sources to remove the ack, if/);
+    assert.equal(PSL.ackPlan(mixed, {}, "", null, "", ACK_NOW).revoke.length, 2);
+    assert.match(PSL.ackPlan(mixed, {}, "", null, "", ACK_NOW).sentence, /Revoke asks 2 sources to remove the ack, if/);
 });
 
 test("Acknowledge waits for a checked source, a reason and an expiry the Hub would take", () => {
     const rows = PSL.ackRows(carriedBy(["production-a", "production-b"]), ackSources, IN_PRODUCTION);
-    assert.deepEqual(PSL.ackPlan(rows, {}, "  ", "", ACK_NOW), {
+    assert.deepEqual(PSL.ackPlan(rows, {}, "  ", null, "", ACK_NOW), {
         ack: rows, revoke: [], expiresAt: null,
         blocker: "An ack needs a reason.", blocked: true, sentence: "An ack needs a reason."
     });
-    const past = PSL.ackPlan(rows, {}, "known", "2026-09-19", ACK_NOW);
+    const past = PSL.ackPlan(rows, {}, "known", "other", "2026-09-19", ACK_NOW);
     assert.equal(past.blocker, "The expiry is in the past.");
     assert.equal(past.sentence, past.blocker);
     assert.equal(past.blocked, true);
-    assert.deepEqual(PSL.ackPlan(rows, {}, "known", "2026-09-30", ACK_NOW), {
+    assert.deepEqual(PSL.ackPlan(rows, {}, "known", "other", "2026-09-30", ACK_NOW), {
         ack: rows, revoke: [], expiresAt: "2026-09-30T23:59:59Z", blocker: null, blocked: false,
         sentence: "Acknowledge writes to 2 sources, until 2026-09-30T23:59:59Z."
     });
-    const one = PSL.ackPlan(rows, {"production-b": {action: "ack", checked: false}}, "known", "", ACK_NOW);
+    const one = PSL.ackPlan(rows, {"production-b": {action: "ack", checked: false}}, "known", "other", "", ACK_NOW);
     assert.equal(one.sentence, "Acknowledge writes to 1 source, with no expiry.");
     // Several candidates and no context: nothing is written until the reader ticks.
     const unticked = PSL.ackRows(carriedBy(["production-a", "staging-a"]), ackSources, null);
-    assert.equal(PSL.ackPlan(unticked, {}, "known", "", ACK_NOW).blocker, "No checked source can take an ack.");
-    const ticked = PSL.ackPlan(unticked, {"staging-a": {action: "ack", checked: true}}, "known", "", ACK_NOW);
+    assert.equal(PSL.ackPlan(unticked, {}, "known", "other", "", ACK_NOW).blocker, "No checked source can take an ack.");
+    const ticked = PSL.ackPlan(unticked, {"staging-a": {action: "ack", checked: true}}, "known", "other", "", ACK_NOW);
     assert.deepEqual(ticked.ack.map((row) => row.id), ["staging-a"]);
-    const none = PSL.ackPlan(PSL.ackRows(carriedBy(["edge"]), ackSources, null), {}, "known", "", ACK_NOW);
+    const none = PSL.ackPlan(PSL.ackRows(carriedBy(["edge"]), ackSources, null), {}, "known", "other", "", ACK_NOW);
     assert.equal(none.blocker, "No checked source can take an ack.");
     assert.equal(none.sentence, "No checked source can take an ack or a revoke.");
     assert.equal(none.blocked, true);
@@ -970,26 +970,59 @@ test("Acknowledge waits for a checked source, a reason and an expiry the Hub wou
 test("the sentence speaks for Revoke too, and reads as a refusal only when both buttons are dead", () => {
     const mixed = PSL.ackRows(carriedBy(["production-a", "production-b"], [ackOn("production-b")]),
         ackSources, IN_PRODUCTION);
-    const waiting = PSL.ackPlan(mixed, {}, "", "", ACK_NOW);
+    const waiting = PSL.ackPlan(mixed, {}, "", null, "", ACK_NOW);
     assert.equal(waiting.sentence, "An ack needs a reason. Revoke removes the ack on 1 source.");
     assert.equal(waiting.blocked, false);
-    assert.equal(PSL.ackPlan(mixed, {}, "known", "", ACK_NOW).sentence,
+    assert.equal(PSL.ackPlan(mixed, {}, "known", "other", "", ACK_NOW).sentence,
         "Acknowledge writes to 1 source, with no expiry. Revoke removes the ack on 1 source.");
     // A revoke needs no reason.
     const revocable = PSL.ackRows(carriedBy(["staging-a"], [daemonAck]), ackSources, null);
-    const revoke = PSL.ackPlan(revocable, {}, "", "", ACK_NOW);
+    const revoke = PSL.ackPlan(revocable, {}, "", null, "", ACK_NOW);
     assert.equal(revoke.sentence, "Revoke removes the ack on 1 source.");
     assert.equal(revoke.blocked, false);
     assert.deepEqual(revoke.revoke, revocable);
 });
 
 test("an ack body carries a trimmed reason, and an expiry only when one is set", () => {
-    assert.deepEqual(PSL.ackBody("ack", SIGNATURE, "  known flake ", null),
-        {signature: SIGNATURE, reason: "known flake"});
-    assert.deepEqual(PSL.ackBody("ack", SIGNATURE, "known", "2026-09-30T23:59:59Z"),
-        {signature: SIGNATURE, reason: "known", expires_at: "2026-09-30T23:59:59Z"});
-    // A revoke names the finding and nothing else.
-    assert.deepEqual(PSL.ackBody("revoke", SIGNATURE, "known", "2026-09-30T23:59:59Z"), {signature: SIGNATURE});
+    assert.deepEqual(PSL.ackBody("ack", SIGNATURE, "  known flake ", "other", null),
+        {signature: SIGNATURE, reason: "known flake", kind: "other"});
+    assert.deepEqual(PSL.ackBody("ack", SIGNATURE, "known", "other", "2026-09-30T23:59:59Z"),
+        {signature: SIGNATURE, reason: "known", kind: "other", expires_at: "2026-09-30T23:59:59Z"});
+});
+
+test("ackBody carries the kind of an ack and none of a revoke", () => {
+    for (const kind of ["false_positive", "intentional", "other"]) {
+        assert.equal(PSL.ackBody("ack", SIGNATURE, "known", kind, null).kind, kind);
+    }
+    // A revoke names the finding and nothing else, whatever the form still holds.
+    assert.deepEqual(PSL.ackBody("revoke", SIGNATURE, "known", "intentional", "2026-09-30T23:59:59Z"),
+        {signature: SIGNATURE});
+});
+
+test("ackPlan blocks an ack without a kind, after the source and the reason and before the expiry", () => {
+    const rows = PSL.ackRows(carriedBy(["production-a", "production-b"]), ackSources, IN_PRODUCTION);
+    assert.deepEqual(PSL.ackPlan(rows, {}, "known", null, "", ACK_NOW), {
+        ack: rows, revoke: [], expiresAt: null,
+        blocker: "An ack needs a kind.", blocked: true, sentence: "An ack needs a kind."
+    });
+    assert.equal(PSL.ackPlan(rows, {}, "known", "", "", ACK_NOW).blocker, "An ack needs a kind.");
+    // The reason is read first, an expiry in the past only once the kind is there.
+    assert.equal(PSL.ackPlan(rows, {}, "  ", null, "", ACK_NOW).blocker, "An ack needs a reason.");
+    assert.equal(PSL.ackPlan(rows, {}, "known", null, "2026-09-19", ACK_NOW).blocker, "An ack needs a kind.");
+    assert.equal(PSL.ackPlan(rows, {}, "known", "other", "2026-09-19", ACK_NOW).blocker, "The expiry is in the past.");
+    const unticked = PSL.ackRows(carriedBy(["production-a", "staging-a"]), ackSources, null);
+    assert.equal(PSL.ackPlan(unticked, {}, "known", null, "", ACK_NOW).blocker, "No checked source can take an ack.");
+});
+
+test("ackPlan does not ask a revoke for a kind", () => {
+    const revocable = PSL.ackRows(carriedBy(["staging-a"], [daemonAck]), ackSources, null);
+    const without = PSL.ackPlan(revocable, {}, "", null, "", ACK_NOW);
+    const withKind = PSL.ackPlan(revocable, {}, "", "other", "", ACK_NOW);
+    assert.deepEqual(without.revoke, revocable);
+    assert.deepEqual(without.revoke, withKind.revoke);
+    assert.equal(without.blocked, false);
+    assert.equal(without.sentence, "Revoke removes the ack on 1 source.");
+    assert.equal(without.sentence, withKind.sentence);
 });
 
 test("an expiry date becomes the end of that day in UTC", () => {

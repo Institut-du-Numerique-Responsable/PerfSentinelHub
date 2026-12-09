@@ -6744,6 +6744,21 @@ a.chip {
     color: var(--text-2);
 }
 
+/* The kind of an ack, once a reason is typed and no kind is picked: the same red as an invalid field. */
+.share-group[aria-invalid="true"] .choice:not(:hover) {
+    border-color: var(--crit-fg);
+}
+
+/* A group the form does not ask for, as the kind is while only a revoke is ticked. */
+.share-group:disabled .choice {
+    cursor: default;
+    opacity: .55;
+}
+
+.share-group:disabled .choice:hover {
+    border-color: var(--border-2);
+}
+
 .period-row {
     display: flex;
     flex-wrap: wrap;

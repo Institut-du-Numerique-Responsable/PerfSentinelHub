@@ -2066,17 +2066,20 @@
      * what keeps Acknowledge dead, while a revoke needs a checked row and nothing
      * else. `blocked` is true only when neither button can be pressed, so the
      * sentence never reads as a refusal beside a button that is ready. A checked
-     * row that takes `either` action counts for both buttons.
+     * row that takes `either` action counts for both buttons. An ack is read in
+     * this order: a source, a reason, a kind, then the expiry. A revoke asks for
+     * none of the last three.
      * @param {Array<{id: string, action: string, checked: boolean}>} rows
      * @param {Record<string, {action: string, checked: boolean}> | null | undefined} ticks
      * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind one of the ack kinds, null until the reader picks one
      * @param {string | null | undefined} expiryValue
      * @param {number} nowMs
      * @returns {{ack: Array<{id: string, action: string, checked: boolean}>,
      *   revoke: Array<{id: string, action: string, checked: boolean}>, expiresAt: string | null,
      *   blocker: string | null, blocked: boolean, sentence: string}}
      */
-    function ackPlan(rows, ticks, reason, expiryValue, nowMs) {
+    function ackPlan(rows, ticks, reason, kind, expiryValue, nowMs) {
         /**
          * @param {string} action
          * @returns {Array<{id: string, action: string, checked: boolean}>}
@@ -2094,6 +2097,7 @@
         let blocker = null;
         if (ack.length === 0) blocker = t('ack.plan.no_ack_source');
         else if (String(reason || '').trim() === '') blocker = t('ack.plan.no_reason');
+        else if (!kind) blocker = t('ack.plan.no_kind');
         else {
             try {
                 expiresAt = ackExpiry(expiryValue, nowMs);
@@ -2131,13 +2135,14 @@
      * @param {'ack' | 'revoke'} action
      * @param {string} signature
      * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind
      * @param {string | null | undefined} expiresAt
-     * @returns {{signature: string, reason?: string, expires_at?: string}}
+     * @returns {{signature: string, reason?: string, kind?: string | null, expires_at?: string}}
      */
-    function ackBody(action, signature, reason, expiresAt) {
+    function ackBody(action, signature, reason, kind, expiresAt) {
         if (action === 'revoke') return {signature: signature};
-        /** @type {{signature: string, reason: string, expires_at?: string}} */
-        const body = {signature: signature, reason: String(reason || '').trim()};
+        /** @type {{signature: string, reason: string, kind?: string | null, expires_at?: string}} */
+        const body = {signature: signature, reason: String(reason || '').trim(), kind: kind};
         if (expiresAt) body.expires_at = expiresAt;
         return body;
     }

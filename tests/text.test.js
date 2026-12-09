@@ -629,9 +629,11 @@ test("an ack's expiry reads in the shown language", () => {
         assert.equal(PSL.ackExpiry("2026-11-30", now), "2026-11-30T23:59:59Z");
         assert.equal(PSL.ackExpiryLine("", now), "Sans date : l'acquittement est permanent.");
         assert.equal(PSL.ackExpiryLine("2026-11-30", now), "Valable jusqu'au 2026-11-30 23:59:59 UTC.");
-        const plan = PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", "", now);
+        const plan = PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", "other", "", now);
         assert.equal(plan.sentence, "Acquitter écrit sur 1 source, sans échéance.");
-        assert.equal(PSL.ackPlan([], {}, "", "", now).sentence, "Aucune source cochée ne peut recevoir d'acquittement ni de révocation.");
+        assert.equal(PSL.ackPlan([{id: "a", action: "ack", checked: true}], {}, "wait", null, "", now).blocker,
+            "Un acquittement demande un type.");
+        assert.equal(PSL.ackPlan([], {}, "", null, "", now).sentence, "Aucune source cochée ne peut recevoir d'acquittement ni de révocation.");
     });
 });
 

@@ -444,6 +444,9 @@ export interface CorrelationPair {
     last: Episode;
 }
 
+/** What an ack says about the detector, `AckKinds` of the Hub: the only values its relay takes. */
+export type AckKind = "false_positive" | "intentional" | "other";
+
 /** A source row of the ack page, as `PSL.ackRows` builds it. */
 export interface AckRow {
     id: string;

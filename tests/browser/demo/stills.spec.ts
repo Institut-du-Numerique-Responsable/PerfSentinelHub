@@ -98,6 +98,11 @@ test("acknowledging a finding", async ({page}, info) => {
     await expect(rows.filter({hasText: "Billing staging"}))
         .toContainText("The Hub holds no ack credential");
     await page.locator("#ack-reason").fill("Known, the batched query ships with the order service.");
+    // An ack has no default kind: until one is picked the group is invalid and says why.
+    await expect(page.locator("#ack-kind")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#ack-sentence")).toContainText("An ack needs a kind.");
+    await page.locator("#ack-kind-intentional").check();
+    await expect(page.locator("#ack-kind")).not.toHaveAttribute("aria-invalid", /.*/);
     // A month out, computed rather than written: the field refuses a day already
     // over, and an empty form would photograph its blocker instead of its plan.
     await page.locator("#ack-expiry").fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));

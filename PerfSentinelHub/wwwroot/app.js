@@ -170,6 +170,7 @@
      * @typedef {object} AckState
      * @property {string} signature
      * @property {string} reason
+     * @property {import('../types').AckKind | null} kind null until the reader picks one: an ack has no default
      * @property {string} expiry
      * @property {Array<{ok: boolean, text: string}>} lines
      * @property {Record<string, {action: string, checked: boolean}>} checked
@@ -7516,6 +7517,8 @@
     // ------------------------------------------------- screen: ack one finding
 
     const ACK_WINDOW_DAYS = 7;
+    /** What an ack says about the detector, in the order the form lists them. The Hub refuses any other. */
+    const ACK_KINDS = ['false_positive', 'intentional', 'other'];
 
     /**
      * Reads the finding the link names, and the sources again, since they say
@@ -7527,7 +7530,7 @@
         const route = PSL.readAckRoute(location.hash);
         if (!route) return;
         if (!afterSubmit) {
-            state.ack = {signature: route.signature, reason: '', expiry: '', lines: [], checked: {}};
+            state.ack = {signature: route.signature, reason: '', kind: null, expiry: '', lines: [], checked: {}};
             render();
         }
         const ack = state.ack;
@@ -7701,7 +7704,7 @@
      */
     function ackPlanNow(rows) {
         const ack = state.ack;
-        return PSL.ackPlan(rows, ack.checked, ack.reason, ack.expiry, Date.now());
+        return PSL.ackPlan(rows, ack.checked, ack.reason, ack.kind, ack.expiry, Date.now());
     }
 
     /**
@@ -7718,6 +7721,58 @@
         revoke.disabled = busy || plan.revoke.length === 0;
         sentence.textContent = busy ? t('ack.writing') : plan.sentence;
         sentence.setAttribute('data-blocked', !busy && plan.blocked ? 'true' : 'false');
+        updateAckKind(plan);
+    }
+
+    /**
+     * The kind is asked of an ack and never of a revoke, so the group waits while the ticked rows
+     * are revokes alone. While the missing kind is what keeps Acknowledge dead, the group is marked
+     * invalid and described by its own message.
+     * @param {ReturnType<typeof ackPlanNow>} plan
+     */
+    function updateAckKind(plan) {
+        const group = /** @type {HTMLFieldSetElement | null} */ (document.getElementById('ack-kind'));
+        const message = document.getElementById('ack-kind-error');
+        if (!group || !message) return;
+        const missing = plan.blocker === t('ack.plan.no_kind');
+        group.disabled = plan.ack.length === 0 && plan.revoke.length > 0;
+        if (missing) {
+            group.setAttribute('aria-invalid', 'true');
+            group.setAttribute('aria-describedby', 'ack-kind-error');
+        } else {
+            group.removeAttribute('aria-invalid');
+            group.removeAttribute('aria-describedby');
+        }
+        message.hidden = !missing;
+    }
+
+    /**
+     * What the ack says about the detector: three radios, none ticked, so the reader has to say it.
+     * @param {AckRow[]} rows
+     */
+    function ackKindField(rows) {
+        const ack = state.ack;
+        const choices = ACK_KINDS.map(function (/** @type {import('../types').AckKind} */ kind) {
+            const input = el('input', {
+                type: 'radio', name: 'ack-kind', id: 'ack-kind-' + kind, value: kind, required: '',
+                'aria-describedby': 'ack-kind-line-' + kind
+            });
+            input.checked = ack.kind === kind;
+            input.addEventListener('change', function () {
+                ack.kind = kind;
+                updateAckButtons(rows);
+            });
+            return el('label', {class: 'choice'}, [input,
+                el('span', {class: 'choice-name', text: t('ack.kind.' + kind)}),
+                el('span', {class: 'choice-line', id: 'ack-kind-line-' + kind, text: t('ack.kind.' + kind + '_gloss')})]);
+        });
+        return el('div', {class: 'field'}, [
+            el('fieldset', {class: 'share-group', id: 'ack-kind', role: 'radiogroup'}, [
+                cardLegend(t('ack.field.kind'), t('ack.field.kind_gloss')),
+                el('div', {class: 'choice-list'}, choices)
+            ]),
+            el('p', {class: 'tfield-error', id: 'ack-kind-error', hidden: '', text: t('ack.plan.no_kind')})
+        ]);
     }
 
     /**
@@ -7781,6 +7836,7 @@
         }
         return el('form', {class: 'card params-panel'}, [
             field(t('ack.field.reason'), reason, t('ack.field.reason_gloss')),
+            ackKindField(rows),
             field(t('ack.field.expires'), expiry, t('ack.field.expires_gloss')),
             expiryLine,
             el('div', {class: 'field sources-wrap'}, [ackSourcesTable(rows)]),
@@ -7915,7 +7971,7 @@
         const plan = ackPlanNow(rows);
         const targets = action === 'revoke' ? plan.revoke : plan.ack;
         if (ack.busy || targets.length === 0 || (action === 'ack' && plan.blocker)) return;
-        const body = PSL.ackBody(action, ack.signature, ack.reason, plan.expiresAt);
+        const body = PSL.ackBody(action, ack.signature, ack.reason, ack.kind, plan.expiresAt);
         ack.busy = true;
         updateAckButtons(rows);
 
