@@ -90,18 +90,22 @@ qui se déclenchent sans cesse l'un après l'autre dans le délai réglé sur le
 daemon, ce qui ne dit pas que l'un provoque l'autre.
 
 Depuis perf-sentinel 0.52.0, un daemon ne publie une paire que si sa q-value vaut au plus son
-`fdr_alpha`, 0,05 par défaut. Une paire d'un daemon plus ancien était publiée sur un plancher de
-son taux de déclenchement, 0,7 par défaut, et ne porte ni lift ni q-value, ce que l'écran affiche
-comme un tiret. Le Hub montre trois chiffres :
+`fdr_alpha`, 0,05 par défaut, et que la paire a coïncidé au moins `min_co_occurrences` fois, 5 par
+défaut (un `min_confidence` au-dessus de 0, déprécié, ajoute encore un plancher au taux de
+déclenchement). Une paire d'un daemon plus ancien était publiée sur un plancher de son taux de
+déclenchement, 0,7 par défaut, et ne porte ni lift ni q-value, ce que l'écran affiche comme un
+tiret. Un lift manque aussi quand le daemon n'attendait aucune co-occurrence pour la paire, et il
+marque alors le test approximatif. Le Hub montre trois chiffres :
 
 - le taux de déclenchement (`confidence`) est la part des occurrences du premier finding que le
   second a suivies dans le délai ;
 - le lift est le nombre de co-occurrences vues divisé par le nombre que le daemon attend si les deux
-  findings se déclenchaient indépendamment, donc 1 est ce que donne le hasard et 4 est quatre fois
-  plus ;
+  findings se déclenchaient indépendamment dans chaque strate de 30 s, donc 1 est ce que donne le
+  hasard et 4 est quatre fois plus ;
 - la q-value est le taux de fausses découvertes auquel la paire serait publiée : à 0,05, au plus
   environ une paire sur vingt parmi celles publiées à ce niveau est attendue comme une
-  coïncidence.
+  coïncidence, au sein d'un seul instantané de la fenêtre du daemon et sous les conditions que
+  donnent les limites du moteur, liées plus bas.
 
 Un épisode garde le lift le plus haut et la q-value la plus basse de ses envois, et l'écran des
 corrélations montre, pour une paire, le plus haut et la plus basse de ses épisodes. Un ≈ après la

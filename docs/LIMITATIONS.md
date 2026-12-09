@@ -80,17 +80,22 @@ firing within the daemon's configured lag of each other, which does not say
 that one provokes the other.
 
 Since perf-sentinel 0.52.0 a daemon publishes a pair only when its q-value is at most its
-`fdr_alpha`, 0.05 by default. A pair from an older daemon was published on a floor on its trigger
-rate, 0.7 by default, and carries no lift and no q-value, which the screen shows as a dash. The Hub
-shows three figures:
+`fdr_alpha`, 0.05 by default, and the pair co-occurred at least `min_co_occurrences` times, 5 by
+default (a `min_confidence` above 0, deprecated, still adds a floor on the trigger rate). A pair
+from an older daemon was published on a floor on its trigger rate, 0.7 by default, and carries no
+lift and no q-value, which the screen shows as a dash. A lift is also missing when the daemon
+expected no co-occurrence for the pair, and it then marks the test approximate. The Hub shows three
+figures:
 
 - the trigger rate (`confidence`) is the share of the first finding's occurrences that the second
   one followed within the lag;
 - the lift is the number of co-occurrences seen divided by the number the daemon expects if the two
-  findings fired independently, so 1 is what chance gives and 4 is four times more;
+  findings fired independently within each 30 s stratum, so 1 is what chance gives and 4 is four
+  times more;
 - the q-value is the false discovery rate at which the pair would be published: at 0.05, no more
   than about one pair in twenty among those published at that level is expected to be a
-  coincidence.
+  coincidence, within one snapshot of the daemon's window and under the conditions the engine's
+  limitations give, linked below.
 
 An episode keeps the highest lift and the lowest q-value of its pushes, and the correlations screen
 shows a pair's highest and lowest over its episodes. A ≈ after the q-value of an episode says the

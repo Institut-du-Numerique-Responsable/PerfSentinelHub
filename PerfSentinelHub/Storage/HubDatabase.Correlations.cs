@@ -20,7 +20,8 @@ public sealed partial class HubDatabase
     // The merge rule, so two copies converge in either order: the earliest start, the latest
     // last co-occurrence, the highest peaks and the lowest q-value, the rolling values of the
     // newer copy, an end kept once seen. SQLite's multi-argument MIN and MAX return NULL as soon
-    // as one argument is, hence the COALESCE: a copy without a figure never erases a known one.
+    // as one argument is, hence the COALESCE: a copy without a figure never erases a known peak
+    // or minimum. The rolling last_* columns follow the newer copy, null included.
     // The sides never change, they are what pair_key hashes. SQLite reads every column of the
     // SET from the row as it was, so the order of the lines is free.
     private const string EpisodeUpsert = $"""
@@ -265,7 +266,7 @@ public sealed partial class HubDatabase
             reader.GetInt64(19),
             reader.GetDouble(20),
             reader.GetInt64(21),
-            reader.IsDBNull(22) ? null : reader.GetDouble(22),
+            OptionalReal(reader, 22),
             OptionalText(reader, 23),
             OptionalText(reader, 24),
             reader.GetInt64(25),

@@ -280,7 +280,8 @@ other, as the daemons with `[daemon.correlation]` and `[daemon.hub_export]` on p
 that fires first, the one that follows it, how many episodes the pair had in the range, the last
 one, marked active while it runs, its peak trigger rate, its peak lift and its lowest q-value, the
 median lag between the two and the daemon. A pair from a daemon older than perf-sentinel 0.52.0 has
-no lift and no q-value, and shows a dash. The rows are built in the browser from the episodes of the
+no lift and no q-value, and shows a dash. A lift also shows a dash when the daemon expected no
+co-occurrence for the pair. The rows are built in the browser from the episodes of the
 range, a thousand at most, and a line under the table says when the read stopped there. A range, the last 24 hours by default, a
 service matched on either side, a daemon and an "active now only" switch narrow the list.
 
@@ -295,7 +296,7 @@ or a deploy blue, any other grey), a legend under it naming the kinds shown and 
 episode, a little before, rather than at the range's start, so a week of episodes in 180 days is
 not crushed into its last pixels, even when one of its services had an older incident in the range: the
 strip only shows the incidents it reaches, and up to four dated marks sit between
-its ends. Then comes the list of its episodes: span, duration, peak trigger rate, lift and q-value,
+its ends. Then comes the list of its episodes: span, duration, peak trigger rate, peak lift, lowest q-value,
 peak co-occurrences and the incidents each one overlaps, which open the incidents screen on that
 incident. A ≈ after an episode's q-value says the latest test of the pair was approximate. Analyse
 this window opens New analysis on the

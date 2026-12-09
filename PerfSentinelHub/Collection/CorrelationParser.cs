@@ -128,9 +128,10 @@ public static class CorrelationParser
             : null;
     }
 
-    // Absent or null is unknown: a daemon older than 0.52.0, or an episode whose last row had no
-    // test output. Present but not a finite number inside [min, max] is a figure the engine
-    // cannot have written, so the episode is refused.
+    // Absent or null is unknown: a daemon older than 0.52.0, an episode whose last row had no
+    // test output, or a lift the daemon left out because its expected count was 0. Present but
+    // not a finite number inside [min, max] is a figure the engine cannot have written, so the
+    // episode is refused.
     private static bool TryReadOptionalNumber(JsonElement element, string name, double min, double max,
         out double? value)
     {

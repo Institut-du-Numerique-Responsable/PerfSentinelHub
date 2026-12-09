@@ -36,8 +36,9 @@ ids of at most 64 characters when present. The five lift and q-value fields (see
 are optional, and one that is present must be a lift of 0 or more, a q-value between 0 and 1, or a
 boolean. An invalid one is counted in `rejected` while the others land, and a
 batch with none valid is a `400`. Copies of one episode merge in any order: the earliest start, the
-latest `last_seen_ms`, the highest peaks and the lowest q-value win, the rolling values come from the
-newer copy, and an end is kept once seen. Refusals count on `perf_sentinel_hub_correlation_import_rejected_total`.
+latest `last_seen_ms`, the highest peaks and the lowest `min_q_value` win, an absent figure never
+replaces a known peak or minimum, the rolling values come from the newer copy, and an end is kept
+once seen. Refusals count on `perf_sentinel_hub_correlation_import_rejected_total`.
 
 `POST /api/import/detections?source_id=<id>` accepts the detection ledger a daemon on
 perf-sentinel 0.37.0 or later pushes beside its findings, one page in the shape
@@ -374,10 +375,12 @@ A daemon on perf-sentinel 0.52.0 or later adds five values: `peak_lift` and `las
 times more often than chance the second finding followed the first, `min_q_value` and
 `last_q_value`, the false discovery rate at which the pair would be published, and
 `last_approximate`, true when the latest test was approximate. `peak_lift` is the highest the Hub
-has seen over the pushes of the episode and `min_q_value` the lowest, and a push without a value
-never erases one it knows. `last_lift`, `last_q_value` and `last_approximate` follow the
-most recent copy. The five keys are always there, `null` on an episode a daemon older than 0.52.0
-pushed. The Hub adds `source_id`, `source_name`, `ended_by`, and `first_seen_ms` and
+has seen over the pushes of the episode and `min_q_value` the lowest, and a push without a lift or
+a q-value never erases the stored peak or minimum. `last_lift`, `last_q_value` and
+`last_approximate` follow the most recent copy, so a newer copy without figures sets them to
+`null`. The five keys are always there, `null` when the daemon sent none: a daemon older than
+0.52.0, or, for the lift, a pair whose expected count was 0 (the daemon then marks the test
+approximate). The Hub adds `source_id`, `source_name`, `ended_by`, and `first_seen_ms` and
 `last_seen_hub_ms` on its own clock. `ended_at_ms` is null while the episode runs. An open episode whose
 `last_seen_ms` is older than its `gap_ms` plus 15 minutes is served as ended at its
 `last_seen_ms` with `ended_by` set to `stale`, most likely a daemon stopped before it could close

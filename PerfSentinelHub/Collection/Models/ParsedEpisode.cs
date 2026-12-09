@@ -15,7 +15,9 @@ public sealed record EpisodeSide(
 ///     One period during which a pair of findings kept following each other, as its
 ///     daemon cut it. The daemon is the author: the Hub merges copies and re-derives nothing.
 ///     The five trailing test figures are null from a daemon older than 0.52.0, and the
-///     <c>Last*</c> ones also when the episode's last row had no test output.
+///     <c>Last*</c> ones also when the episode's last row had no test output. The lifts are
+///     also null when the daemon's expected count was 0, next to a known q-value and an
+///     approximate test.
 /// </summary>
 public sealed record ParsedEpisode(
     string Id,

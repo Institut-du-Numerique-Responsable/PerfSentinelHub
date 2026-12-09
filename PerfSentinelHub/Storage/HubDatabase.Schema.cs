@@ -469,7 +469,7 @@ public sealed partial class HubDatabase
     /// <summary>
     ///     Version 29: each correlation episode's highest lift and lowest q-value across its copies,
     ///     and the lift, q-value and approximation flag of its newest copy. NULL on a row an engine
-    ///     before 0.52.0 pushed.
+    ///     before 0.52.0 pushed, and the lifts also when the daemon's expected count was 0.
     /// </summary>
     private static async Task EnsureCorrelationStatisticsColumnsAsync(
         SqliteConnection connection,
