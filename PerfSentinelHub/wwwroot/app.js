@@ -7295,6 +7295,7 @@
     }
 
     // A title shows to a pointer only, so the approximate marker also carries text a screen reader reads.
+    // Every q cell holds the marker, hidden when the test was not approximate, so the digits line up.
     /**
      * @param {Episode} episode
      */
@@ -7302,7 +7303,13 @@
         const approximate = episode.last_approximate === true;
         return el('td', {'data-align': 'right', class: 'table-mono'}, [
             document.createTextNode(PSL.qValue(episode.min_q_value)),
-            approximate ? el('span', {title: t('correlations.approximate'), 'aria-hidden': 'true', text: ' ≈'}) : null,
+            el('span', {
+                class: 'q-approx',
+                'data-shown': approximate ? 'true' : null,
+                title: approximate ? t('correlations.approximate') : null,
+                'aria-hidden': 'true',
+                text: ' ≈'
+            }),
             approximate ? el('span', {class: 'visually-hidden', text: ' ' + t('correlations.approximate')}) : null
         ]);
     }

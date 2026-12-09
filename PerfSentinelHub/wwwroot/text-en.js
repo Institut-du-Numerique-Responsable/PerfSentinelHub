@@ -1110,9 +1110,9 @@
         'correlations.col.episode': 'Episode',
         'correlations.col.lasted': 'Lasted',
         'correlations.col.peak_conf': 'Peak trigger rate',
-        'correlations.approximate': 'Approximate: the test\'s assumptions are stretched for this pair.',
         'correlations.col.peak_co': 'Peak co-occ.',
         'correlations.col.incidents': 'Incidents',
+        'correlations.approximate': 'The latest test of this pair was approximate: its assumptions are stretched.',
         'correlations.overline': '// correlations',
         'correlations.title': 'Findings that keep following each other',
         'correlations.sub': 'Each pair is a finding that, again and again, fires within seconds after another one. '

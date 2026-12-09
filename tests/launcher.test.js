@@ -1678,10 +1678,13 @@ test("a pair keeps the highest lift and the lowest q-value of its episodes", () 
         episode({peak_lift: 3, min_q_value: 0.01}),
         episode({started_at_ms: 2_000_000, peak_lift: 5, min_q_value: null}),
         episode({pair_key: "d".repeat(32), peak_lift: null, min_q_value: null}),
-        episode({pair_key: "e".repeat(32)})
+        episode({pair_key: "e".repeat(32)}),
+        episode({pair_key: "f".repeat(32), peak_lift: 0, min_q_value: 0}),
+        episode({pair_key: "f".repeat(32), started_at_ms: 2_000_000, peak_lift: null, min_q_value: 0.2})
     ]);
     assert.deepEqual(pairs.map((pair) => [pair.pair_key[0], pair.peakLift, pair.minQ]),
-        [["a", 5, 0.01], ["d", null, null], ["e", null, null]], "a pushed episode older than 0.52.0 carries neither");
+        [["a", 5, 0.01], ["d", null, null], ["e", null, null], ["f", 0, 0]],
+        "a pushed episode older than 0.52.0 carries neither, and a 0 is a value kept");
 });
 
 test("a q-value or a lift reads as a dash when unknown, a q-value as a bound below a thousandth", () => {

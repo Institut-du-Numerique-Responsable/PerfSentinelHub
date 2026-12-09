@@ -1100,6 +1100,11 @@ a.shell-identity[aria-current="page"] {
     font-family: var(--font-mono);
 }
 
+/* Held in every q cell so the digits line up, shown only where the latest test was approximate. */
+.q-approx:not([data-shown]) {
+    visibility: hidden;
+}
+
 /* A sortable column head reads as the header it replaces, plus its arrow: one
    for the sorted column, both, muted, for the others. */
 .sort-head {

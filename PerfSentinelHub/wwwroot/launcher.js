@@ -1499,18 +1499,26 @@
             pair.episodes.push(episode);
             pair.active = pair.active || episode.ended_at_ms == null;
             pair.peak = Math.max(pair.peak, episode.peak_confidence);
-            if (episode.peak_lift != null) {
-                pair.peakLift = pair.peakLift == null ? episode.peak_lift : Math.max(pair.peakLift, episode.peak_lift);
-            }
-            if (episode.min_q_value != null) {
-                pair.minQ = pair.minQ == null ? episode.min_q_value : Math.min(pair.minQ, episode.min_q_value);
-            }
+            pair.peakLift = bound(Math.max, pair.peakLift, episode.peak_lift);
+            pair.minQ = bound(Math.min, pair.minQ, episode.min_q_value);
             if (episode.started_at_ms > pair.last.started_at_ms) pair.last = episode;
             pairs.set(key, pair);
         });
         return Array.from(pairs.values()).sort(function (a, b) {
             return b.last.last_seen_ms - a.last.last_seen_ms || (a.key < b.key ? -1 : 1);
         });
+    }
+
+    /**
+     * `pick` of two values where either may be unknown, null only when both are.
+     * @param {(a: number, b: number) => number} pick
+     * @param {number | null | undefined} a
+     * @param {number | null | undefined} b
+     * @returns {number | null}
+     */
+    function bound(pick, a, b) {
+        if (a == null) return b == null ? null : b;
+        return b == null ? a : pick(a, b);
     }
 
     /**

@@ -1172,9 +1172,9 @@
         'correlations.col.episode': 'Épisode',
         'correlations.col.lasted': 'Durée',
         'correlations.col.peak_conf': 'Taux de décl. au pic',
-        'correlations.approximate': 'Approximative\u00a0: les hypothèses du test sont forcées pour cette paire.',
         'correlations.col.peak_co': 'Pic de co-occ.',
         'correlations.col.incidents': 'Incidents',
+        'correlations.approximate': 'Le dernier test de cette paire était approximatif\u00a0: ses hypothèses sont forcées.',
         'correlations.overline': '// corrélations',
         'correlations.title': 'Des findings qui se suivent sans cesse',
         'correlations.sub': 'Chaque paire est un finding qui, encore et encore, se déclenche quelques secondes après '
