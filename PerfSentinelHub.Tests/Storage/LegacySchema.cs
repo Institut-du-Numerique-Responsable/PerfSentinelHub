@@ -60,4 +60,10 @@ internal static class LegacySchema
                                                          ALTER TABLE correlation_episodes DROP COLUMN last_approximate;
                                                          DELETE FROM schema_migrations WHERE version = 29;
                                                          """;
+
+    // A version 29 database: source_acks without the kind, no version 30 row.
+    internal const string WithoutAckKind = """
+                                           ALTER TABLE source_acks DROP COLUMN kind;
+                                           DELETE FROM schema_migrations WHERE version = 30;
+                                           """;
 }

@@ -625,9 +625,14 @@ dans le corps est ignoré : le Hub nomme lui-même l'appelant.
 
 `GET /api/sources/{sourceId}/acks` liste les acquittements de daemon que le Hub copie pour
 cette source, sous la forme que donne le `GET /api/acks` du daemon lui-même
-(`[{"signature","by","reason","at","expires_at"}]`), non expirés, sans la baseline de CI,
-et 1000 au plus. Un rapport que le Hub rend avec `--hub-relay` y lit ses acquittements, et
-la copie est relue après chaque écriture du relais, donc la liste suit aussitôt. La source
+(`[{"signature","by","reason","at","expires_at","kind"}]`), non expirés, sans la baseline de CI,
+et 1000 au plus. `kind` vaut `false_positive`, `intentional` ou `other`, pourquoi
+l'acquittement a été pris, et la clé est absente pour un acquittement qui n'en a pas : pris sans
+`kind`, ou listé par un daemon antérieur à perf-sentinel `0.52.0`. Un `kind` que le Hub ne
+connaît pas, venu d'un daemon plus récent, est écarté et l'acquittement est copié sans type.
+L'orthographe `false-positive` du daemon est servie en `false_positive`. Un rapport que le Hub
+rend avec `--hub-relay` y lit ses acquittements, et la copie est relue après chaque écriture du
+relais, donc la liste suit aussitôt. La source
 est jugée comme pour une écriture, même `404` compris. Avec le contrôle d'accès, un
 acquittement apparaît quand l'appelant lit son finding sur cette source, ou lit la source
 entière quand le Hub ne détient plus le finding, la règle que suit sa révocation.

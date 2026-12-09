@@ -436,6 +436,7 @@ public sealed record ListedAck(
     string? Reason,
     string At,
     string? ExpiresAt,
+    string? Kind,
     bool Held,
     string? Service,
     IReadOnlyList<AccessAttribute> Rows);

@@ -298,9 +298,17 @@ public sealed record DisclosureImportResponse(
 
 /// <summary>
 ///     One entry of GET /api/sources/{id}/acks: a daemon ack as the mirror holds it, in
-///     the shape the daemon's own GET /api/acks lists, which a report reads either way.
+///     the shape the daemon's own GET /api/acks lists, which a report reads either way. `Kind`
+///     is left out of an untyped ack, as the daemon leaves it out.
 /// </summary>
-public sealed record SourceAckResponse(string Signature, string By, string? Reason, string At, string? ExpiresAt);
+public sealed record SourceAckResponse(
+    string Signature,
+    string By,
+    string? Reason,
+    string At,
+    string? ExpiresAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Kind);
 
 /// <summary>An action on a finding as POST and PATCH /api/actions answer it: who works on it and where it stands.</summary>
 public sealed record ActionResponse(

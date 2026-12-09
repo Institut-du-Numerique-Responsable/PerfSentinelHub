@@ -99,10 +99,10 @@ public sealed partial class HubDatabase
         command.CommandText = """
                               INSERT OR REPLACE INTO source_acks(
                                 source_id, signature, origin, acked_by, reason, acked_at,
-                                expires_at, expires_at_ms, read_at_ms)
+                                expires_at, expires_at_ms, read_at_ms, kind)
                               VALUES (
                                 $source_id, $signature, $origin, $acked_by, $reason, $acked_at,
-                                $expires_at, $expires_at_ms, $observed_at);
+                                $expires_at, $expires_at_ms, $observed_at, $kind);
                               """;
         command.Parameters.AddWithValue(SourceIdParameter, sourceId);
         command.Parameters.AddWithValue(SignatureParameter, ack.Signature);
@@ -113,6 +113,7 @@ public sealed partial class HubDatabase
         command.Parameters.AddWithValue("$expires_at", (object?)ack.ExpiresAt ?? DBNull.Value);
         command.Parameters.AddWithValue("$expires_at_ms", (object?)ack.ExpiresAtMs ?? DBNull.Value);
         command.Parameters.AddWithValue(ObservedAtParameter, observedAtMs);
+        command.Parameters.AddWithValue("$kind", (object?)ack.Kind ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -203,7 +204,7 @@ public sealed partial class HubDatabase
         await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-                              SELECT sa.signature, sa.acked_by, sa.reason, sa.acked_at, sa.expires_at,
+                              SELECT sa.signature, sa.acked_by, sa.reason, sa.acked_at, sa.expires_at, sa.kind,
                                      fs.signature IS NOT NULL, fs.service,
                                      fa.grouping_key, fa.grouping_value, fa.attr_key, fa.attr_value
                               FROM source_acks AS sa
@@ -230,12 +231,13 @@ public sealed partial class HubDatabase
                 rows = [];
                 acks.Add(new ListedAck(
                     signature, reader.GetString(1), NullableString(reader, 2), reader.GetString(3),
-                    NullableString(reader, 4), reader.GetBoolean(5), NullableString(reader, 6), rows));
+                    NullableString(reader, 4), NullableString(reader, 5), reader.GetBoolean(6),
+                    NullableString(reader, 7), rows));
             }
 
-            if (!reader.IsDBNull(7))
+            if (!reader.IsDBNull(8))
                 rows.Add(new AccessAttribute(
-                    reader.GetString(7), reader.GetString(8), reader.GetString(9), reader.GetString(10)));
+                    reader.GetString(8), reader.GetString(9), reader.GetString(10), reader.GetString(11)));
         }
 
         return acks;

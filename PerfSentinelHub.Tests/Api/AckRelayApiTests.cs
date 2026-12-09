@@ -559,6 +559,35 @@ public sealed class AckRelayApiTests(HubApplicationFactory factory) : IClassFixt
         Assert.Empty(calls);
     }
 
+    [Fact]
+    public async Task The_listing_carries_the_kind_of_a_typed_ack_and_no_kind_key_for_an_untyped_one()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var calls = new ConcurrentQueue<DaemonCall>();
+        await using var daemon = await DaemonAsync(calls, StatusCodes.Status201Created);
+        await using var scoped = Scoped(factory, Relayed("listed-kinds", daemon));
+        await factory.Database.ReplaceSourceAcksAsync(
+            "listed-kinds",
+            [
+                new ParsedAck("a-typed", "daemon", "robin", "known", "2026-09-20T10:00:00Z", null, null,
+                    AckKinds.FalsePositive),
+                new ParsedAck("b-untyped", "daemon", "robin", "known", "2026-09-20T10:00:00Z", null, null)
+            ],
+            AckReadStates.Ok,
+            NowMs,
+            cancellationToken);
+        using var client = scoped.CreateClient();
+
+        using var response = await client.GetAsync("/api/sources/listed-kinds/acks", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var listed = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var rows = listed.RootElement.EnumerateArray().ToArray();
+        Assert.Equal(2, rows.Length);
+        Assert.Equal("false_positive", rows[0].GetProperty("kind").GetString());
+        Assert.False(rows[1].TryGetProperty("kind", out _));
+    }
+
     [Theory]
     [InlineData("no-such-source")]
     [InlineData("never")]

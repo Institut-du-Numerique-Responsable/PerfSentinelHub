@@ -65,7 +65,8 @@ public static class AckParser
             JsonRead.ReadString(element, "reason") is { } reason ? Truncate(reason, MaxReasonLength) : null,
             Truncate(at, MaxAtLength),
             expiresAt,
-            expiresAtMs);
+            expiresAtMs,
+            AckKinds.Normalize(JsonRead.ReadString(element, "kind")));
         return true;
     }
 

@@ -109,11 +109,63 @@ public sealed class AckParserTests
     }
 
     [Theory]
+    [InlineData("false_positive")]
+    [InlineData("intentional")]
+    [InlineData("other")]
+    public async Task A_kind_is_read(string kind)
+    {
+        var ack = Assert.Single(AckParser.Parse(await WithKindAsync($"\"{kind}\"")).Acks);
+
+        Assert.Equal(kind, ack.Kind);
+    }
+
+    [Fact]
+    public async Task The_hyphenated_spelling_of_false_positive_is_stored_in_the_engine_s_form()
+    {
+        var ack = Assert.Single(AckParser.Parse(await WithKindAsync("\"false-positive\"")).Acks);
+
+        Assert.Equal("false_positive", ack.Kind);
+    }
+
+    [Theory]
+    [InlineData("\"wontfix\"")]
+    [InlineData("\"Intentional\"")]
+    [InlineData("\"\"")]
+    [InlineData("7")]
+    [InlineData("null")]
+    public async Task An_unknown_kind_keeps_the_ack_untyped(string kind)
+    {
+        var page = AckParser.Parse(await WithKindAsync(kind));
+
+        // A daemon newer than the Hub may add a kind: the ack is still mirrored.
+        var ack = Assert.Single(page.Acks);
+        Assert.Null(ack.Kind);
+        Assert.Equal(0, page.RejectedCount);
+    }
+
+    [Fact]
+    public async Task An_ack_without_kind_is_untyped()
+    {
+        var payload = await File.ReadAllBytesAsync(FixturePath, TestContext.Current.CancellationToken);
+
+        var page = AckParser.Parse(payload);
+
+        Assert.All(page.Acks, ack => Assert.Null(ack.Kind));
+    }
+
+    [Theory]
     [InlineData("{}")]
     [InlineData("not json")]
     public void A_body_that_is_not_an_array_is_invalid(string body)
     {
         Assert.Throws<InvalidDataException>(() => AckParser.Parse(Encoding.UTF8.GetBytes(body)));
+    }
+
+    // The fixture's daemon ack with a "kind" member, whose value is raw JSON.
+    private static async Task<byte[]> WithKindAsync(string rawKind)
+    {
+        var template = await TemplateAsync();
+        return Encoding.UTF8.GetBytes($"[{template[..^1]},\"kind\":{rawKind}}}]");
     }
 
     // Rewritten compact, so a replacement holds however the fixture file is laid out.
