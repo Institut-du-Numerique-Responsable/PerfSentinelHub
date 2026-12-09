@@ -171,6 +171,7 @@
      * @property {string} signature
      * @property {string} reason
      * @property {import('../types').AckKind | null} kind null until the reader picks one: an ack has no default
+     * @property {boolean} kindTouched the reader left the reason they typed, or the kind group: only then is a missing kind flagged
      * @property {string} expiry
      * @property {Array<{ok: boolean, text: string}>} lines
      * @property {Record<string, {action: string, checked: boolean}>} checked
@@ -7530,7 +7531,9 @@
         const route = PSL.readAckRoute(location.hash);
         if (!route) return;
         if (!afterSubmit) {
-            state.ack = {signature: route.signature, reason: '', kind: null, expiry: '', lines: [], checked: {}};
+            state.ack = {
+                signature: route.signature, reason: '', kind: null, kindTouched: false, expiry: '', lines: [], checked: {}
+            };
             render();
         }
         const ack = state.ack;
@@ -7725,38 +7728,36 @@
     }
 
     /**
-     * The kind is asked of an ack and never of a revoke, so the group waits while the ticked rows
-     * are revokes alone. While the missing kind is what keeps Acknowledge dead, the group is marked
-     * invalid and described by its own message.
+     * The kind group as PSL.ackKindState says it stands: asked of an ack and never of a revoke, so it
+     * waits, and says why, while the ticked rows are revokes alone. Invalid, and described by its own
+     * message too, only once the reader has had the chance to pick.
      * @param {ReturnType<typeof ackPlanNow>} plan
      */
     function updateAckKind(plan) {
         const group = /** @type {HTMLFieldSetElement | null} */ (document.getElementById('ack-kind'));
+        const gloss = document.getElementById('ack-kind-gloss');
         const message = document.getElementById('ack-kind-error');
-        if (!group || !message) return;
-        const missing = plan.blocker === t('ack.plan.no_kind');
-        group.disabled = plan.ack.length === 0 && plan.revoke.length > 0;
-        if (missing) {
-            group.setAttribute('aria-invalid', 'true');
-            group.setAttribute('aria-describedby', 'ack-kind-error');
-        } else {
-            group.removeAttribute('aria-invalid');
-            group.removeAttribute('aria-describedby');
-        }
-        message.hidden = !missing;
+        if (!group || !gloss || !message) return;
+        const view = PSL.ackKindState(plan, state.ack.kindTouched);
+        group.disabled = view.disabled;
+        gloss.textContent = t(view.disabled ? 'ack.field.kind_revoke_only' : 'ack.field.kind_gloss');
+        message.hidden = !view.invalid;
+        if (view.invalid) group.setAttribute('aria-invalid', 'true');
+        else group.removeAttribute('aria-invalid');
+        // The message first, then the gloss, as ids a list names.
+        group.setAttribute('aria-describedby', (view.invalid ? ['ack-kind-error', 'ack-kind-gloss'] : ['ack-kind-gloss']).join(' '));
     }
 
     /**
      * What the ack says about the detector: three radios, none ticked, so the reader has to say it.
+     * The gloss sits in the legend as the other labels carry theirs, out of the group's name and in
+     * its description.
      * @param {AckRow[]} rows
      */
     function ackKindField(rows) {
         const ack = state.ack;
         const choices = ACK_KINDS.map(function (/** @type {import('../types').AckKind} */ kind) {
-            const input = el('input', {
-                type: 'radio', name: 'ack-kind', id: 'ack-kind-' + kind, value: kind, required: '',
-                'aria-describedby': 'ack-kind-line-' + kind
-            });
+            const input = el('input', {type: 'radio', name: 'ack-kind', id: 'ack-kind-' + kind, value: kind, required: ''});
             input.checked = ack.kind === kind;
             input.addEventListener('change', function () {
                 ack.kind = kind;
@@ -7764,13 +7765,25 @@
             });
             return el('label', {class: 'choice'}, [input,
                 el('span', {class: 'choice-name', text: t('ack.kind.' + kind)}),
-                el('span', {class: 'choice-line', id: 'ack-kind-line-' + kind, text: t('ack.kind.' + kind + '_gloss')})]);
+                el('span', {class: 'choice-line', text: t('ack.kind.' + kind + '_gloss')})]);
+        });
+        const group = el('fieldset', {
+            class: 'share-group', id: 'ack-kind', role: 'radiogroup', 'aria-describedby': 'ack-kind-gloss'
+        }, [
+            el('legend', {class: 'field-label'}, [
+                el('span', {text: t('ack.field.kind')}),
+                el('span', {class: 'field-gloss', id: 'ack-kind-gloss', 'aria-hidden': 'true', text: t('ack.field.kind_gloss')})
+            ]),
+            el('div', {class: 'choice-list'}, choices)
+        ]);
+        // Leaving the group without a pick is the reader's chance taken, like leaving a typed reason.
+        group.addEventListener('focusout', function (event) {
+            if (group.contains(/** @type {Node | null} */ (event.relatedTarget))) return;
+            ack.kindTouched = true;
+            updateAckButtons(rows);
         });
         return el('div', {class: 'field'}, [
-            el('fieldset', {class: 'share-group', id: 'ack-kind', role: 'radiogroup'}, [
-                cardLegend(t('ack.field.kind'), t('ack.field.kind_gloss')),
-                el('div', {class: 'choice-list'}, choices)
-            ]),
+            group,
             el('p', {class: 'tfield-error', id: 'ack-kind-error', hidden: '', text: t('ack.plan.no_kind')})
         ]);
     }
@@ -7788,6 +7801,14 @@
             ack.reason = reason.value;
             updateAckButtons(rows);
         });
+        // A reason left behind is the reader's chance to pick a kind: only then is a missing one flagged.
+        ['change', 'blur'].forEach(function (name) {
+            reason.addEventListener(name, function () {
+                if (reason.value.trim() === '' || ack.kindTouched) return;
+                ack.kindTouched = true;
+                updateAckButtons(rows);
+            });
+        });
         // A day and no time: the ack holds through the last second of it, in UTC.
         const expiry = el('input', {
             class: 'input-date ack-expiry', type: 'date', id: 'ack-expiry', value: ack.expiry,
@@ -7803,13 +7824,13 @@
             updateAckButtons(rows);
         });
 
-        const acknowledge = el('button', {type: 'button', class: 'submit', id: 'ack-submit'}, [
+        const acknowledge = el('button', {type: 'button', class: 'submit', id: 'ack-submit', 'aria-describedby': 'ack-sentence'}, [
             el('span', {text: t('ack.button.ack')})
         ]);
         acknowledge.addEventListener('click', function () {
             submitAck('ack', rows);
         });
-        const revoke = el('button', {type: 'button', class: 'pill-button', id: 'ack-revoke'}, [
+        const revoke = el('button', {type: 'button', class: 'pill-button', id: 'ack-revoke', 'aria-describedby': 'ack-sentence'}, [
             el('span', {text: t('ack.button.revoke')})
         ]);
         revoke.addEventListener('click', function () {
@@ -11194,21 +11215,14 @@
         return el('fieldset', {class: 'share-group'}, [
             cardLegend(t('card.legend.angle')),
             el('div', {class: 'choice-list'}, PSL.CARD_ANGLES.map(function (/** @type {string} */ angle) {
-                const input = el('input', {
-                    type: 'radio', name: 'card-angle', id: 'card-angle-' + angle, value: angle,
-                    'aria-describedby': 'card-angle-line-' + angle
-                });
+                const input = el('input', {type: 'radio', name: 'card-angle', id: 'card-angle-' + angle, value: angle});
                 input.checked = card.angle === angle;
                 input.addEventListener('change', function () {
                     cardPick({angle: angle});
                 });
                 return el('label', {class: 'choice'}, [input,
                     el('span', {class: 'choice-name', text: PSL.CARD_ANGLE_NAMES[angle]}),
-                    el('span', {
-                        class: 'choice-line',
-                        id: 'card-angle-line-' + angle,
-                        text: PSL.CARD_ANGLE_LINES[angle]
-                    })]);
+                    el('span', {class: 'choice-line', text: PSL.CARD_ANGLE_LINES[angle]})]);
             }))
         ]);
     }

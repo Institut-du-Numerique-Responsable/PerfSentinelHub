@@ -635,8 +635,14 @@ fenêtre sans détection connue du Hub se lit "No detection known in the last 7 
 laisse la carte et le formulaire tels quels et ajoute la seule ligne "The Hub could not read
 the detections of the last 7 days."
 
-Dessous, un seul formulaire : une raison obligatoire, une expiration facultative, et une
-ligne par source qui porte le finding. L'expiration est un jour, envoyé comme la dernière
+Dessous, un seul formulaire : une raison obligatoire, un type obligatoire, une expiration
+facultative, et une ligne par source qui porte le finding. Le type dit ce que l'acquittement
+dit du détecteur, et il n'a pas de valeur par défaut : Faux positif (le motif n'existe pas,
+le détecteur se trompe), Assumé (le motif est réel et gardé exprès) ou Autre (reporté,
+doublon, hors périmètre). Acknowledge reste désactivé tant qu'aucun n'est choisi, et le
+groupe est signalé invalide, avec son message, une fois que le lecteur a quitté la raison
+qu'il a saisie ou le groupe lui-même. Une révocation ne prend pas de type : tant que seules
+des révocations sont cochées, le groupe est désactivé et le dit. L'expiration est un jour, envoyé comme la dernière
 seconde de ce jour en UTC, et une expiration vide est un acquittement permanent. Quand
 aucune source qui porte le finding ne peut recevoir d'acquittement du Hub, la page affiche
 à la place la commande `perf-sentinel ack` du daemon. Une ligne sous le champ relit

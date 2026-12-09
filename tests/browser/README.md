@@ -65,6 +65,11 @@ The setup is the whole demo's, engine binary included. Like the stills, it refre
 `demo/fixtures/hub-embed.json` on the way, so restore that file afterwards unless the capture was
 meant.
 
+`demo/ack-kind.spec.ts` asserts the ack form's kind field in the `ack-kind` project: a fresh form
+stays calm, the group is flagged once the reason is left, it is disabled and says why while only
+revokes are ticked, and the bodies sent carry the kind for an ack and none for a revoke. It needs the same
+setup, and the embed fixture it rewrites is restored afterwards.
+
 ## What global-setup has to build first
 
 The Hub has no seeder, no fixture loader and no demo mode. Its validation

@@ -98,9 +98,10 @@ test("acknowledging a finding", async ({page}, info) => {
     await expect(rows.filter({hasText: "Billing staging"}))
         .toContainText("The Hub holds no ack credential");
     await page.locator("#ack-reason").fill("Known, the batched query ships with the order service.");
-    // An ack has no default kind: until one is picked the group is invalid and says why.
-    await expect(page.locator("#ack-kind")).toHaveAttribute("aria-invalid", "true");
+    // An ack has no default kind: Acknowledge says why it waits, and the group is flagged once the reason is left.
     await expect(page.locator("#ack-sentence")).toContainText("An ack needs a kind.");
+    await page.locator("#ack-reason").blur();
+    await expect(page.locator("#ack-kind")).toHaveAttribute("aria-invalid", "true");
     await page.locator("#ack-kind-intentional").check();
     await expect(page.locator("#ack-kind")).not.toHaveAttribute("aria-invalid", /.*/);
     // A month out, computed rather than written: the field refuses a day already

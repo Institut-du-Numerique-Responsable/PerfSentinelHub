@@ -592,8 +592,14 @@ reads "No detection known in the last 7 days". Any failure of this second read, 
 request or an answer that is not a list, leaves the card and the form as they are and adds
 the one line "The Hub could not read the detections of the last 7 days."
 
-Below it sits one form: a required reason, an optional expiry, and one row per source that
-carries the finding. The expiry is a day, sent as the last second of that day in UTC, and
+Below it sits one form: a required reason, a required kind, an optional expiry, and one row
+per source that carries the finding. The kind says what the ack says about the detector, and
+it has no default: False positive (the pattern is not there, the detector is wrong),
+Intentional (the pattern is real and kept on purpose) or Other (deferred, duplicate, out of
+scope). Acknowledge stays disabled until one is picked, and the group is flagged invalid,
+with its message, once the reader has left the reason they typed or the group itself. A
+revoke takes no kind: while only revokes are ticked, the group is disabled and says so. The
+expiry is a day, sent as the last second of that day in UTC, and
 an empty one is a permanent ack. When no source carrying the finding can take an ack from
 the Hub, the page prints the daemon's own `perf-sentinel ack` command for it instead. A line
 under the field reads the expiry back in UTC, "Holds until

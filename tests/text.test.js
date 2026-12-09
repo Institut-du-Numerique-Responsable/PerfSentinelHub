@@ -564,7 +564,7 @@ const TASK5_FUNCTIONS = ["renderIncidentsScreen", "unauthorizedBanners", "filter
     "correlationFilterLine", "correlationsTable", "pairRow", "pairCell", "pairSide", "episodeSpanCell", "pairPanel",
     "timelineStrip", "episodesTable", "episodeActions", "incidentChip", "incidentCorrelationsBlock",
     "incidentEpisodesTable", "allEpisodesLink", "renderAckScreen", "ackResultLines", "ackDetectionFacts",
-    "ackDetectionLines", "ackFindingCard", "updateAckButtons", "ackForm", "daemonAckBlock", "ackSourcesTable",
+    "ackDetectionLines", "ackFindingCard", "updateAckButtons", "updateAckKind", "ackKindField", "ackForm", "daemonAckBlock", "ackSourcesTable",
     "ackCell", "relayAck", "submitAck", "renderAccessScreen", "renderCoverageScreen", "accessCard", "accessTable",
     "tokensCard", "revokeButton", "projectsTable", "configurationPart", "configurationCard", "attentionCard",
     "conflictsCard", "renderRecentScreen", "runCard", "cardFacts", "renderMissingScreen", "renderReportScreen",
@@ -574,7 +574,7 @@ const TASK5_FUNCTIONS = ["renderIncidentsScreen", "unauthorizedBanners", "filter
 // French is pinned below instead.
 const TASK5_HELPERS = ["moreFiltersLabel", "phaseLabel", "incidentsCopy", "lagText", "episodeSpan", "pairLabel",
     "episodeEndNote", "ackRows", "formatDetections", "gapLabel", "ackExpiry", "ackExpiryLine",
-    "sourceCount", "ackPlan", "ackSummary", "shellBanner", "accessExpiry", "accessSignedIn", "accessReachRows",
+    "sourceCount", "ackBlocker", "ackPlan", "ackKindState", "ackSummary", "shellBanner", "accessExpiry", "accessSignedIn", "accessReachRows",
     "accessRequestText", "revokeOutcome", "tokenRows", "ownerLabel"];
 
 test("the incidents, correlations, acknowledgment and access screens hold no prose literal", () => {

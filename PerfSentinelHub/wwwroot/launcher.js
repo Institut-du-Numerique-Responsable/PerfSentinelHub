@@ -2062,6 +2062,28 @@
     }
 
     /**
+     * What keeps an ack from being sent, read in this order: a checked source, a reason, a kind, then
+     * an expiry the Hub would take. When nothing does, `expiresAt` is the expiry's last second in UTC,
+     * null for a permanent ack.
+     * @param {Array<{id: string, action: string, checked: boolean}>} ack the checked rows that take an ack
+     * @param {string | null | undefined} reason
+     * @param {string | null | undefined} kind one of the ack kinds, null until the reader picks one
+     * @param {string | null | undefined} expiryValue
+     * @param {number} nowMs
+     * @returns {{blocker: string | null, expiresAt: string | null}}
+     */
+    function ackBlocker(ack, reason, kind, expiryValue, nowMs) {
+        if (ack.length === 0) return {blocker: t('ack.plan.no_ack_source'), expiresAt: null};
+        if (String(reason || '').trim() === '') return {blocker: t('ack.plan.no_reason'), expiresAt: null};
+        if (!kind) return {blocker: t('ack.plan.no_kind'), expiresAt: null};
+        try {
+            return {blocker: null, expiresAt: ackExpiry(expiryValue, nowMs)};
+        } catch (error) {
+            return {blocker: String(error.message), expiresAt: null};
+        }
+    }
+
+    /**
      * What the two buttons would do with the form as it stands. `blocker` is
      * what keeps Acknowledge dead, while a revoke needs a checked row and nothing
      * else. `blocked` is true only when neither button can be pressed, so the
@@ -2091,20 +2113,7 @@
         };
         const ack = checked('ack');
         const revoke = checked('revoke');
-        /** @type {string | null} */
-        let expiresAt = null;
-        /** @type {string | null} */
-        let blocker = null;
-        if (ack.length === 0) blocker = t('ack.plan.no_ack_source');
-        else if (String(reason || '').trim() === '') blocker = t('ack.plan.no_reason');
-        else if (!kind) blocker = t('ack.plan.no_kind');
-        else {
-            try {
-                expiresAt = ackExpiry(expiryValue, nowMs);
-            } catch (error) {
-                blocker = String(error.message);
-            }
-        }
+        const {blocker, expiresAt} = ackBlocker(ack, reason, kind, expiryValue, nowMs);
         const sentences = [];
         if (ack.length > 0) {
             sentences.push(blocker || (expiresAt
@@ -2126,6 +2135,22 @@
             blocker: blocker,
             blocked: blocker !== null && revoke.length === 0,
             sentence: sentences.join(' ') || t('ack.plan.none')
+        };
+    }
+
+    /**
+     * How the kind group of the ack form stands. It waits, disabled, while the ticked rows are revokes
+     * alone, since a revoke takes no kind. It is invalid only when the missing kind is what keeps
+     * Acknowledge dead and the reader has had the chance to pick one: `touched` is true once they left
+     * the reason they typed or the group itself, so a fresh form stays calm.
+     * @param {{ack: unknown[], revoke: unknown[], blocker: string | null}} plan
+     * @param {boolean | null | undefined} touched
+     * @returns {{disabled: boolean, invalid: boolean}}
+     */
+    function ackKindState(plan, touched) {
+        return {
+            disabled: plan.ack.length === 0 && plan.revoke.length > 0,
+            invalid: Boolean(touched) && plan.blocker === t('ack.plan.no_kind')
         };
     }
 
@@ -5942,7 +5967,9 @@
         ackExpiry,
         ackExpiryLine,
         ackChecked,
+        ackBlocker,
         ackPlan,
+        ackKindState,
         ackBody,
         ackSummary,
         shellBanner,

@@ -6744,6 +6744,11 @@ a.chip {
     color: var(--text-2);
 }
 
+/* A legend that reads as the label of a field, which a fieldset's own padding would indent. */
+legend.field-label {
+    padding: 0;
+}
+
 /* The kind of an ack, once a reason is typed and no kind is picked: the same red as an invalid field. */
 .share-group[aria-invalid="true"] .choice:not(:hover) {
     border-color: var(--crit-fg);

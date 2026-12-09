@@ -1261,6 +1261,7 @@
         'ack.field.reason_gloss': 'obligatoire, conservée par chaque daemon à côté de votre nom',
         'ack.field.kind': 'Type',
         'ack.field.kind_gloss': 'obligatoire, ce que l\'acquittement dit du détecteur',
+        'ack.field.kind_revoke_only': 'Seules des révocations sont cochées : une révocation ne prend pas de type.',
         'ack.kind.false_positive': 'Faux positif',
         'ack.kind.false_positive_gloss': 'le motif n\'existe pas, le détecteur se trompe',
         'ack.kind.intentional': 'Assumé',

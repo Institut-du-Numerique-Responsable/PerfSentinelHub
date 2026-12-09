@@ -1195,6 +1195,7 @@
         'ack.field.reason_gloss': 'required, kept by each daemon beside your name',
         'ack.field.kind': 'Kind',
         'ack.field.kind_gloss': 'required, what the ack says about the detector',
+        'ack.field.kind_revoke_only': 'Only revokes are ticked: a revoke takes no kind.',
         'ack.kind.false_positive': 'False positive',
         'ack.kind.false_positive_gloss': 'the pattern is not there, the detector is wrong',
         'ack.kind.intentional': 'Intentional',

@@ -1025,6 +1025,51 @@ test("ackPlan does not ask a revoke for a kind", () => {
     assert.equal(without.sentence, withKind.sentence);
 });
 
+test("ackBlocker reads a source, a reason, a kind, then the expiry, and hands back the expiry it took", () => {
+    const rows = PSL.ackRows(carriedBy(["production-a"]), ackSources, IN_PRODUCTION);
+    assert.deepEqual(PSL.ackBlocker([], "known", "other", "", ACK_NOW),
+        {blocker: "No checked source can take an ack.", expiresAt: null});
+    assert.deepEqual(PSL.ackBlocker(rows, " ", null, "2026-09-19", ACK_NOW),
+        {blocker: "An ack needs a reason.", expiresAt: null});
+    assert.deepEqual(PSL.ackBlocker(rows, "known", null, "2026-09-19", ACK_NOW),
+        {blocker: "An ack needs a kind.", expiresAt: null});
+    assert.deepEqual(PSL.ackBlocker(rows, "known", "other", "2026-09-19", ACK_NOW),
+        {blocker: "The expiry is in the past.", expiresAt: null});
+    assert.deepEqual(PSL.ackBlocker(rows, "known", "other", "2026-09-30", ACK_NOW),
+        {blocker: null, expiresAt: "2026-09-30T23:59:59Z"});
+    assert.deepEqual(PSL.ackBlocker(rows, "known", "other", "", ACK_NOW), {blocker: null, expiresAt: null});
+});
+
+test("the kind group is flagged only once the reader has had the chance to pick one", () => {
+    const rows = PSL.ackRows(carriedBy(["production-a", "production-b"]), ackSources, IN_PRODUCTION);
+    const typed = PSL.ackPlan(rows, {}, "known", null, "", ACK_NOW);
+    // A fresh form, or a reason still being typed: the blocker is there and the group stays calm.
+    assert.equal(typed.blocker, "An ack needs a kind.");
+    assert.deepEqual(PSL.ackKindState(typed, false), {disabled: false, invalid: false});
+    assert.deepEqual(PSL.ackKindState(typed, undefined), {disabled: false, invalid: false});
+    // The reason left behind, or the group visited and left: now it is flagged.
+    assert.deepEqual(PSL.ackKindState(typed, true), {disabled: false, invalid: true});
+    // Only when the missing kind is what blocks: not before a reason, not once a kind is picked.
+    assert.equal(PSL.ackKindState(PSL.ackPlan(rows, {}, "", null, "", ACK_NOW), true).invalid, false);
+    assert.equal(PSL.ackKindState(PSL.ackPlan(rows, {}, "known", "other", "", ACK_NOW), true).invalid, false);
+    assert.equal(PSL.ackKindState(PSL.ackPlan(rows, {}, "known", "other", "2026-09-19", ACK_NOW), true).invalid, false);
+});
+
+test("the kind group waits while only revokes are ticked, and not before anything is", () => {
+    const revocable = PSL.ackRows(carriedBy(["staging-a"], [daemonAck]), ackSources, null);
+    assert.deepEqual(PSL.ackKindState(PSL.ackPlan(revocable, {}, "", null, "", ACK_NOW), true),
+        {disabled: true, invalid: false});
+    // An ack row ticked beside the revoke, or a row that takes either, asks for the kind again.
+    const mixed = PSL.ackRows(carriedBy(["production-a", "production-b"], [ackOn("production-b")]),
+        ackSources, IN_PRODUCTION);
+    assert.equal(PSL.ackKindState(PSL.ackPlan(mixed, {}, "known", null, "", ACK_NOW), true).disabled, false);
+    const either = PSL.ackRows(carriedBy(["old"]), ackSources, null);
+    assert.equal(PSL.ackKindState(PSL.ackPlan(either, {}, "known", null, "", ACK_NOW), true).disabled, false);
+    // Nothing ticked takes neither button, so the reader may pick the kind first.
+    const unticked = PSL.ackRows(carriedBy(["production-a", "staging-a"]), ackSources, null);
+    assert.equal(PSL.ackKindState(PSL.ackPlan(unticked, {}, "known", null, "", ACK_NOW), false).disabled, false);
+});
+
 test("an expiry date becomes the end of that day in UTC", () => {
     const now = Date.parse("2026-09-20T15:00:00Z");
     assert.equal(PSL.ackExpiry("2026-09-30", now), "2026-09-30T23:59:59Z");
