@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Storage;
 
@@ -44,6 +45,17 @@ public sealed class CorrelationStorageTests : IAsyncLifetime
             SELECT started_at_ms || ' ' || last_seen_ms || ' ' || IFNULL(ended_at_ms, '-') || ' ' ||
                    peak_confidence || ' ' || peak_co_occurrences || ' ' || last_confidence || ' ' ||
                    last_co_occurrences || ' ' || IFNULL(sample_trace_id, '-')
+            FROM correlation_episodes WHERE id = $id AND source_id = $source_id;
+            """, id, sourceId);
+    }
+
+    // peak_lift min_q_value last_lift last_q_value last_approximate, '-' for NULL.
+    private async Task<string> StatisticsAsync(string id, string sourceId = "daemon-a")
+    {
+        return await ScalarAsync(
+            """
+            SELECT IFNULL(peak_lift, '-') || ' ' || IFNULL(min_q_value, '-') || ' ' || IFNULL(last_lift, '-') || ' ' ||
+                   IFNULL(last_q_value, '-') || ' ' || IFNULL(last_approximate, '-')
             FROM correlation_episodes WHERE id = $id AND source_id = $source_id;
             """, id, sourceId);
     }
@@ -130,5 +142,77 @@ public sealed class CorrelationStorageTests : IAsyncLifetime
 
         Assert.StartsWith("1800000000000 1800000060000 - 0.92 ", await RowAsync(id));
         Assert.StartsWith("1800000000000 1800000060000 - 0.5 ", await RowAsync(id, "daemon-b"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Two_copies_keep_the_highest_lift_and_the_lowest_q_value(bool olderFirst)
+    {
+        var id = EpisodeJson.Id(5);
+        var a = EpisodeJson.Episode(id);
+        a["peak_lift"] = 3.0;
+        a["min_q_value"] = 0.01;
+        var b = EpisodeJson.Episode(id, lastSeenMs: 1_800_000_120_000);
+        b["peak_lift"] = 2.0;
+        b["min_q_value"] = 0.001;
+        b["last_lift"] = 1.5;
+        b["last_q_value"] = 0.02;
+        b["last_approximate"] = true;
+
+        await StoreAsync("daemon-a", olderFirst ? [a, b] : [b, a]);
+
+        Assert.Equal("3.0 0.001 1.5 0.02 1", await StatisticsAsync(id));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Test_figures_survive_a_copy_without_them(bool olderFirst)
+    {
+        var id = EpisodeJson.Id(6);
+        // The newer copy comes from a daemon older than 0.52.0.
+        var a = EpisodeJson.Episode(id, lastSeenMs: 1_800_000_120_000);
+        foreach (var key in new[] { "peak_lift", "last_lift", "min_q_value", "last_q_value", "last_approximate" })
+            a.Remove(key);
+        var b = EpisodeJson.Episode(id);
+
+        await StoreAsync("daemon-a", olderFirst ? [b, a] : [a, b]);
+
+        Assert.Equal("4.2 0.0004 - - -", await StatisticsAsync(id));
+    }
+
+    [Fact]
+    public async Task A_database_from_before_the_test_figures_gains_their_columns()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var id = EpisodeJson.Id(7);
+        await StoreAsync("daemon-a", EpisodeJson.Episode(id));
+        await using (var connection = await _database.OpenConnectionAsync(cancellationToken))
+        await using (var downgrade = connection.CreateCommand())
+        {
+            downgrade.CommandText = LegacySchema.WithoutCorrelationStatistics;
+            await downgrade.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        _database = new HubDatabase(Options.Create(new HubOptions { DatabasePath = _path }), TimeProvider.System);
+        await _database.InitializeAsync(cancellationToken);
+        // A third boot must not replay the ALTER.
+        _database = new HubDatabase(Options.Create(new HubOptions { DatabasePath = _path }), TimeProvider.System);
+        await _database.InitializeAsync(cancellationToken);
+
+        var listed = Assert.Single(await _database.ListEpisodesAsync(
+            new CorrelationQuery(null, null, null, null, null, false, ObservedAt, 0, 10), cancellationToken));
+        Assert.Null(listed.PeakLift);
+        Assert.Null(listed.LastLift);
+        Assert.Null(listed.MinQValue);
+        Assert.Null(listed.LastQValue);
+        Assert.Null(listed.LastApproximate);
+        Assert.Equal("1", await ScalarAsync("SELECT count(*) FROM schema_migrations WHERE version = 29;"));
+
+        // A later co-occurrence: the last_* follow the newer copy, the extremes take the first known value.
+        await StoreAsync("daemon-a", EpisodeJson.Episode(id, lastSeenMs: 1_800_000_120_000));
+
+        Assert.Equal("4.2 0.0004 3.9 0.001 0", await StatisticsAsync(id));
     }
 }

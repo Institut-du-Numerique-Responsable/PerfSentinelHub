@@ -56,6 +56,27 @@ public sealed class CorrelationsApiTests(HubApplicationFactory factory) : IClass
     }
 
     [Fact]
+    public async Task The_listing_carries_the_test_figures_and_null_for_an_older_daemon()
+    {
+        var pair = EpisodeJson.Id(0xb3);
+        var older = EpisodeJson.Episode(EpisodeJson.Id(0x31), 1_700_000_000_000, 1_700_000_060_000, pairKey: pair);
+        foreach (var key in new[] { "peak_lift", "last_lift", "min_q_value", "last_q_value", "last_approximate" })
+            older.Remove(key);
+        await SeedAsync(EpisodeJson.Episode(EpisodeJson.Id(0x32), pairKey: pair), older);
+
+        var rows = (await GetAsync($"pair_key={pair}")).EnumerateArray().ToList();
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(4.2, rows[0].GetProperty("peak_lift").GetDouble());
+        Assert.Equal(3.9, rows[0].GetProperty("last_lift").GetDouble());
+        Assert.Equal(0.0004, rows[0].GetProperty("min_q_value").GetDouble());
+        Assert.Equal(0.001, rows[0].GetProperty("last_q_value").GetDouble());
+        Assert.False(rows[0].GetProperty("last_approximate").GetBoolean());
+        foreach (var key in new[] { "peak_lift", "last_lift", "min_q_value", "last_q_value", "last_approximate" })
+            Assert.Equal(JsonValueKind.Null, rows[1].GetProperty(key).ValueKind);
+    }
+
+    [Fact]
     public async Task Service_active_and_the_span_narrow_the_listing()
     {
         await SeedAsync(

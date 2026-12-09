@@ -132,7 +132,8 @@ public sealed record StoredIncident(
 ///     One daemon's copy of a correlation episode as a read serves it. EndedAtMs is the
 ///     served end: the daemon's, or the last co-occurrence of an episode silent past its
 ///     gap plus 15 minutes, which is the only case EndedBy is set, to `stale`. SourceName
-///     is the configured name, filled by the route, since storage holds ids only.
+///     is the configured name, filled by the route, since storage holds ids only. The five
+///     trailing test figures are null on a row an engine before 0.52.0 pushed.
 /// </summary>
 public sealed record StoredEpisode(
     string Id,
@@ -153,7 +154,12 @@ public sealed record StoredEpisode(
     string? SampleTraceId,
     string? SourceSampleTraceId,
     long FirstSeenMs,
-    long LastSeenHubMs)
+    long LastSeenHubMs,
+    double? PeakLift,
+    double? LastLift,
+    double? MinQValue,
+    double? LastQValue,
+    bool? LastApproximate)
 {
     public string? SourceName { get; init; }
 }

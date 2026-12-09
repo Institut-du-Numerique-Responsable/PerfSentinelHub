@@ -50,4 +50,14 @@ internal static class LegacySchema
                                         DROP TABLE jira_comments;
                                         DELETE FROM schema_migrations WHERE version = 27;
                                         """;
+
+    // A version 28 database: correlation_episodes without the episode statistics, no version 29 row.
+    internal const string WithoutCorrelationStatistics = """
+                                                         ALTER TABLE correlation_episodes DROP COLUMN peak_lift;
+                                                         ALTER TABLE correlation_episodes DROP COLUMN last_lift;
+                                                         ALTER TABLE correlation_episodes DROP COLUMN min_q_value;
+                                                         ALTER TABLE correlation_episodes DROP COLUMN last_q_value;
+                                                         ALTER TABLE correlation_episodes DROP COLUMN last_approximate;
+                                                         DELETE FROM schema_migrations WHERE version = 29;
+                                                         """;
 }
