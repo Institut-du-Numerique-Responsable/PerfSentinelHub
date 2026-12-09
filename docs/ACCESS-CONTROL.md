@@ -169,6 +169,7 @@ does not depend on the provider at all.
 | `GET /api/findings`, `GET /api/findings/{traceId}`                     | `findings.read`, filtered                                       | `403` when held nowhere |
 | `GET /api/recap`                                                       | `findings.read`, filtered                                       | `403` when held nowhere |
 | `GET /api/recap/filters`                                               | `findings.read`, filtered per name                              | `403` when held nowhere |
+| `GET /api/detectors/precision`                                         | `findings.read`, filtered; counts the copies the caller reads   | `403` when held nowhere |
 | `GET /api/recap/reports`, `GET /api/recap/reports/{id}`, `GET /recaps/{id}/{view}.html` | `recaps.read` on `*`, or the creator of an on-demand report with `findings.read` | `403` (list), `404` (one report) |
 | `POST /api/recap/reports`                                              | `findings.read`, filtered, and somebody to name                 | `403`                   |
 | `GET /api/cards/keys`, `POST /api/cards/keys/rotate` and `/revoke`    | `access.admin`, and somebody to name                            | `403`                   |

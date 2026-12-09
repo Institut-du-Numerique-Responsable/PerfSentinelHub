@@ -917,12 +917,6 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
                 """;
     }
 
-    // A (finding, source) pair is present on its observation days, whole days on
-    // the Hub clock. Before its first recorded day it is assumed present from its
-    // first_seen on, and up to its last_seen when it has no recorded day at all,
-    // so a database that predates the observation days does not read as empty.
-    // first_observed_day is stored: a MIN(day) would move with the purge and
-    // fill the gaps it leaves. The scope decides whose presence counts.
     // The copies a read covers through one alias: the $source_ids it names, or the ones
     // its access patterns see (which already apply $source_ids).
     private static string Copies(bool access, string alias)
@@ -942,18 +936,31 @@ public sealed partial class HubDatabase(IOptions<HubOptions> options, TimeProvid
                     SELECT 1 FROM finding_sources AS p
                     WHERE p.signature = {row}.signature
                       AND {copies}
-                      AND (EXISTS (
-                             SELECT 1 FROM finding_observations AS o
-                             WHERE o.signature = p.signature AND o.source_id = p.source_id
-                               AND o.day BETWEEN $from_day AND $to_day)
-                           OR (p.first_seen_ms <= $to_ms
-                               AND COALESCE(p.first_observed_day * 86400000, p.last_seen_ms) >= $from_ms)))
+                      AND {ObservedInWindow("p")})
                   OR EXISTS (
                     SELECT 1 FROM detection_counts AS dc
                     WHERE dc.signature = {row}.signature
                       AND dc.day BETWEEN $vol_from_day AND $vol_to_day
                       AND dc.detections > 0
                       AND {countCopies}))
+                """;
+    }
+
+    // A (finding, source) pair is present on its observation days, whole days on
+    // the Hub clock. Before its first recorded day it is assumed present from its
+    // first_seen on, and up to its last_seen when it has no recorded day at all,
+    // so a database that predates the observation days does not read as empty.
+    // first_observed_day is stored: a MIN(day) would move with the purge and
+    // fill the gaps it leaves. The scope decides whose presence counts.
+    private static string ObservedInWindow(string copy)
+    {
+        return $"""
+                (EXISTS (
+                   SELECT 1 FROM finding_observations AS o
+                   WHERE o.signature = {copy}.signature AND o.source_id = {copy}.source_id
+                     AND o.day BETWEEN $from_day AND $to_day)
+                 OR ({copy}.first_seen_ms <= $to_ms
+                     AND COALESCE({copy}.first_observed_day * 86400000, {copy}.last_seen_ms) >= $from_ms))
                 """;
     }
 

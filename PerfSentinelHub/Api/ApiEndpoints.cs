@@ -82,6 +82,8 @@ public static partial class ApiEndpoints
         // Never anonymous: the recap is built from the copies the caller reads, as the findings are.
         app.MapGet("/api/recap", GetRecapAsync);
         app.MapGet("/api/recap/filters", GetRecapFiltersAsync);
+        // Never anonymous: the shares are read from the same copies and acks.
+        app.MapGet("/api/detectors/precision", GetDetectorPrecisionAsync);
         // Never anonymous: a job is read only by the audience it was computed for.
         app.MapPost("/api/recap/jobs", StartRecapJob);
         app.MapGet("/api/recap/jobs/{id}", GetRecapJob);

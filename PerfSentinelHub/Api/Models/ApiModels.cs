@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using PerfSentinelHub.Access;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Jira;
+using PerfSentinelHub.Recaps;
 
 namespace PerfSentinelHub.Api;
 
@@ -476,3 +477,12 @@ public sealed record TerminalTokenResponse(
 
 // GET /api/recap/filters: the names a reader may filter the recap on, each list sorted by name.
 public sealed record RecapFilterOptions(IReadOnlyList<string> Services, IReadOnlyList<string> Groupings);
+
+// GET /api/detectors/precision: the window as asked (null for an open side), the daemons whose acks
+// were counted and those skipped because their last ack read was not ok, one row per finding type.
+public sealed record DetectorPrecisionResponse(
+    long? From,
+    long? To,
+    int SourcesCounted,
+    int SourcesSkipped,
+    IReadOnlyList<DetectorPrecisionRow> Detectors);

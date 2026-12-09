@@ -133,6 +133,7 @@ reachability is a fact about the Hub's route to the daemon, which a push does no
 | `GET /api/incidents/{id}`            | One incident whole, the frozen findings included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `POST /api/incidents/refresh`        | Reads every daemon's incidents ring now, then answers exactly as `GET /api/incidents`. Same parameters. See below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `GET /api/correlations`              | The correlation episodes the daemons pushed, newest first, filtered by `service`, `source_id`, `environment`, `pair_key`, `from`, `to` and `active`. See below                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `GET /api/detectors/precision`       | Per finding type, the findings observed in a window at the daemons whose acks the Hub reads in full, how many are acknowledged and with which kind, and the shares of the typed acks, filtered by `environment`, `source_id`, `from`, `to`. See [Detector precision](#detector-precision)                                                                                                                                                                                                                                                                                                          |
 | `GET /api/access`                    | With `Hub:Access:Enabled` only: who the caller is and what they reach, plus the configuration for an admin. See [below](#get-apiaccess)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /metrics`                       | Prometheus text format, see [OPERATIONS.md](OPERATIONS.md#metrics)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `GET /health/live`                   | Whether the process is up                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -655,6 +656,96 @@ that read never turns the `204` into an error: the daemon took the write. Each r
 one line, event `1310` when the daemon answered and `1311` when it did not, with the
 source, the action, the caller and the status. The reason and the credential are never
 logged.
+
+## Detector precision
+
+`GET /api/detectors/precision` answers, for each finding type, how many findings the daemons
+observed in a window and what their acknowledgments say about them: how many were acked, and
+why when the ack carries a kind: the observed detector precision. The route reads what the
+Hub already holds and asks no daemon.
+
+| Parameter                  | Meaning                                                                                      |
+|----------------------------|----------------------------------------------------------------------------------------------|
+| `from`, `to`               | The window in epoch milliseconds, each optional and both inclusive, an absent side left open |
+| `environment`, `source_id` | The sources counted, closed sets as on `/api/findings`                                       |
+
+Each parameter comes at most once. A value the route cannot read, an unknown environment or
+source, and a `from` greater than `to` are a `400` with the code `invalid_request`. Given empty
+or as whitespace only, a parameter reads as absent. The route asks for `findings.read` and is
+never anonymous: with access control on, it counts only the copies the caller reads, as
+`/api/findings` does, and a caller who holds `findings.read` nowhere gets the `403`
+`no_findings_read`.
+
+Only daemons are counted, and only those whose last ack read came to `ok`. A daemon never
+read, or whose last read came to `truncated`, `absent`, `unauthorized` or `error` (see
+`acks_state` on [`GET /api/sources`](#read-api)), counts in `sources_skipped`, and its findings
+are left out: its mirror is not its whole list of acks. The window is the observation window
+of `/api/findings`, whole UTC days on the Hub clock, without the detection volume: a finding
+counts when a counted source observed it in the window, not when it was only counted there.
+
+```json
+{
+  "from": 1796083200000,
+  "to": 1798761599999,
+  "sources_counted": 2,
+  "sources_skipped": 1,
+  "detectors": [
+    {
+      "finding_type": "n_plus_one_sql",
+      "findings_total": 40,
+      "acked": 12,
+      "untyped": 2,
+      "false_positive": 6,
+      "intentional": 3,
+      "other": 1,
+      "fp_rate": 0.6,
+      "fp_ci_low": 0.3127,
+      "fp_ci_high": 0.8318,
+      "effective_rate": 0.9,
+      "effective_ci_low": 0.5958,
+      "effective_ci_high": 0.9821,
+      "shown": true
+    },
+    {
+      "finding_type": "slow_sql",
+      "findings_total": 7,
+      "acked": 1,
+      "untyped": 0,
+      "false_positive": 1,
+      "intentional": 0,
+      "other": 0,
+      "fp_rate": null,
+      "fp_ci_low": null,
+      "fp_ci_high": null,
+      "effective_rate": null,
+      "effective_ci_low": null,
+      "effective_ci_high": null,
+      "shown": false
+    }
+  ]
+}
+```
+
+The interval bounds are shortened to four decimals here; the Hub sends them unrounded.
+
+| Field                                    | Meaning                                                                                                                                           |
+|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from`, `to`                             | The window as asked, `null` for an open side                                                                                                      |
+| `sources_counted`                        | The daemons in scope whose acks were counted                                                                                                      |
+| `sources_skipped`                        | The daemons in scope left out because their last ack read was not `ok`                                                                            |
+| `detectors`                              | One row per finding type with a finding in the window, sorted by `finding_type`                                                                   |
+| `findings_total`                         | The findings of that type observed in the window at the counted sources. A finding several sources hold counts once                               |
+| `acked`                                  | Those with an ack at one of those sources at least, typed or not. An ack past its `expires_at`, or no longer listed by its daemon, does not count |
+| `untyped`                                | The part of `acked` whose acks carry no kind                                                                                                      |
+| `false_positive`, `intentional`, `other` | The typed acks, one kind per finding. When the sources of one finding disagree, `false_positive` comes first, then `intentional`, then `other`    |
+| `fp_rate`                                | `false_positive` over the typed acks, `false_positive + intentional + other`                                                                      |
+| `effective_rate`                         | `false_positive + intentional` over the typed acks: the findings the developers chose to leave alone                                              |
+| `*_ci_low`, `*_ci_high`                  | The 95 % Wilson score interval of each share                                                                                                      |
+| `shown`                                  | `false` while fewer than 5 acks carry a kind. The six share fields are then `null`                                                                |
+
+`untyped` and the three kinds add up to `acked`. The shares are taken over the typed acks only,
+never over `findings_total`. [LIMITATIONS.md](LIMITATIONS.md#what-the-detector-precision-claims)
+says what they can and cannot be read as.
 
 ## Recap
 
