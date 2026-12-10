@@ -56,11 +56,11 @@
     {
       "name": "Microsoft.Extensions.TimeProvider.Testing",
       "kind": "nuget",
-      "version": "11.0.1",
-      "digest_or_sha": "sha512-base64:f7+QHBbbWU94j5jteoepD5shbsmUB3niBXXF/hzF2DeppBM7fpvx9Z3vQ3RhU9Zn8/HQr6g4OCkguYCnT+DbBA==",
-      "lock_content_hash": "2lLxpcMnu31ZrNwJ3ypqNKlavMvkJ8LhSn9YMgSTxfuyXxJGCvDHdGEyAtlc9NrXVLDA7lcIDqv0T+RnWc4nsg==",
-      "released_at": "2026-11-21T03:05:29.793Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.extensions.timeprovider.testing/11.0.1.json",
+      "version": "11.1.0",
+      "digest_or_sha": "sha512-base64:pGNvpXZkvi4K5xCz/XjPLi81lQV/Q2QHFxtqLvuGhCnudsEi667940pOvaol3e2p9PDOEIk0/KUcdYk5I4Zbmw==",
+      "lock_content_hash": "MkFvvv18k1EvIai6dwQp3n6QblZL5CI1awwbADbB5qqni6uUxyi+xgodfw4MgGfFDkOQzgZbvMYpZ2Q1Wz5IqQ==",
+      "released_at": "2026-12-08T20:58:33.400Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.extensions.timeprovider.testing/11.1.0.json",
       "reason": "Latest stable test clock package."
     },
     {
