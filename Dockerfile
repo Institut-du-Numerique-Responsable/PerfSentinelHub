@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404-resolute-aot@sha256:529889fef6282dc5e8f91f4d4ae5b88d996b8df67d6b46fabf03473fa900a6b3 AS build
 ARG TARGETARCH
-ARG VERSION=0.27.2
+ARG VERSION=0.27.3
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src
 COPY . .
@@ -16,7 +16,7 @@ FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.53.0@sha256:823b2
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra@sha256:58363a1157ee1b2f1e6ee98344d6730abe379988f4667fe856a6fe9d7fd27981
 ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.version="0.27.2" \
+LABEL org.opencontainers.image.version="0.27.3" \
       org.opencontainers.image.revision="$SOURCE_COMMIT" \
       org.opencontainers.image.source="https://github.com/Institut-du-Numerique-Responsable/PerfSentinelHub"
 WORKDIR /app
