@@ -6,7 +6,8 @@ All notable changes to PerfSentinelHub are recorded here.
 
 ### Security
 
-- The runtime image moves to `mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra`, released on 2026-12-08. Its `libssl3t64`, `openssl` and `openssl-provider-legacy` 3.5.5-1ubuntu3.8 fix nine MEDIUM CVEs: CVE-2026-84786, CVE-2026-88823, CVE-2026-95691, CVE-2026-95692, CVE-2026-107493, CVE-2026-107494, CVE-2026-107496, CVE-2026-121482 and CVE-2026-124709. Its `libzstd1` 1.5.7+dfsg-3ubuntu0.1 fixes CVE-2026-124851 (MEDIUM). `config/supply-chain.json` carries the same digest as the `Dockerfile`. The Hub binary is still built with the .NET 10.0.15 runtime.
+- The runtime image moves to `mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra`, released on 2026-12-08. Its `libssl3t64`, `openssl` and `openssl-provider-legacy` 3.5.5-1ubuntu3.8 fix nine MEDIUM CVEs: CVE-2026-84786, CVE-2026-88823, CVE-2026-95691, CVE-2026-95692, CVE-2026-107493, CVE-2026-107494, CVE-2026-107496, CVE-2026-121482 and CVE-2026-124709. Its `libzstd1` 1.5.7+dfsg-3ubuntu0.1 fixes CVE-2026-124851 (MEDIUM). `config/supply-chain.json` carries the same digest as the `Dockerfile`.
+- The Hub is built with .NET SDK 10.0.405 and compiled against the .NET 10.0.16 runtime, which fixes CVE-2026-136570 and CVE-2026-128145 in `System.Text.Json`, CVE-2026-133284 and CVE-2026-133301 in TLS on Linux (`System.Net.Security`), CVE-2026-133293 in asynchronous sockets of the `win-x64` binary, and CVE-2026-133296 in Kestrel, which reaches the Hub only when it serves HTTP/2 or HTTP/3. The build image moves to `mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot`, and `Microsoft.Data.Sqlite` and the NativeAOT compiler to 10.0.16.
 - `libc6` is still 2.43-2ubuntu2.7 in this image. CVE-2026-136270, fixed in 2.43-2ubuntu2.8, stays in `.trivyignore` until 2026-12-23 for the reason given under 0.27.2: the image holds no setuid, setgid or file-capability program for it to reach.
 
 ### Changed

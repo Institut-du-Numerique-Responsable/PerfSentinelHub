@@ -4,53 +4,53 @@
     {
       "name": "dotnet-sdk",
       "kind": "dotnet-sdk",
-      "version": "10.0.404",
-      "digest_or_sha": "sha512:1c9a13f625d0c08f08ef5a53597bababe3d2473527e98db2199210940c69dd5fc599a39a4d7c30ebf297ca2334a81b2f64b9bf05ff99585de9af4a5d85215e96",
-      "released_at": "2026-11-10",
+      "version": "10.0.405",
+      "digest_or_sha": "sha512:4930fde3d05c805ea811953d18fdad639dc5b06d865a24a5cbfa19552ec136b5cd30795d73c9cac5df4ec7e3f8c9236df154d2edb3ee3adbee0156f674cf4543",
+      "released_at": "2026-12-08",
       "source": "https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json",
-      "artifact_url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.404/dotnet-sdk-10.0.404-osx-arm64.tar.gz",
+      "artifact_url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-osx-arm64.tar.gz",
       "reason": "Latest stable .NET 10 SDK."
     },
     {
       "name": "Microsoft.DotNet.ILCompiler",
       "kind": "nuget",
-      "version": "10.0.15",
-      "digest_or_sha": "sha512-base64:cZNLf6PwbHrXOabWzdqJ53E/kuDNoaB0V/VP6tk79KBPRH93QRMsCPJMP18qb71VW2PvbQWIIHAJkIdfSbn9ig==",
-      "lock_content_hash": "MjeBT/P5YgUuXfwSbI3ms+F5DkQ2+ilynoHE2jA/Kto//MaE/wtP5EveCAL8abpxFGw9tlHNTAV1j60Wh1oLqg==",
-      "released_at": "2026-11-10T13:08:30.5Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.dotnet.ilcompiler/10.0.15.json",
+      "version": "10.0.16",
+      "digest_or_sha": "sha512-base64:9IOis59P2OpV3aM+Yb2OI0nCQyKpftpaTWrQ26ycZlOoQ7meLGBka4sSYCVvkWo79arW4mH1kYF5H8706Qsgig==",
+      "lock_content_hash": "O8+/xiJoOgR94cpaIfSdEITpP8l2p2etdFdU1i86FEOTN5/ra1wpjRShV5ZTSLfOeDKlWxGUw7SZ+oCXYDZ/aA==",
+      "released_at": "2026-12-08T17:57:30.73Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.dotnet.ilcompiler/10.0.16.json",
       "nuget_role": "sdk-aot-base-rid",
       "reason": "SDK-injected NativeAOT compiler package locked in base and runtime-specific groups."
     },
     {
       "name": "Microsoft.NET.ILLink.Tasks",
       "kind": "nuget",
-      "version": "10.0.15",
-      "digest_or_sha": "sha512-base64:q/cuZxi8XPwa4dpK+7y9t3KoL7T6qQZUtIqqN96YKx1Kcgr/bhD0K3U+OaLlrWVn6R23UrsEr8FARqKYVuE3Zg==",
-      "lock_content_hash": "u0WnRcZgBZYHlVFpbe/3Adpmb9rmNJ8/fmEwqc/xjB7fFppq+gfaLJd3Sdaw+J02zV0eP/T9dneQ3Dv5jWw6bw==",
-      "released_at": "2026-11-10T13:08:06.27Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.net.illink.tasks/10.0.15.json",
+      "version": "10.0.16",
+      "digest_or_sha": "sha512-base64:sgI8rcPxXLAOOISqIU+dkepnoIcblXM8JztjDEeXauzBYU5Ca3oKxPOezZqad/QmGrjFhS5DC42rNiasjOB8qg==",
+      "lock_content_hash": "Q9Ipt6b/cL2Kf6bxu432xjUUccvzBcsUq/4Ki8a+ZcDvs2Vz4U4jmVzt/iOKfFooEXmiLS4NQPgp/GmOny8y/Q==",
+      "released_at": "2026-12-08T17:57:12.113Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.net.illink.tasks/10.0.16.json",
       "nuget_role": "sdk-aot-base",
       "reason": "SDK-injected NativeAOT linker package locked in the base target group."
     },
     {
       "name": "Microsoft.AspNetCore.Mvc.Testing",
       "kind": "nuget",
-      "version": "10.0.15",
-      "digest_or_sha": "sha512-base64:0BhIVxGdqIS34y8oA725ooqBMmADalyUBtZSeObBLWRQRHElyRBpUR2gAdqYmFD3Gdm4siV4nH/Rx8lhZz5MiA==",
-      "lock_content_hash": "qwZzLn60Ish1cTZoNDcbS/P8zjUjLGtZUye18KwB8n05eea5WGBgYO/HAxZWLRcFVkSD2ZXY496e1YX7Go4ndQ==",
-      "released_at": "2026-11-10T13:08:40.45Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.aspnetcore.mvc.testing/10.0.15.json",
+      "version": "10.0.16",
+      "digest_or_sha": "sha512-base64:+z9npeojoZIvA4cDskcl5pGF5XWd/LoEnUjGbwx7EtO550ATdp/I5zA32YZTSSthTgKDJnj+AoFkEsHPwQ9r2w==",
+      "lock_content_hash": "wyFW+Qbk4gChmq+951YYEamSPA6+s/afmnNqHkp/p37KYFkMG3ewvbAqUYOA85ZL5/me3+85QwdE3jQcwPtutA==",
+      "released_at": "2026-12-08T17:57:37.757Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.aspnetcore.mvc.testing/10.0.16.json",
       "reason": "Latest stable supported ASP.NET Core testing package."
     },
     {
       "name": "Microsoft.Data.Sqlite",
       "kind": "nuget",
-      "version": "10.0.15",
-      "digest_or_sha": "sha512-base64:Tj+zwGHKyBat4qQktUjL/sNgFbNjNad3aAr9BOMSUUxbVfx/Dh7HpzjcoCc0PxoLfXn8l6vxFa5TJrKnD7hB4A==",
-      "lock_content_hash": "PtnNCUloQOLAXhB09id+0CL2c9yd+9/wi0QHCHPa+zrTKEJTdu07jlUgblFjorYhKnwcHN1VS0z75jN8vFruuQ==",
-      "released_at": "2026-11-10T13:08:32.987Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.data.sqlite/10.0.15.json",
+      "version": "10.0.16",
+      "digest_or_sha": "sha512-base64:5B9bEGxvw62yexQBj+6dgJn8+RGl6Qpv5VpkKECL9xOSBR5JHaGkvyM9MeqAhiG3Zm6AUIsU825xcdYtwFNmFA==",
+      "lock_content_hash": "98azstUy8QV2x7su+vY6fTRiEDBny1kBd+v+TzXbI0gIt7PfTHoSFh/jrPKKsWCqWSNNm91d0LxK5A5gUcLWmQ==",
+      "released_at": "2026-12-08T17:57:32.317Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.data.sqlite/10.0.16.json",
       "reason": "Latest stable supported SQLite provider."
     },
     {
@@ -293,10 +293,10 @@
     {
       "name": "mcr.microsoft.com/dotnet/sdk",
       "kind": "container",
-      "version": "10.0.404-resolute-aot",
-      "digest_or_sha": "sha256:529889fef6282dc5e8f91f4d4ae5b88d996b8df67d6b46fabf03473fa900a6b3",
-      "released_at": "2026-11-10",
-      "source": "https://mcr.microsoft.com/v2/dotnet/sdk/manifests/10.0.404-resolute-aot",
+      "version": "10.0.405-resolute-aot",
+      "digest_or_sha": "sha256:f28839bac0cf5015b4b5110f3ee780235ae40bd698bbe1de13dd13e3ba2adce2",
+      "released_at": "2026-12-08",
+      "source": "https://mcr.microsoft.com/v2/dotnet/sdk/manifests/10.0.405-resolute-aot",
       "reason": "Official NativeAOT SDK image matching the locked SDK."
     },
     {
@@ -306,7 +306,7 @@
       "digest_or_sha": "sha256:58363a1157ee1b2f1e6ee98344d6730abe379988f4667fe856a6fe9d7fd27981",
       "released_at": "2026-12-08",
       "source": "https://mcr.microsoft.com/v2/dotnet/runtime-deps/manifests/10.0.16-resolute-chiseled-extra",
-      "reason": "Official chiseled runtime dependencies image of .NET 10.0.16."
+      "reason": "Official chiseled runtime dependencies image matching .NET 10.0.16."
     },
     {
       "name": "ghcr.io/institut-du-numerique-responsable/perf-sentinel",
