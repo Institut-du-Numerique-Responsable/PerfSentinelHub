@@ -4,8 +4,8 @@
     "signature": "n_plus_one_http:order-svc:POST__api_orders_42_submit:cd80e7e97cf84255958943efe281962e",
     "by": "cache-guild@example.com",
     "reason": "Known, the read-through cache lands in front of it.",
-    "at": "2026-12-09T09:33:55.228337Z",
-    "expires_at": "2027-12-09T09:33:55Z",
+    "at": "2026-12-10T21:53:08.625726Z",
+    "expires_at": "2027-12-10T21:53:08Z",
     "source": "daemon"
   },
   {
@@ -13,7 +13,7 @@
     "signature": "n_plus_one_sql:billing-svc:GET__api_invoices:f0ba582da384d9fecb008ac8f664efe8",
     "by": "billing-team@example.com",
     "reason": "The invoice lines load lazily behind a fold nobody opens.",
-    "at": "2026-12-09T09:33:55.263213Z",
+    "at": "2026-12-10T21:53:08.655116Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -22,7 +22,7 @@
     "signature": "n_plus_one_sql:billing-svc:POST__api_invoices_render:35050a53372d228b70a8e9ab870cfaaa",
     "by": "billing-team@example.com",
     "reason": "The renderer moves to the tax service next quarter.",
-    "at": "2026-12-09T09:33:55.266224Z",
+    "at": "2026-12-10T21:53:08.658037Z",
     "kind": "other",
     "source": "daemon"
   },
@@ -31,7 +31,7 @@
     "signature": "n_plus_one_sql:inventory-svc:GET__api_stock:12c85abb25f63349f27a7b19802a91e2",
     "by": "inventory-team@example.com",
     "reason": "Each read goes to another warehouse shard, no single query can batch them.",
-    "at": "2026-12-09T09:33:55.256252Z",
+    "at": "2026-12-10T21:53:08.648210Z",
     "kind": "false_positive",
     "source": "daemon"
   },
@@ -40,7 +40,7 @@
     "signature": "n_plus_one_sql:inventory-svc:POST__api_reservations:f6b168e866948a68497c19320e995973",
     "by": "inventory-team@example.com",
     "reason": "One locked row per SKU, on purpose.",
-    "at": "2026-12-09T09:33:55.260178Z",
+    "at": "2026-12-10T21:53:08.652032Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -49,7 +49,7 @@
     "signature": "n_plus_one_sql:order-svc:GET__api_orders_history:1549035f7d86ffa43cffc1a007df135f",
     "by": "order-oncall@example.com",
     "reason": "Ten rows a page at most, the join costs more than the loop.",
-    "at": "2026-12-09T09:33:55.244313Z",
+    "at": "2026-12-10T21:53:08.639171Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -58,7 +58,7 @@
     "signature": "n_plus_one_sql:order-svc:GET__api_orders_pending:5440d0775843bccefa8f796ee95b7d32",
     "by": "order-oncall@example.com",
     "reason": "Kept while the pending list is paged by five.",
-    "at": "2026-12-09T09:33:55.249179Z",
+    "at": "2026-12-10T21:53:08.643166Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -67,7 +67,7 @@
     "signature": "n_plus_one_sql:order-svc:POST__api_orders_42_submit:c69d2f3ae7f5c6cdb2c6762367852ec7",
     "by": "order-oncall@example.com",
     "reason": "Known since the incident, the batched query ships with the order service.",
-    "at": "2026-12-09T09:33:55.238604Z",
+    "at": "2026-12-10T21:53:08.634332Z",
     "source": "daemon"
   },
   {
@@ -75,7 +75,7 @@
     "signature": "n_plus_one_sql:shipping-svc:GET__api_shipments:ce1a2d92066a799bdf975df7ed96ffa5",
     "by": "shipping-team@example.com",
     "reason": "The carrier rows come from the second-level cache, not the database.",
-    "at": "2026-12-09T09:33:55.269278Z",
+    "at": "2026-12-10T21:53:08.661136Z",
     "kind": "false_positive",
     "source": "daemon"
   },
@@ -84,7 +84,7 @@
     "signature": "redundant_sql:billing-svc:GET__api_invoices:b15f2ddf21bfbf44b028ba338f1d154c",
     "by": "billing-team@example.com",
     "reason": "The driver logs the prepared statement and its execution as two reads.",
-    "at": "2026-12-09T09:33:55.278336Z",
+    "at": "2026-12-10T21:53:08.670157Z",
     "kind": "false_positive",
     "source": "daemon"
   },
@@ -93,7 +93,7 @@
     "signature": "redundant_sql:customer-svc:GET__api_customers_me:0d9191703c0ccfb2e68ba892ac64208b",
     "by": "customer-team@example.com",
     "reason": "Duplicate of the session cache ticket.",
-    "at": "2026-12-09T09:33:55.284253Z",
+    "at": "2026-12-10T21:53:08.676126Z",
     "kind": "other",
     "source": "daemon"
   },
@@ -102,7 +102,7 @@
     "signature": "redundant_sql:inventory-svc:GET__api_stock:37188ae95efa3aedeab654294bb3c25e",
     "by": "inventory-team@example.com",
     "reason": "Goes away with the stock_v2 flag.",
-    "at": "2026-12-09T09:33:55.275263Z",
+    "at": "2026-12-10T21:53:08.667105Z",
     "kind": "other",
     "source": "daemon"
   },
@@ -111,7 +111,7 @@
     "signature": "redundant_sql:order-svc:GET__api_orders_history:0ff743860f6baed5af0ba841b7fc15b5",
     "by": "order-oncall@example.com",
     "reason": "Tracked with the currency cache work.",
-    "at": "2026-12-09T09:33:55.272194Z",
+    "at": "2026-12-10T21:53:08.664236Z",
     "kind": "other",
     "source": "daemon"
   },
@@ -120,7 +120,7 @@
     "signature": "redundant_sql:shipping-svc:GET__api_shipments:6f0884d2eddfb5314155a3e7a5895844",
     "by": "shipping-team@example.com",
     "reason": "Re-read after each label is printed, the carrier may have changed it.",
-    "at": "2026-12-09T09:33:55.281298Z",
+    "at": "2026-12-10T21:53:08.673216Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -129,7 +129,7 @@
     "signature": "slow_sql:billing-svc:GET__api_invoices_export:e9f7d51e5f938adb171ff4773c585b7d",
     "by": "billing-team@example.com",
     "reason": "Nightly export, it runs off-peak.",
-    "at": "2026-12-09T09:33:55.287272Z",
+    "at": "2026-12-10T21:53:08.679144Z",
     "kind": "intentional",
     "source": "daemon"
   },
@@ -138,7 +138,7 @@
     "signature": "slow_sql:shipping-svc:GET__api_shipments_report:a598bb595fdbfb16b59ef1055ec2e0d9",
     "by": "shipping-team@example.com",
     "reason": "The report moves to the warehouse database.",
-    "at": "2026-12-09T09:33:55.290330Z",
+    "at": "2026-12-10T21:53:08.682141Z",
     "kind": "other",
     "source": "daemon"
   }
