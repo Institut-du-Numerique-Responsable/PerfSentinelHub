@@ -302,11 +302,11 @@
     {
       "name": "mcr.microsoft.com/dotnet/runtime-deps",
       "kind": "container",
-      "version": "10.0.15-resolute-chiseled-extra",
-      "digest_or_sha": "sha256:07e507a71a3010c4772ba9b3cb8d0c6333de9138e47bfe59db575f5d302d3b60",
-      "released_at": "2026-12-02",
-      "source": "https://mcr.microsoft.com/v2/dotnet/runtime-deps/manifests/10.0.15-resolute-chiseled-extra",
-      "reason": "Official chiseled runtime dependencies image matching .NET 10.0.15."
+      "version": "10.0.16-resolute-chiseled-extra",
+      "digest_or_sha": "sha256:58363a1157ee1b2f1e6ee98344d6730abe379988f4667fe856a6fe9d7fd27981",
+      "released_at": "2026-12-08",
+      "source": "https://mcr.microsoft.com/v2/dotnet/runtime-deps/manifests/10.0.16-resolute-chiseled-extra",
+      "reason": "Official chiseled runtime dependencies image of .NET 10.0.16."
     },
     {
       "name": "ghcr.io/institut-du-numerique-responsable/perf-sentinel",
