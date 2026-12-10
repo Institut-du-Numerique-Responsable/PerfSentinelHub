@@ -1,6 +1,6 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-resolute-aot@sha256:529889fef6282dc5e8f91f4d4ae5b88d996b8df67d6b46fabf03473fa900a6b3 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot@sha256:f28839bac0cf5015b4b5110f3ee780235ae40bd698bbe1de13dd13e3ba2adce2 AS build
 ARG TARGETARCH
-ARG VERSION=0.27.2
+ARG VERSION=0.27.3
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src
 COPY . .
@@ -12,11 +12,11 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
 # The engine the Hub runs for an analysis. Pinned by digest like every other
 # image here, and copied rather than downloaded so the build reaches no host
 # outside the registry.
-FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.52.1@sha256:8016fd5a3c2915ca3d87ec93983513f0282339b900350445bb0e4490bc8febe7 AS engine
+FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.53.0@sha256:823b20dd895c1f11b6ce9d7d506c3f28f6dcad159b31c21d5add063f9a985342 AS engine
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.15-resolute-chiseled-extra@sha256:07e507a71a3010c4772ba9b3cb8d0c6333de9138e47bfe59db575f5d302d3b60
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra@sha256:58363a1157ee1b2f1e6ee98344d6730abe379988f4667fe856a6fe9d7fd27981
 ARG SOURCE_COMMIT=unknown
-LABEL org.opencontainers.image.version="0.27.2" \
+LABEL org.opencontainers.image.version="0.27.3" \
       org.opencontainers.image.revision="$SOURCE_COMMIT" \
       org.opencontainers.image.source="https://github.com/Institut-du-Numerique-Responsable/PerfSentinelHub"
 WORKDIR /app

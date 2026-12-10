@@ -564,3 +564,14 @@ v0.26.0	36107b6	2026-12-07	PASS
 # hub-detection-volume and hub-jira, which the release does not reach, and the
 # rest of verify-all-scenarios.
 v0.27.0	6ffd050	2026-12-09	PASS
+# v0.27.3 pass on the k3d cluster, the Hub image built by seed-hub-local from
+# release/0.27.3 at 339ddb94 (perf-sentinel-hub:0.27.3-339ddb94, engine 0.53.0
+# at sha256:823b20dd895c, the digest the shared daemon also runs), lab at
+# origin/main (04eac44). 00a1b6b9 on top bumps a test-only package
+# (Microsoft.Extensions.TimeProvider.Testing), outside the image. All 16 hub-*
+# scenarios of verify-all-scenarios PASS, no skip. hub-detection-volume,
+# hub-recap (23 checks), hub-card (24) and hub-jira (cloud and datacenter, 23
+# each) run a local Release build: rerun with PERF_SENTINEL_HUB_REPO_PATH on
+# the release worktree, after a first run that read the default checkout. The
+# engine 0.53.0 pass of the same day covers the rest of verify-all-scenarios.
+v0.27.3	04eac44	2026-12-10	PASS

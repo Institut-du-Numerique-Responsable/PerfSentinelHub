@@ -2,6 +2,22 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.27.3] - 2026-12-10
+
+### Security
+
+- The runtime image moves to `mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra`, released on 2026-12-08. Its `libssl3t64`, `openssl` and `openssl-provider-legacy` 3.5.5-1ubuntu3.8 fix nine MEDIUM CVEs: CVE-2026-84786, CVE-2026-88823, CVE-2026-95691, CVE-2026-95692, CVE-2026-107493, CVE-2026-107494, CVE-2026-107496, CVE-2026-121482 and CVE-2026-124709. Its `libzstd1` 1.5.7+dfsg-3ubuntu0.1 fixes CVE-2026-124851 (MEDIUM). `config/supply-chain.json` carries the same digest as the `Dockerfile`.
+- The Hub is built with .NET SDK 10.0.405 and compiled against the .NET 10.0.16 runtime, which fixes CVE-2026-136570 and CVE-2026-128145 in `System.Text.Json`, CVE-2026-133284 and CVE-2026-133301 in TLS on Linux (`System.Net.Security`), CVE-2026-133293 in asynchronous sockets of the `win-x64` binary, and CVE-2026-133296 in Kestrel, which reaches the Hub only when it serves HTTP/2 or HTTP/3. The build image moves to `mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot`, and `Microsoft.Data.Sqlite` and the NativeAOT compiler to 10.0.16.
+- `libc6` is still 2.43-2ubuntu2.7 in this image. CVE-2026-136270, fixed in 2.43-2ubuntu2.8, stays in `.trivyignore` until 2026-12-23 for the reason given under 0.27.2: the image holds no setuid, setgid or file-capability program for it to reach.
+
+### Changed
+
+- The image ships perf-sentinel `0.53.0` as its analysis engine, repinned by digest from `0.52.1`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. Some findings of an analysis run from the Hub come under a new signature: services traced through Micrometer Observation, Hibernate 6 loops reported as `redundant_sql` until now, and slow loops whose queries spanned more than `window_duration_ms`, now reported as N+1. An acknowledgment of one of these findings no longer matches it and needs a new look.
+
+### Fixed
+
+- The launcher's help for `window_duration_ms` said a shorter window split one slow loop into several groups, which the engine never did: it drops a group, it does not split it. Since perf-sentinel `0.53.0` the window bounds the pause between two consecutive queries of a loop, not the whole loop, and the help now says so in English and French.
+
 ## [0.27.2] - 2026-12-09
 
 The tag `v0.27.1` was signed but never published: its image scan found CVE-2026-136270 (HIGH) in the base image's `libc6`. A signed tag is never moved or reused, so 0.27.2 ships what 0.27.1 held.
