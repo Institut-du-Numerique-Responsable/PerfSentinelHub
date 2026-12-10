@@ -80,7 +80,10 @@ The gate is operator-driven by design. CI cannot reproduce a lab run, which need
 cluster, a workload fleet and an image built from the commit under test.
 
 1. In the perf-sentinel-simulation-lab checkout, seed the Hub image from this repository with
-   `make seed-hub-local`, then run `make verify-all-scenarios`.
+   `make seed-hub-local`, then run `make verify-all-scenarios`. Export
+   `PERF_SENTINEL_HUB_REPO_PATH` as the checkout under test first: `hub-detection-volume`,
+   `hub-recap`, `hub-card` and `hub-jira` run a local Release build found through that path
+   rather than the seeded image, and otherwise test whatever checkout it defaults to.
 2. Produce the ledger line with `scripts/record-validation.sh vX.Y.Z PASS` and append it to
    `release-gate/lab-validations.txt` here. Note the Hub commit the image was built from in a
    comment above it: the version in column one is the one about to be tagged, so the commit is
