@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace PerfSentinelHub.Analysis;
 
@@ -50,12 +51,12 @@ public static class EngineProcess
             // Both streams are drained concurrently: a process that fills the
             // stderr pipe while nobody reads it blocks forever on its next write.
             var standardOutput = ReadBoundedAsync(process, maxOutputBytes, cancellationToken);
-            var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
+            var standardError = ReadTailAsync(process.StandardError, cancellationToken);
             // WhenAll observes both tasks even when the first one faults. Awaiting
             // them in sequence would leave the second unobserved on that path.
             await Task.WhenAll(standardOutput, standardError);
             await process.WaitForExitAsync(cancellationToken);
-            return new EngineResult(process.ExitCode, await standardOutput, Truncate(await standardError));
+            return new EngineResult(process.ExitCode, await standardOutput, await standardError);
         }
         catch (Exception)
         {
@@ -81,6 +82,27 @@ public static class EngineProcess
                 throw new EngineOutputTooLargeException();
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
         }
+    }
+
+    /// <summary>
+    ///     Stderr, read to its end but held to its last chars all along: a whole read cut afterwards
+    ///     is not bounded at all. One char more than the cap is kept, so <see cref="Truncate" /> still
+    ///     sees whether its cut lands inside a line.
+    /// </summary>
+    internal static async Task<string> ReadTailAsync(TextReader input, CancellationToken cancellationToken)
+    {
+        const int keep = MaxStandardErrorChars + 1;
+        var tail = new StringBuilder(2 * keep);
+        var buffer = new char[keep];
+        int read;
+        while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            tail.Append(buffer, 0, read);
+            if (tail.Length > keep)
+                tail.Remove(0, tail.Length - keep);
+        }
+
+        return Truncate(tail.ToString());
     }
 
     // The tail, because the engine prints its tracing first and its diagnostic last,
