@@ -255,10 +255,11 @@ public static partial class ApiEndpoints
         if (refusal is not null) return refusal;
         using var body = await ReadDecisionAsync(context.Request, cancellationToken);
         if (UserCodeOf(body) is not { } userCode)
-            return Failed(devices, caller!, StatusCodes.Status400BadRequest, ProblemCodes.InvalidUserCode,
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidUserCode,
                 "Enter the eight letters your terminal shows.");
         if (devices.Find(userCode) is not { } pending)
-            return Failed(devices, caller!, StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
+            return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
+        devices.Release(caller!.Subject);
         return TypedResults.Json(
             new DeviceVerifyResponse(
                 DeviceAuthorizations.Display(pending.UserCode),
@@ -283,14 +284,18 @@ public static partial class ApiEndpoints
         if (UserCodeOf(body) is not { } userCode ||
             !body!.RootElement.TryGetProperty("approve", out var approveField) ||
             approveField.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-            return Failed(devices, caller!, StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRequest,
                 "The request is invalid.");
         if (EndsWithinTheHour(session!, timeProvider))
+        {
+            devices.Release(caller!.Subject);
             return Problem(StatusCodes.Status409Conflict,
                 ProblemCodes.SessionEnding,
                 "Your session ends within the hour. Reload the page to sign in again.");
+        }
+
         if (devices.Find(userCode) is not { } pending)
-            return Failed(devices, caller!, StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
+            return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
 
         var principal = session!.Principal!;
         // Sanitized as on the ack and run paths: a provider name may carry a line break.
@@ -306,7 +311,8 @@ public static partial class ApiEndpoints
                 pending.ClientAddress != ClientAddress.Normalize(context.Connection.RemoteIpAddress))
             : null;
         if (!devices.Decide(userCode, approval))
-            return Failed(devices, caller!, StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
+            return Problem(StatusCodes.Status404NotFound, ProblemCodes.NoPendingSignIn, NoPendingCode);
+        devices.Release(caller!.Subject);
         // Logged when given, so an approval nobody collects still leaves a line; the token's
         // id follows in event 2015 when the terminal collects it.
         if (approval is null) LogDeviceDenied(logger, identity, caller!.Subject, pending.ClientAddress);
@@ -421,9 +427,10 @@ public static partial class ApiEndpoints
                 NoBrowserSession));
         if (RefuseForeignRequest(context.Request) is { } refusal)
             return (null, null, refusal);
-        // The refusal stays the guard, and the answer comes last.
+        // The refusal stays the guard, and the answer comes last. The attempt is reserved here,
+        // before the body is read, and stays counted unless the code matches a pending sign-in.
         // ReSharper disable once InvertIf
-        if (devices.Throttled(caller.Subject) is { } wait)
+        if (devices.Reserve(caller.Subject) is { } wait)
         {
             context.Response.Headers.RetryAfter =
                 ((long)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
@@ -461,12 +468,5 @@ public static partial class ApiEndpoints
                root.TryGetProperty("user_code", out var field) && field.ValueKind == JsonValueKind.String
             ? DeviceAuthorizations.NormalizeUserCode(field.GetString()!)
             : null;
-    }
-
-    private static JsonHttpResult<AnalysisProblem> Failed(DeviceAuthorizations devices, AccessCaller caller,
-        int statusCode, string code, string detail)
-    {
-        devices.Fail(caller.Subject);
-        return Problem(statusCode, code, detail);
     }
 }

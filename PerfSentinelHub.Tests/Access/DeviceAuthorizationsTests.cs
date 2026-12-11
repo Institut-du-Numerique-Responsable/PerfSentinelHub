@@ -168,14 +168,36 @@ public sealed class DeviceAuthorizationsTests
     {
         for (var index = 0; index < TerminalAccess.MaxFailures; index++)
         {
-            Assert.Null(_devices.Throttled("u-member"));
-            _devices.Fail("u-member");
+            // Reserved and never released: each attempt failed.
+            Assert.Null(_devices.Reserve("u-member"));
             _clock.Advance(TimeSpan.FromSeconds(1));
         }
 
-        Assert.Equal(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(10), _devices.Throttled("u-member"));
-        Assert.Null(_devices.Throttled("u-other"));
+        Assert.Equal(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(10), _devices.Reserve("u-member"));
+        Assert.Null(_devices.Reserve("u-other"));
         _clock.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(10));
-        Assert.Null(_devices.Throttled("u-member"));
+        Assert.Null(_devices.Reserve("u-member"));
+    }
+
+    [Fact]
+    public void Each_check_reserves_an_attempt_so_parallel_guesses_cannot_all_pass_before_one_is_counted()
+    {
+        // Eleven requests checked before any of them has failed: the eleventh must already be refused.
+        var granted = Enumerable.Range(0, 11).Select(_ => _devices.Reserve("u-member")).ToList();
+
+        Assert.All(granted.Take(10), Assert.Null);
+        Assert.Equal(TimeSpan.FromMilliseconds(TerminalAccess.FailureWindowMs), granted[10]);
+    }
+
+    [Fact]
+    public void A_code_that_matched_gives_its_attempt_back()
+    {
+        for (var index = 0; index < 10; index++)
+        {
+            Assert.Null(_devices.Reserve("u-member"));
+            _devices.Release("u-member");
+        }
+
+        Assert.Null(_devices.Reserve("u-member"));
     }
 }

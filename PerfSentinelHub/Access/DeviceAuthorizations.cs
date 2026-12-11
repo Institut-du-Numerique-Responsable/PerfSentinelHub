@@ -142,29 +142,31 @@ public sealed class DeviceAuthorizations(TimeProvider timeProvider)
         }
     }
 
-    // A malformed, unknown or expired code entered by this subject.
-    public void Fail(string subject)
+    // One attempt at a user code, counted when it is checked rather than once it has failed:
+    // requests checked in parallel would otherwise all pass before the first failure is counted.
+    // Null grants the attempt; otherwise how long this subject must wait.
+    public TimeSpan? Reserve(string subject)
     {
         var now = NowMs;
         lock (_lock)
         {
-            _failures[subject] = _failures.TryGetValue(subject, out var window) &&
-                                 now - window.StartMs < TerminalAccess.FailureWindowMs
-                ? (window.StartMs, window.Count + 1)
-                : (now, 1);
+            if (!_failures.TryGetValue(subject, out var window) ||
+                now - window.StartMs >= TerminalAccess.FailureWindowMs)
+                window = (now, 0);
+            if (window.Count >= TerminalAccess.MaxFailures)
+                return TimeSpan.FromMilliseconds(window.StartMs + TerminalAccess.FailureWindowMs - now);
+            _failures[subject] = (window.StartMs, window.Count + 1);
+            return null;
         }
     }
 
-    // How long this subject must wait, or null while under the limit.
-    public TimeSpan? Throttled(string subject)
+    // The attempt found a pending sign-in, or never got to try a code: it was not a failure.
+    public void Release(string subject)
     {
-        var now = NowMs;
         lock (_lock)
         {
-            if (!_failures.TryGetValue(subject, out var window)) return null;
-            var left = window.StartMs + TerminalAccess.FailureWindowMs - now;
-            if (left <= 0) _failures.Remove(subject);
-            return left > 0 && window.Count >= TerminalAccess.MaxFailures ? TimeSpan.FromMilliseconds(left) : null;
+            if (_failures.TryGetValue(subject, out var window) && window.Count > 0)
+                _failures[subject] = (window.StartMs, window.Count - 1);
         }
     }
 
