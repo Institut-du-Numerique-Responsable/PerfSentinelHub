@@ -39,6 +39,32 @@ def inventory_item(**overrides):
     return item
 
 
+class FakeResponse:
+    def __init__(self, body=b"", headers=None):
+        self.body = body
+        self.headers = headers or {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def ghcr_engine_item():
+    return inventory_item(
+        name="ghcr.io/institut-du-numerique-responsable/perf-sentinel",
+        kind="container",
+        version="0.53.0",
+        digest_or_sha="sha256:" + "b" * 64,
+        released_at="2026-12-10",
+        source="https://ghcr.io/v2/institut-du-numerique-responsable/perf-sentinel/manifests/0.53.0",
+    )
+
+
 def write_inventory(root, *items):
     inventory_path = root / "config" / "supply-chain.json"
     inventory_path.parent.mkdir(parents=True)
@@ -497,6 +523,80 @@ class SupplyChainCheckerTests(unittest.TestCase):
 )
 
         self.assertTrue(any("Docker Hub" in error for error in errors), errors)
+
+    def test_online_accepts_own_ghcr_engine_against_its_github_release(self):
+        item = ghcr_engine_item()
+        release = {
+            "tag_name": "v0.53.0",
+            "draft": False,
+            "prerelease": False,
+            "published_at": "2026-12-10T19:29:00Z",
+        }
+
+        with patch.object(checker, "fetch_manifest_digest", return_value=item["digest_or_sha"]), patch.object(
+            checker, "fetch_json", return_value=(release, {})
+        ) as fetch_json:
+            errors = checker.validate_online([item])
+
+        self.assertEqual([], errors)
+        fetch_json.assert_called_once_with(
+            "https://api.github.com/repos/institut-du-numerique-responsable/perf-sentinel/releases/tags/v0.53.0"
+        )
+
+    def test_online_rejects_ghcr_engine_release_drift(self):
+        item = ghcr_engine_item()
+        release = {
+            "tag_name": "v0.53.0",
+            "draft": False,
+            "prerelease": True,
+            "published_at": "2026-12-09T19:29:00Z",
+        }
+
+        with patch.object(checker, "fetch_manifest_digest", return_value="sha256:" + "d" * 64), patch.object(
+            checker, "fetch_json", return_value=(release, {})
+        ):
+            errors = checker.validate_online([item])
+
+        self.assertTrue(any("manifest digest moved" in error for error in errors), errors)
+        self.assertTrue(any("prerelease" in error for error in errors), errors)
+        self.assertTrue(any("timestamp differs" in error for error in errors), errors)
+
+    def test_ghcr_manifest_request_uses_an_anonymous_pull_token_and_accepts_an_oci_index(self):
+        source = ghcr_engine_item()["source"]
+        requests = []
+
+        def fake_urlopen(request, **_):
+            requests.append(request)
+            if request.full_url.startswith("https://ghcr.io/token?"):
+                return FakeResponse(json.dumps({"token": "anonymous"}).encode())
+            return FakeResponse(headers={"Docker-Content-Digest": "sha256:" + "e" * 64})
+
+        with patch.object(checker, "urlopen", side_effect=fake_urlopen):
+            digest = checker.fetch_manifest_digest(source)
+
+        self.assertEqual("sha256:" + "e" * 64, digest)
+        self.assertEqual(
+            "https://ghcr.io/token?scope=repository:institut-du-numerique-responsable/perf-sentinel:pull"
+            "&service=ghcr.io",
+            requests[0].full_url,
+        )
+        self.assertEqual(source, requests[1].full_url)
+        self.assertEqual("Bearer anonymous", requests[1].get_header("Authorization"))
+        self.assertIn("application/vnd.oci.image.index.v1+json", requests[1].get_header("Accept"))
+
+    def test_mcr_manifest_request_carries_no_token(self):
+        source = "https://mcr.microsoft.com/v2/dotnet/sdk/manifests/10.0.405-resolute-aot"
+        requests = []
+
+        def fake_urlopen(request, **_):
+            requests.append(request)
+            return FakeResponse(headers={"Docker-Content-Digest": "sha256:" + "f" * 64})
+
+        with patch.object(checker, "urlopen", side_effect=fake_urlopen):
+            checker.fetch_manifest_digest(source)
+
+        self.assertEqual([source], [request.full_url for request in requests])
+        self.assertIsNone(requests[0].get_header("Authorization"))
 
     def test_rejects_download_without_checksum(self):
         result = run_download_lines(

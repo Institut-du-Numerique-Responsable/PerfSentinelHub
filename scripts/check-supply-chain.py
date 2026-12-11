@@ -64,6 +64,15 @@ DOTNET_SHA512 = re.compile(r"^sha512:[0-9a-f]{128}$")
 NUGET_SHA512 = re.compile(r"^sha512-base64:[A-Za-z0-9+/]+={0,2}$")
 DOTNET_RELEASES = "https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json"
 NUGET_INDEX = "https://api.nuget.org/v3/index.json"
+# Index types first: a multi-architecture tag must resolve to the digest the inventory pins.
+MANIFEST_ACCEPT = ", ".join(
+    (
+        "application/vnd.oci.image.index.v1+json",
+        "application/vnd.docker.distribution.manifest.list.v2+json",
+        "application/vnd.oci.image.manifest.v1+json",
+        "application/vnd.docker.distribution.manifest.v2+json",
+    )
+)
 DATE_ONLY = re.compile(
     r"^(?P<year>[0-9]{4})-(?P<month>0[1-9]|1[0-2])-(?P<day>0[1-9]|[12][0-9]|3[01])$"
 )
@@ -1210,11 +1219,29 @@ def fetch_json(url: str) -> tuple[dict, dict]:
         return load_json(content.decode("utf-8")), dict(response.headers.items())
 
 
+def ghcr_repository(url: str) -> str | None:
+    parsed = urlsplit(url)
+    match = re.fullmatch(rf"/v2/({SAFE_NAME}/{SAFE_NAME})/manifests/[^/]+", parsed.path)
+    return match.group(1) if parsed.netloc == "ghcr.io" and match else None
+
+
+def ghcr_pull_token(repository: str) -> str:
+    # ghcr.io answers 401 to an anonymous manifest read, even for a public image, until the
+    # request carries the pull token its token endpoint hands out without credentials.
+    token_url = f"https://ghcr.io/token?scope=repository:{repository}:pull&service=ghcr.io"
+    request = Request(token_url, headers=request_headers(token_url, "application/json"))
+    with urlopen(request, timeout=20, context=trusted_context()) as response:  # nosec B310: fixed ghcr.io endpoint
+        token = load_json(response.read().decode("utf-8")).get("token")
+    if not isinstance(token, str) or not token:
+        raise ValueError("ghcr.io did not provide a pull token")
+    return token
+
+
 def fetch_manifest_digest(url: str) -> str | None:
-    request = Request(
-        url,
-        headers=request_headers(url, "application/vnd.docker.distribution.manifest.list.v2+json"),
-    )
+    headers = request_headers(url, MANIFEST_ACCEPT)
+    if repository := ghcr_repository(url):
+        headers["Authorization"] = f"Bearer {ghcr_pull_token(repository)}"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=20, context=trusted_context()) as response:  # nosec B310: sources are committed HTTPS inventory entries
         return response.headers.get("Docker-Content-Digest")
 
@@ -1234,6 +1261,17 @@ def same_release_value(left: object, right: object) -> bool:
     if left_is_date or right_is_date:
         return left_is_date and right_is_date and left == right
     return same_timestamp(left, right)
+
+
+def same_publication(published_at: str, released_at: object) -> bool:
+    # An inventory date without a time names the publication day, in UTC.
+    if isinstance(released_at, str) and DATE_ONLY.fullmatch(released_at):
+        try:
+            published = datetime.fromtimestamp(float(parse_timestamp(published_at)), UTC)
+        except (ValueError, OverflowError):
+            return False
+        return published.date().isoformat() == released_at
+    return same_timestamp(published_at, released_at)
 
 
 def dotnet_container_release(item: dict, payload: dict) -> dict | None:
@@ -1278,7 +1316,7 @@ def release_metadata_errors(item: dict, release: dict) -> list[str]:
     published_at = release.get("published_at")
     if not isinstance(published_at, str):
         errors.append(f"{item['name']}: official release published_at is required")
-    elif not same_timestamp(published_at, item["released_at"]):
+    elif not same_publication(published_at, item["released_at"]):
         errors.append(f"{item['name']}: official release timestamp differs from inventory")
     return errors
 
@@ -1333,6 +1371,10 @@ def container_errors(item: dict, source: str, cached_json) -> list[str]:
         errors.append(f"{item['name']}: registry did not provide Docker-Content-Digest")
     elif digest.lower() != item["digest_or_sha"].lower():
         errors.append(f"{item['name']}: container manifest digest moved")
+    if repository := ghcr_repository(source):
+        # Our own images are released on GitHub, not in the .NET release metadata.
+        release, _ = cached_json(f"https://api.github.com/repos/{repository}/releases/tags/v{item['version']}")
+        return errors + release_metadata_errors(item, release)
     payload, _ = cached_json(DOTNET_RELEASES)
     release = dotnet_container_release(item, payload)
     if release is None:
