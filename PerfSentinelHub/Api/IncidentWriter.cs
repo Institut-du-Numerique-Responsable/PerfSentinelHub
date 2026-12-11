@@ -92,8 +92,11 @@ public static class IncidentWriter
         // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var property in document.RootElement.EnumerateObject())
         {
-            // The Hub writes `links` itself below: a daemon's own would be a duplicate key.
-            if (property.Name is "ended_at_ms" or "links")
+            // The Hub writes these itself below: a daemon's own would be a duplicate key, and a
+            // reader that keeps the first value of a key would take the daemon's word for them.
+            if (property.Name is "ended_at_ms" or "links" or "source_id" or "source_name" or "environment"
+                    or "first_seen" or "last_seen" or "finding_count" or "capture" ||
+                (property.Name == "findings" && row.FindingsJson is not null))
                 continue;
             property.WriteTo(writer);
         }
