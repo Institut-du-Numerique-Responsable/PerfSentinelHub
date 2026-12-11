@@ -16,6 +16,11 @@ public static partial class ApiEndpoints
     // count characters, so names that take more bytes can reach this first: a 413, never a wrong recap.
     private const int MaxRecapBodyBytes = 32 * 1024;
 
+    // Each holds a snapshot of a few MB until Hub:Recaps:OnDemandRetention purges it. One more replaces
+    // the creator's oldest rather than being refused: no route deletes a report, so a refusal would lock
+    // the creator out until the purge.
+    internal const int MaxOnDemandReportsPerCreator = 20;
+
     /// <summary>
     ///     Every report to a recaps.read holder, else the ones the caller generated while findings.read
     ///     is held somewhere. A caller holding neither gets the 403, not an empty list.
@@ -67,8 +72,8 @@ public static partial class ApiEndpoints
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.UnknownScope,
                 "Unknown environment or source_id.");
 
-        var caller = AccessCaller.Of(request.HttpContext)?.Subject;
-        if (!gate.TryEnter(caller))
+        var gateCaller = RecapGateCaller(request.HttpContext);
+        if (!gate.TryEnter(gateCaller))
             return RecapBusy(request.HttpContext);
         RecapSnapshot snapshot;
         try
@@ -81,7 +86,7 @@ public static partial class ApiEndpoints
         }
         finally
         {
-            gate.Exit(caller);
+            gate.Exit(gateCaller);
         }
         var period = RecapPeriod.Of(ask.Kind, ask.At);
         var report = new RecapReportRecord(
@@ -100,7 +105,7 @@ public static partial class ApiEndpoints
             JsonSerializer.Serialize(snapshot, HubJsonContext.Default.RecapSnapshot),
             AccessCaller.Of(request.HttpContext)?.Subject);
         // No subscription, so the unique period index does not apply: only an id collision could refuse.
-        if (!await database.InsertRecapReportAsync(report, [], cancellationToken))
+        if (!await database.InsertOnDemandRecapReportAsync(report, MaxOnDemandReportsPerCreator, cancellationToken))
             throw new InvalidOperationException("The Hub could not store the recap report.");
 
         return TypedResults.Json(

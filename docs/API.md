@@ -1117,7 +1117,10 @@ The report's `filters` then read as `GET /api/recap` echoes them. A period that 
 today is `400 A report covers a closed period; pick a date in an earlier one.` The report is built
 from the copies the caller reads under `findings.read`, as `GET /api/recap` is, stored in the
 caller's name with both views and no delivery. A caller the Hub cannot name gets `403`, a
-cross-site request `403`, a wrong content type `415`, a body over 32 KiB `413`.
+cross-site request `403`, a wrong content type `415`, a body over 32 KiB `413`. A creator keeps at
+most 20 on-demand reports: generating one more removes their oldest, and each is purged
+`Hub:Recaps:OnDemandRetention` (30 days by default) after it was generated. While every
+place of the recap computations is taken, the request is the `503` described under [Recap](#recap).
 
 **Who reads what.** A holder of `recaps.read` reads every report. Anyone else with `findings.read`
 reads the reports they generated, matched on the account's immutable subject

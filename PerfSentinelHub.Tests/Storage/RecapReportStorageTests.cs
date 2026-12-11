@@ -213,6 +213,67 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
             (await _database.ListRecapReportsAsync(null, 10, cancellationToken)).Select(r => r.Id).Order());
     }
 
+    [Fact]
+    public async Task An_on_demand_report_past_its_creator_s_cap_replaces_their_oldest_only()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await _database.InsertRecapReportAsync(Report("scheduled", "weekly", generatedAtMs: 100), [], cancellationToken);
+        await _database.InsertRecapReportAsync(Report("bob-1", null, createdBy: "bob", generatedAtMs: 100), [],
+            cancellationToken);
+        foreach (var (id, at) in new[] { ("alice-1", 200L), ("alice-2", 300L), ("alice-3", 400L) })
+            await _database.InsertOnDemandRecapReportAsync(Report(id, null, createdBy: "alice", generatedAtMs: at), 2,
+                cancellationToken);
+
+        Assert.Equal(["alice-2", "alice-3", "bob-1", "scheduled"],
+            (await _database.ListRecapReportsAsync(null, 10, cancellationToken)).Select(r => r.Id).Order());
+    }
+
+    [Fact]
+    public async Task Finding_a_creator_s_oldest_reads_the_on_demand_index_and_no_snapshot()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = await _database.OpenConnectionAsync(cancellationToken);
+        await using var plan = connection.CreateCommand();
+        plan.CommandText = "EXPLAIN QUERY PLAN " + HubDatabase.OnDemandBeyondCapSelect(true);
+        plan.Parameters.AddWithValue("$subject", "sub-alice");
+        plan.Parameters.AddWithValue("$by", "alice");
+        plan.Parameters.AddWithValue("$new", "r-new");
+        plan.Parameters.AddWithValue("$keep", 1);
+        var steps = new List<string>();
+        await using (var reader = await plan.ExecuteReaderAsync(cancellationToken))
+            while (await reader.ReadAsync(cancellationToken))
+                steps.Add(reader.GetString(3));
+
+        Assert.Contains(steps, step => step.Contains("COVERING INDEX ix_recap_reports_on_demand", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_database_before_the_on_demand_index_gains_it()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using (var connection = await _database.OpenConnectionAsync(cancellationToken))
+        await using (var downgrade = connection.CreateCommand())
+        {
+            downgrade.CommandText = LegacySchema.WithoutOnDemandRecapIndex;
+            await downgrade.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // Twice: the second boot finds the index and must not fail on it.
+        for (var boot = 0; boot < 2; boot++)
+        {
+            _database = new HubDatabase(Options.Create(new HubOptions { DatabasePath = _path }), TimeProvider.System);
+            await _database.InitializeAsync(cancellationToken);
+        }
+
+        await using var check = await _database.OpenConnectionAsync(cancellationToken);
+        await using var count = check.CreateCommand();
+        count.CommandText = """
+                            SELECT (SELECT count(*) FROM sqlite_master WHERE name = 'ix_recap_reports_on_demand')
+                                || ' ' || (SELECT count(*) FROM schema_migrations WHERE version = 31);
+                            """;
+        Assert.Equal("1 1", (string)(await count.ExecuteScalarAsync(cancellationToken))!);
+    }
+
     private static RecapReportRecord Report(
         string id,
         string? subscription,

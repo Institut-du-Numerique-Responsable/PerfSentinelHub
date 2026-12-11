@@ -110,6 +110,53 @@ public sealed partial class HubDatabase
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    /// <summary>
+    ///     The ids of a creator's on-demand reports other than <c>$new</c> past the newest <c>$keep</c>: by
+    ///     subject when the caller has one, else by the name a Hub without sign-in knows them by. Each form
+    ///     reads ix_recap_reports_on_demand alone, so no snapshot is read to find them. Reports of the same
+    ///     millisecond part on their id, an arbitrary but stable order.
+    /// </summary>
+    internal static string OnDemandBeyondCapSelect(bool bySubject)
+    {
+        var creator = bySubject
+            ? "created_by_subject = $subject"
+            : "created_by_subject IS NULL AND created_by = $by";
+        return $"""
+                SELECT id FROM recap_reports
+                WHERE subscription IS NULL AND {creator} AND id <> $new
+                ORDER BY generated_at_ms DESC, id DESC
+                LIMIT -1 OFFSET $keep
+                """;
+    }
+
+    /// <summary>
+    ///     Stores an on-demand report, and in the same transaction drops its creator's oldest ones so
+    ///     that at most <paramref name="maxPerCreator" /> remain with it.
+    /// </summary>
+    public Task<bool> InsertOnDemandRecapReportAsync(
+        RecapReportRecord report,
+        int maxPerCreator,
+        CancellationToken cancellationToken)
+    {
+        return WriteTransactionAsync(false, async (connection, transaction) =>
+        {
+            if (!await InsertRecapReportRowAsync(connection, transaction, report, cancellationToken))
+                return false;
+            // An on-demand report has no delivery, so the report rows are all there is to drop.
+            await using var trim = connection.CreateCommand();
+            trim.Transaction = transaction;
+            var subject = report.CreatorSubject;
+            trim.CommandText = $"DELETE FROM recap_reports WHERE id IN ({OnDemandBeyondCapSelect(subject is not null)});";
+            trim.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+            trim.Parameters.AddWithValue("$by", (object?)report.Summary.CreatedBy ?? DBNull.Value);
+            trim.Parameters.AddWithValue("$new", report.Summary.Id);
+            // The report just stored is never the one dropped, whatever its millisecond.
+            trim.Parameters.AddWithValue("$keep", maxPerCreator - 1);
+            await trim.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
     public async Task<bool> RecapReportExistsAsync(
         string subscription,
         string periodKind,

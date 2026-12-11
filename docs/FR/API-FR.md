@@ -1200,7 +1200,10 @@ renvoie. Une période qui n'est pas terminée avant aujourd'hui est `400 A repor
 Le rapport est construit avec les copies que l'appelant lit sous `findings.read`, comme
 `GET /api/recap`, et stocké au nom de l'appelant avec les deux vues et sans livraison. Un appelant que
 le Hub ne sait pas nommer reçoit `403`, une requête d'un autre site `403`, un mauvais type de
-contenu `415`, un corps de plus de 32 Kio `413`.
+contenu `415`, un corps de plus de 32 Kio `413`. Un créateur garde au plus 20 rapports à la
+demande : en générer un de plus retire son plus ancien, et chacun est purgé
+`Hub:Recaps:OnDemandRetention` (30 jours par défaut) après sa génération. Tant que toutes les places
+de calcul du récap sont prises, la requête reçoit le `503` décrit sous [Recap](#recap).
 
 **Qui lit quoi.** Un détenteur de `recaps.read` lit tous les rapports. Tout autre appelant avec
 `findings.read` lit ceux qu'il a générés, reconnus au sujet immuable du compte
