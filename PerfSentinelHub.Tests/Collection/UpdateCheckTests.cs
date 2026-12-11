@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using PerfSentinelHub.Collection;
 using PerfSentinelHub.Configuration;
 using PerfSentinelHub.Tests.Configuration;
@@ -90,5 +92,49 @@ public sealed class UpdateCheckTests
         };
 
         Assert.True(new HubOptionsValidator().Validate(null, options).Succeeded);
+    }
+
+    [Fact]
+    public async Task A_release_body_that_is_not_an_object_is_a_failed_read_and_never_stops_the_hub()
+    {
+        // The engine endpoint answers a JSON array. Before the fix TryGetProperty threw past the
+        // catch filter, the background service faulted and the host's default StopHost ended the Hub.
+        var engine = new Uri("https://api.github.com/repos/x/engine/releases/latest");
+        var hub = new Uri("https://api.github.com/repos/x/hub/releases/latest");
+        using var handler = new ReleaseHandler(request => request.RequestUri == engine ? "[]" : """{"tag_name":"v1.2.3"}""");
+        var options = Options.Create(ConfigurationTests.ValidOptions() with
+        {
+            UpdateCheck = new UpdateCheckOptions { EngineEndpoint = engine, HubEndpoint = hub }
+        });
+        using var checker = new UpdateChecker(handler, options, NullLogger<UpdateChecker>.Instance);
+
+        await checker.StartAsync(TestContext.Current.CancellationToken);
+        var first = await Task.WhenAny(checker.ExecuteTask!, handler.HubRead.Task)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await checker.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(handler.HubRead.Task, first);
+        Assert.False(checker.ExecuteTask!.IsFaulted);
+        Assert.Null(checker.LatestEngineVersion);
+    }
+
+    private sealed class ReleaseHandler(Func<HttpRequestMessage, string> body) : HttpMessageHandler, IHttpClientFactory
+    {
+        public TaskCompletionSource HubRead { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public HttpClient CreateClient(string name)
+        {
+            return new HttpClient(this, false);
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath.Contains("/hub/", StringComparison.Ordinal))
+                HubRead.TrySetResult();
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(body(request), System.Text.Encoding.UTF8, "application/json")
+            });
+        }
     }
 }
