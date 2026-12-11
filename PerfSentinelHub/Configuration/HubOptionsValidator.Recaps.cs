@@ -17,6 +17,10 @@ public sealed partial class HubOptionsValidator
         if (recaps.Retention < TimeSpan.FromDays(32))
             errors.Add("Hub:Recaps:Retention must be at least 32 days: a shorter one purges a month's report "
                        + "while it is still the last closed month, and the next pass would generate and send it again.");
+        // Measured against Retention only once that one is valid: a refused Retention is its own error.
+        if (recaps.OnDemandRetention < TimeSpan.FromDays(1) ||
+            (recaps.Retention >= TimeSpan.FromDays(32) && recaps.OnDemandRetention > recaps.Retention))
+            errors.Add("Hub:Recaps:OnDemandRetention must be at least 1 day and at most Hub:Recaps:Retention.");
         if (recaps.MaxDelay <= TimeSpan.Zero || recaps.MaxDelay > TimeSpan.FromDays(7))
             errors.Add("Hub:Recaps:MaxDelay must be above zero and at most 7 days.");
         ValidatePublicUrl("Hub:Recaps:PublicUrl", recaps.PublicUrl, errors);

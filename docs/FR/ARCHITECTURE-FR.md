@@ -228,7 +228,7 @@ une autorisation filtre, compte et juge le statut.
 | `disclosures`                  | divulgation publiée, ses fichiers en BLOB                            | jamais, un retrait la garde                    |
 | `disclosure_share_links`       | lien de partage, par le SHA-256 de son jeton                         | jamais, révocation et expiration le marquent seulement |
 | `disclosure_deliveries`        | événement de webhook d'une divulgation                               | jamais                                         |
-| `recap_reports`                | récap figé d'une période, généré ou à la demande                     | `Hub:Recaps:Retention`, sur `generated_at_ms`  |
+| `recap_reports`                | récap figé d'une période, généré ou à la demande                     | `Hub:Recaps:Retention`, sur `generated_at_ms` ; `Hub:Recaps:OnDemandRetention` pour un rapport à la demande |
 | `recap_deliveries`             | livraison d'un rapport par webhook ou par e-mail                     | avec son rapport                               |
 | `card_keys`                    | moitié publique et dates d'une clé de signature                      | jamais                                         |
 

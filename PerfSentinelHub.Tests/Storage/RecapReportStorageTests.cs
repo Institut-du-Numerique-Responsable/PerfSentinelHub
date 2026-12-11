@@ -186,7 +186,7 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
         await _database.InsertRecapReportAsync(Report("old", "a", generatedAtMs: 100), deliveries, cancellationToken);
         await _database.InsertRecapReportAsync(Report("new", "b", generatedAtMs: 900), deliveries, cancellationToken);
 
-        await _database.PurgeRecapReportsAsync(500, cancellationToken);
+        await _database.PurgeRecapReportsAsync(500, 500, cancellationToken);
 
         Assert.Equal(["new"], (await _database.ListRecapReportsAsync(null, 10, cancellationToken)).Select(r => r.Id));
         Assert.Equal(["new"],
@@ -195,6 +195,22 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
         await using var count = connection.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM recap_deliveries;";
         Assert.Equal(1L, (long)(await count.ExecuteScalarAsync(cancellationToken))!);
+    }
+
+    [Fact]
+    public async Task An_on_demand_report_is_purged_on_its_own_shorter_clock()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await _database.InsertRecapReportAsync(Report("scheduled", "weekly", generatedAtMs: 300), [], cancellationToken);
+        await _database.InsertRecapReportAsync(Report("asked", null, createdBy: "alice", generatedAtMs: 300), [],
+            cancellationToken);
+        await _database.InsertRecapReportAsync(Report("asked-later", null, createdBy: "alice", generatedAtMs: 800), [],
+            cancellationToken);
+
+        await _database.PurgeRecapReportsAsync(100, 500, cancellationToken);
+
+        Assert.Equal(["asked-later", "scheduled"],
+            (await _database.ListRecapReportsAsync(null, 10, cancellationToken)).Select(r => r.Id).Order());
     }
 
     private static RecapReportRecord Report(

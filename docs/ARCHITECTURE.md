@@ -212,7 +212,7 @@ scoped to a source, an environment or a grant filters, counts and judges status 
 | `disclosures`                  | published disclosure, its files in BLOBs                       | never, a withdrawal keeps it               |
 | `disclosure_share_links`       | share link, by the SHA-256 of its token                        | never, revocation and expiry only mark it  |
 | `disclosure_deliveries`        | webhook event of a disclosure                                  | never                                      |
-| `recap_reports`                | frozen recap of one period, generated or on demand             | `Hub:Recaps:Retention`, on `generated_at_ms` |
+| `recap_reports`                | frozen recap of one period, generated or on demand             | `Hub:Recaps:Retention`, on `generated_at_ms`; `Hub:Recaps:OnDemandRetention` for one on demand |
 | `recap_deliveries`             | webhook or e-mail delivery of a report                         | with its report                            |
 | `card_keys`                    | one signing key's public half and dates                        | never                                      |
 

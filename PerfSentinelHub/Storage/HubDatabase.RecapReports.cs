@@ -246,15 +246,18 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>Drops the reports generated before the cutoff, then the deliveries whose report is gone.</summary>
-    public Task PurgeRecapReportsAsync(long cutoffMs, CancellationToken cancellationToken)
+    public Task PurgeRecapReportsAsync(long cutoffMs, long onDemandCutoffMs, CancellationToken cancellationToken)
     {
         return WriteAsync(false, async command =>
         {
             command.CommandText = """
-                                  DELETE FROM recap_reports WHERE generated_at_ms < $cutoff;
+                                  DELETE FROM recap_reports
+                                  WHERE generated_at_ms < $cutoff
+                                     OR (subscription IS NULL AND generated_at_ms < $on_demand_cutoff);
                                   DELETE FROM recap_deliveries WHERE report_id NOT IN (SELECT id FROM recap_reports);
                                   """;
             command.Parameters.AddWithValue("$cutoff", cutoffMs);
+            command.Parameters.AddWithValue("$on_demand_cutoff", onDemandCutoffMs);
             return await command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
     }

@@ -73,7 +73,8 @@ public sealed partial class RetentionWorker(
                 await database.PurgeAsync(
                     cutoff, detectionCutoff, runCutoff, now.ToUnixTimeMilliseconds(), stoppingToken);
                 await database.PurgeRecapReportsAsync(
-                    (now - options.Value.Recaps.Retention).ToUnixTimeMilliseconds(), stoppingToken);
+                    (now - options.Value.Recaps.Retention).ToUnixTimeMilliseconds(),
+                    (now - options.Value.Recaps.OnDemandRetention).ToUnixTimeMilliseconds(), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

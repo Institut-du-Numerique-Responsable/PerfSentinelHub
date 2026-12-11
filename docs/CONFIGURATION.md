@@ -298,6 +298,7 @@ holds `MovementThreshold`, deprecated and ignored, in the settings table above.
 | Setting                      | Default                      | Validation                                                                                                                                     |
 |------------------------------|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Hub:Recaps:Retention`       | `365.00:00:00`               | At least 32 days, so a month's report outlives its month as the last closed one. How long a stored report and its deliveries are kept          |
+| `Hub:Recaps:OnDemandRetention` | `30.00:00:00`              | At least 1 day and at most `Hub:Recaps:Retention`. How long a report generated on demand is kept: it is frozen in its creator's scope of that day |
 | `Hub:Recaps:MaxDelay`        | `06:00:00`                   | Above zero, at most 7 days. How long a report waits for the ledgers to seal its last day                                                       |
 | `Hub:Recaps:PublicUrl`       | `Hub:Disclosures:PublicUrl`  | As that one: an absolute HTTP(S) URL with no path. The address the engineering link names                                                      |
 | `Hub:Recaps:Webhooks[]`      | none                         | `{ Name, Url, Secret, Confidentiality, IncludeShareLink, ShareLinkDays }`, the disclosure shape, see below                                      |

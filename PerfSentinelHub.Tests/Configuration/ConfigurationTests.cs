@@ -520,6 +520,21 @@ public sealed class ConfigurationTests
     }
 
     [Theory]
+    [InlineData("23:59:59")]
+    [InlineData("366.00:00:00")]
+    public void An_on_demand_retention_under_a_day_or_past_the_report_retention_is_refused(string retention)
+    {
+        Assert.Equal(
+            "Hub:Recaps:OnDemandRetention must be at least 1 day and at most Hub:Recaps:Retention.",
+            Assert.Single(AccessFailures(WithRecaps(new RecapsOptions
+            {
+                OnDemandRetention = TimeSpan.Parse(retention, CultureInfo.InvariantCulture)
+            }))));
+        Assert.Empty(AccessFailures(WithRecaps(new RecapsOptions { OnDemandRetention = TimeSpan.FromDays(1) })));
+        Assert.Empty(AccessFailures(WithRecaps(new RecapsOptions { OnDemandRetention = TimeSpan.FromDays(365) })));
+    }
+
+    [Theory]
     [InlineData("31.00:00:00")]
     [InlineData("00:00:00")]
     public void A_retention_under_32_days_is_refused(string retention)
