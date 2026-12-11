@@ -361,6 +361,13 @@ test("PowerShell quotes by doubling, and keeps its own operators out of bare wor
     assert.equal(PSL.psq(""), "''");
 });
 
+test("PowerShell doubles the typographic quotes too, which close a single-quoted string as ' does", () => {
+    // U+2018 to U+201B end a PowerShell single-quoted string: left undoubled, a
+    // service name such as x’;calc;’ would run calc from the copied command.
+    assert.equal(PSL.psq("x’;calc;’"), "'x’’;calc;’’'");
+    assert.equal(PSL.psq("‘‚‛"), "'‘‘‚‚‛‛'");
+});
+
 test("the shell a first visit gets follows the platform", () => {
     assert.equal(PSL.defaultShell("Win32"), "powershell");
     assert.equal(PSL.defaultShell("Windows"), "powershell");
