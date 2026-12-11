@@ -70,12 +70,15 @@ public sealed class AnalysisRequestTests
     [InlineData("orders\"x")]
     [InlineData("orders\\x")]
     [InlineData("orders\u0001")]
+    // Passed as the next argument after --service: a leading dash would read as an engine option.
+    [InlineData("-c/tmp/x.toml")]
+    [InlineData("--")]
     public void A_service_name_carrying_tag_syntax_is_refused(string service)
     {
         Assert.Null(Parse($$"""{"service":{{JsonSerializer.Serialize(service)}},"lookback":"1h"}""", SourceKinds.Tempo,
             out var error));
         Assert.Equal(
-            "The service name must be 1 to 256 characters, with no space, control character, '\"', '=' or '\\'.",
+            "The service name must be 1 to 256 characters, not start with '-', with no space, control character, '\"', '=' or '\\'.",
             error);
     }
 

@@ -253,9 +253,12 @@ public sealed record AnalysisRequest
             return "Either a service or a trace ID is required.";
         // A service.name never needs them, and a trace backend's tag search reads them as syntax:
         // a space or a newline would start a second logfmt pair after the grant judged the first.
-        if (service.Length is 0 or > MaxServiceLength ||
+        // A leading dash is refused too: the name is the argument after --service, where it would
+        // read as an engine option should the engine ever accept a value that starts with one.
+        if (service.Length is 0 or > MaxServiceLength || service[0] == '-' ||
             service.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '"' or '=' or '\\'))
-            return $"The service name must be 1 to {MaxServiceLength} characters, with no space, control character, "
+            return $"The service name must be 1 to {MaxServiceLength} characters, not start with '-', "
+                   + "with no space, control character, "
                    + "'\"', '=' or '\\'.";
 
         return ValidateWindow(request, nowMs) ??

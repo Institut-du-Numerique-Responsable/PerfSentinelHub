@@ -1674,7 +1674,7 @@ file, donc une combinaison impossible est refusée plutôt que découverte trois
 tard sous la forme d'un run échoué. Un `service` fait 1 à 256 caractères sans espace, sans
 caractère de contrôle et sans `"`, `=` ni `\` : un `service.name` n'en a jamais besoin, et la
 recherche par tags d'un backend de traces les lirait comme de la syntaxe, donc un tel nom vaut
-un `400`.
+un `400`. Il ne peut pas non plus commencer par `-`, que le moteur lirait comme une option.
 `fetch_concurrency` est le nombre de corps de traces que le moteur lit en même temps après une
 recherche Tempo, transmis sous la forme `--fetch-concurrency`. C'est un entier de 1 à
 `Hub:Analysis:FetchConcurrencyMax`, et un `400` sur une source Jaeger, sur un daemon, en mode ID
