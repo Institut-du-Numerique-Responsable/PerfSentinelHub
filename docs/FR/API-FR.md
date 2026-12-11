@@ -815,6 +815,10 @@ volume de détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hu
 demande une session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le
 `403` de la liste des findings.
 
+Il est calculé pendant que la requête attend, comme `GET /api/recap/filters` et
+`POST /api/recap/reports`. Ces trois routes calculent au plus quatre recaps à la fois, dont deux
+pour un même appelant connecté : un de plus reçoit un `503` avec `Retry-After: 1` et le code `recap_busy`.
+
 | Paramètre                   | Défaut            | Effet                                                             |
 |-----------------------------|-------------------|-------------------------------------------------------------------|
 | `period`                    | `week`            | `day`, `week` (ISO, du lundi au dimanche, UTC) ou `month` (civil) |

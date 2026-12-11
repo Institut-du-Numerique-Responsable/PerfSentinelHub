@@ -149,6 +149,7 @@ builder.Services.AddSingleton<JiraHealth>();
 
 builder.Services.AddSingleton<DaemonViewGate>();
 builder.Services.AddSingleton<IncidentRefreshGate>();
+builder.Services.AddSingleton<RecapComputeGate>();
 builder.Services.AddSingleton<AckRelayGate>();
 builder.Services.AddSingleton<CardRenderGate>();
 builder.Services.AddSingleton<AnalysisRunner>();

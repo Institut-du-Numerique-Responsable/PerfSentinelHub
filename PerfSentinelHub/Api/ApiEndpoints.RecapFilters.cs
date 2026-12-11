@@ -14,6 +14,7 @@ public static partial class ApiEndpoints
     private static async Task<IResult> GetRecapFiltersAsync(
         HttpContext context,
         RecapService recaps,
+        RecapComputeGate gate,
         AccessPolicy access,
         IOptions<HubOptions> options,
         TimeProvider timeProvider,
@@ -29,7 +30,17 @@ public static partial class ApiEndpoints
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRecapQuery,
                 "The recap query is invalid.");
 
-        var filters = await recaps.FilterOptionsAsync(query with { Access = Narrowing(scope) }, cancellationToken);
-        return TypedResults.Json(filters, HubJsonContext.Default.RecapFilterOptions);
+        var caller = RecapGateCaller(context);
+        if (!gate.TryEnter(caller))
+            return RecapBusy(context);
+        try
+        {
+            var filters = await recaps.FilterOptionsAsync(query with { Access = Narrowing(scope) }, cancellationToken);
+            return TypedResults.Json(filters, HubJsonContext.Default.RecapFilterOptions);
+        }
+        finally
+        {
+            gate.Exit(caller);
+        }
     }
 }

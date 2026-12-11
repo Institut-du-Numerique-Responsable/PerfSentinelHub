@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using PerfSentinelHub.Api;
 using PerfSentinelHub.Storage;
 
 namespace PerfSentinelHub.Tests.Api;
@@ -29,6 +31,32 @@ public sealed class RecapApiTests(HubApplicationFactory factory) : IClassFixture
         Assert.True(period.GetProperty("in_progress").GetBoolean());
         // The screen's cut: each list's whole length rides beside it.
         Assert.Equal(0, root.GetProperty("movements").GetProperty("counts").GetProperty("new").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("/api/recap?period=day")]
+    [InlineData("/api/recap/filters?period=day")]
+    public async Task A_recap_computed_in_the_request_is_a_503_while_every_place_is_taken(string path)
+    {
+        using var client = factory.CreateClient();
+        var gate = factory.Services.GetRequiredService<RecapComputeGate>();
+        var entered = Enumerable.Range(0, RecapComputeGate.MaxRunning).Count(_ => gate.TryEnter(null));
+        try
+        {
+            using var refused = await client.GetAsync(path, Token);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("1", refused.Headers.RetryAfter?.ToString());
+            Assert.Contains("\"recap_busy\"", await refused.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        }
+        finally
+        {
+            for (var slot = 0; slot < entered; slot++)
+                gate.Exit(null);
+        }
+
+        using var admitted = await client.GetAsync(path, Token);
+        Assert.Equal(HttpStatusCode.OK, admitted.StatusCode);
     }
 
     // A reader who wants to dig past the cut asks for every move: whole lists, so no counts.

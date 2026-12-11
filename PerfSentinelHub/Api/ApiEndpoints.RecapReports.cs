@@ -45,6 +45,7 @@ public static partial class ApiEndpoints
         HttpRequest request,
         HubDatabase database,
         RecapService recaps,
+        RecapComputeGate gate,
         AccessPolicy access,
         IOptions<HubOptions> options,
         TimeProvider timeProvider,
@@ -66,11 +67,22 @@ public static partial class ApiEndpoints
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.UnknownScope,
                 "Unknown environment or source_id.");
 
-        var snapshot = await recaps.ComputeAsync(
-            new RecapRequest(
-                ask.Kind, ask.At, sourceIds, ask.Services, ask.Groupings, Narrowing(scope), sources,
-                RecapFilters.Of(ask.Environment, ask.SourceId, ask.Services, ask.Groupings)),
-            cancellationToken);
+        var caller = AccessCaller.Of(request.HttpContext)?.Subject;
+        if (!gate.TryEnter(caller))
+            return RecapBusy(request.HttpContext);
+        RecapSnapshot snapshot;
+        try
+        {
+            snapshot = await recaps.ComputeAsync(
+                new RecapRequest(
+                    ask.Kind, ask.At, sourceIds, ask.Services, ask.Groupings, Narrowing(scope), sources,
+                    RecapFilters.Of(ask.Environment, ask.SourceId, ask.Services, ask.Groupings)),
+                cancellationToken);
+        }
+        finally
+        {
+            gate.Exit(caller);
+        }
         var period = RecapPeriod.Of(ask.Kind, ask.At);
         var report = new RecapReportRecord(
             new RecapReportSummary(

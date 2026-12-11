@@ -54,6 +54,27 @@ public sealed partial class RecapReportsApiTests(HubApplicationFactory factory)
     }
 
     [Fact]
+    public async Task An_on_demand_report_is_a_503_while_every_recap_place_is_taken()
+    {
+        using var client = Client(7);
+        var gate = _hubs[^1].Services.GetRequiredService<RecapComputeGate>();
+        var entered = Enumerable.Range(0, RecapComputeGate.MaxRunning).Count(_ => gate.TryEnter(null));
+        try
+        {
+            using var refused = await PostAsync(client, """{"period":"day","at":"1970-01-01"}""");
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("1", refused.Headers.RetryAfter?.ToString());
+            Assert.Contains("\"recap_busy\"", await refused.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        }
+        finally
+        {
+            for (var slot = 0; slot < entered; slot++)
+                gate.Exit(null);
+        }
+    }
+
+    [Fact]
     public async Task An_on_demand_report_is_stored_and_listed()
     {
         using var client = Client(7);

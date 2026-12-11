@@ -18,6 +18,7 @@ public static partial class ApiEndpoints
     private static async Task<IResult> GetRecapAsync(
         HttpContext context,
         RecapService recaps,
+        RecapComputeGate gate,
         AccessPolicy access,
         IOptions<HubOptions> options,
         TimeProvider timeProvider,
@@ -33,10 +34,38 @@ public static partial class ApiEndpoints
             return Problem(StatusCodes.Status400BadRequest, ProblemCodes.InvalidRecapQuery,
                 "The recap query is invalid.");
 
-        var snapshot = await recaps.WithCurrentJiraAsync(
-            await recaps.ComputeAsync(query with { Access = Narrowing(scope) }, cancellationToken), cancellationToken);
-        var view = pilotage ? RecapViews.Pilotage(snapshot) : snapshot;
-        return TypedResults.Json(allMoves ? view : RecapViews.Listed(view), HubJsonContext.Default.RecapSnapshot);
+        var caller = RecapGateCaller(context);
+        if (!gate.TryEnter(caller))
+            return RecapBusy(context);
+        try
+        {
+            var snapshot = await recaps.WithCurrentJiraAsync(
+                await recaps.ComputeAsync(query with { Access = Narrowing(scope) }, cancellationToken),
+                cancellationToken);
+            var view = pilotage ? RecapViews.Pilotage(snapshot) : snapshot;
+            return TypedResults.Json(allMoves ? view : RecapViews.Listed(view), HubJsonContext.Default.RecapSnapshot);
+        }
+        finally
+        {
+            gate.Exit(caller);
+        }
+    }
+
+    // Who RecapComputeGate holds to its per-caller cap: the subject under Hub:Access, else the name of a
+    // signed-in session, which Hub:Auth without Hub:Access gives with no subject. Never the proxy header,
+    // which a caller can change from one request to the next.
+    internal static string? RecapGateCaller(HttpContext context)
+    {
+        return AccessCaller.Of(context)?.Subject ?? SessionName(context.Request);
+    }
+
+    // Every place of RecapComputeGate is taken: refused rather than queued, as the other gates are,
+    // with the code a busy recap job answers, which the screen already words.
+    private static IResult RecapBusy(HttpContext context)
+    {
+        context.Response.Headers.RetryAfter = "1";
+        return Problem(StatusCodes.Status503ServiceUnavailable, ProblemCodes.RecapBusy,
+            "The Hub is computing as many recaps as it runs at once. Try again in a few seconds.");
     }
 
     private static bool TryParseRecapQuery(

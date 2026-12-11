@@ -756,6 +756,10 @@ the avoidable I/O in proportion to its count. It is computed from the same reads
 ones of that list. It is never open: under `Hub:Auth` it needs a session or a token, and a
 caller with `findings.read` nowhere gets the `403` the findings list gives.
 
+It is computed while the request waits, and so are `GET /api/recap/filters` and
+`POST /api/recap/reports`. At most four of these three run at once, two of them for one signed-in
+caller: one more is a `503` with `Retry-After: 1` and the code `recap_busy`.
+
 | Parameter                   | Default           | Does                                                             |
 |-----------------------------|-------------------|------------------------------------------------------------------|
 | `period`                    | `week`            | `day`, `week` (ISO, Monday to Sunday, UTC) or `month` (calendar) |
