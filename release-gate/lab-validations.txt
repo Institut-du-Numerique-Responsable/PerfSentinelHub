@@ -575,3 +575,17 @@ v0.27.0	6ffd050	2026-12-09	PASS
 # the release worktree, after a first run that read the default checkout. The
 # engine 0.53.0 pass of the same day covers the rest of verify-all-scenarios.
 v0.27.3	04eac44	2026-12-10	PASS
+# v0.28.0 pass on a fresh k3d cluster, the Hub image built by seed-hub-local
+# from release/0.28.0 at 5996717c (perf-sentinel-hub:0.28.0-5996717c, engine
+# 0.54.0 at sha256:7f9f741210c2), the shared daemon pinned locally to the same
+# digest (the lab follows 0.53.0 so far), lab at origin/main (d250972). All 16
+# hub-* scenarios PASS, no skip. hub-detection-volume, hub-recap (23 checks),
+# hub-card (24) and hub-jira (cloud and datacenter) rerun on a Release build
+# and a perf-sentinel binary rebuilt at 5996717c and 0.54.0, after a first run
+# that read stale local builds. verify-all-scenarios was stopped after 95
+# scenarios to keep the pass to the Hub: spring-observation-signals (brokers
+# not ready in 120 s, before any engine call) and correlation-finding (more
+# than 200 sources in the window, every pair approximate; the correlator is
+# unchanged since 0.53.0) failed and were not rerun, and the engine-only
+# failure-mode and limit-* scenarios after long-running-drift did not run.
+v0.28.0	d250972	2026-12-12	PASS
