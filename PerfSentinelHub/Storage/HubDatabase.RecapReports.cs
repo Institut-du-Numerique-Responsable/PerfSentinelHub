@@ -111,23 +111,27 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>
-    ///     The ids of a creator's on-demand reports other than <c>$new</c> past the newest <c>$keep</c>: by
-    ///     subject when the caller has one, else by the name a Hub without sign-in knows them by. Each form
-    ///     reads ix_recap_reports_on_demand alone, so no snapshot is read to find them. Reports of the same
-    ///     millisecond part on their id, an arbitrary but stable order.
+    ///     Drops a creator's on-demand reports other than <c>$new</c> past the newest <c>$keep</c>, by
+    ///     subject when the caller has one. Each form finds them in ix_recap_reports_on_demand alone, so no
+    ///     snapshot is read. Reports of the same millisecond part on their id, an arbitrary but stable order.
     /// </summary>
-    internal static string OnDemandBeyondCapSelect(bool bySubject)
-    {
-        var creator = bySubject
-            ? "created_by_subject = $subject"
-            : "created_by_subject IS NULL AND created_by = $by";
-        return $"""
-                SELECT id FROM recap_reports
-                WHERE subscription IS NULL AND {creator} AND id <> $new
-                ORDER BY generated_at_ms DESC, id DESC
-                LIMIT -1 OFFSET $keep
-                """;
-    }
+    internal const string TrimOnDemandBySubjectSql = """
+                                                     DELETE FROM recap_reports WHERE id IN (
+                                                       SELECT id FROM recap_reports
+                                                       WHERE subscription IS NULL AND created_by_subject = $subject AND id <> $new
+                                                       ORDER BY generated_at_ms DESC, id DESC
+                                                       LIMIT -1 OFFSET $keep);
+                                                     """;
+
+    /// <summary>The same, by the name a Hub without sign-in knows the creator by.</summary>
+    internal const string TrimOnDemandByNameSql = """
+                                                  DELETE FROM recap_reports WHERE id IN (
+                                                    SELECT id FROM recap_reports
+                                                    WHERE subscription IS NULL AND created_by_subject IS NULL AND created_by = $by
+                                                      AND id <> $new
+                                                    ORDER BY generated_at_ms DESC, id DESC
+                                                    LIMIT -1 OFFSET $keep);
+                                                  """;
 
     /// <summary>
     ///     Stores an on-demand report, and in the same transaction drops its creator's oldest ones so
@@ -146,7 +150,7 @@ public sealed partial class HubDatabase
             await using var trim = connection.CreateCommand();
             trim.Transaction = transaction;
             var subject = report.CreatorSubject;
-            trim.CommandText = $"DELETE FROM recap_reports WHERE id IN ({OnDemandBeyondCapSelect(subject is not null)});";
+            trim.CommandText = subject is not null ? TrimOnDemandBySubjectSql : TrimOnDemandByNameSql;
             trim.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
             trim.Parameters.AddWithValue("$by", (object?)report.Summary.CreatedBy ?? DBNull.Value);
             trim.Parameters.AddWithValue("$new", report.Summary.Id);

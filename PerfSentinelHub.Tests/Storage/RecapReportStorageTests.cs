@@ -228,13 +228,16 @@ public sealed class RecapReportStorageTests : IAsyncLifetime
             (await _database.ListRecapReportsAsync(null, 10, cancellationToken)).Select(r => r.Id).Order());
     }
 
-    [Fact]
-    public async Task Finding_a_creator_s_oldest_reads_the_on_demand_index_and_no_snapshot()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Finding_a_creator_s_oldest_reads_the_on_demand_index_and_no_snapshot(bool bySubject)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var connection = await _database.OpenConnectionAsync(cancellationToken);
         await using var plan = connection.CreateCommand();
-        plan.CommandText = "EXPLAIN QUERY PLAN " + HubDatabase.OnDemandBeyondCapSelect(true);
+        plan.CommandText = "EXPLAIN QUERY PLAN "
+                           + (bySubject ? HubDatabase.TrimOnDemandBySubjectSql : HubDatabase.TrimOnDemandByNameSql);
         plan.Parameters.AddWithValue("$subject", "sub-alice");
         plan.Parameters.AddWithValue("$by", "alice");
         plan.Parameters.AddWithValue("$new", "r-new");
