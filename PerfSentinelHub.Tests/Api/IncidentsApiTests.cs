@@ -277,6 +277,27 @@ public sealed class IncidentsApiTests(HubApplicationFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task Every_key_the_hub_writes_itself_is_dropped_from_the_relayed_document()
+    {
+        // A daemon's own source_id or environment would precede the Hub's in the same object, and a
+        // reader that keeps the first value would take the daemon's word for the source it came from.
+        string[] hubKeys =
+            ["findings", "ended_at_ms", "source_id", "source_name", "environment", "first_seen", "last_seen",
+             "finding_count", "capture"];
+        var forged = string.Join(',', hubKeys.Select(key => $"\"{key}\":\"forged\""));
+        var context = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+        var row = new StoredIncident("test", null, 0, null, 0, $"{{\"id\":\"x\",{forged}}}", 0, 0, "[]");
+
+        await IncidentWriter.WriteObjectAsync(context.Response, row, [], [], true,
+            TestContext.Current.CancellationToken);
+
+        context.Response.Body.Position = 0;
+        var text = await new StreamReader(context.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("forged", text, StringComparison.Ordinal);
+        Assert.All(hubKeys, key => Assert.Equal(1, text.Split($"\"{key}\"").Length - 1));
+    }
+
+    [Fact]
     public async Task Incident_listing_never_carries_links()
     {
         await SeedAsync();

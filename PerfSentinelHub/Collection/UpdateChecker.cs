@@ -127,7 +127,10 @@ public sealed partial class UpdateChecker(
 
             limited.Position = 0;
             using var json = await JsonDocument.ParseAsync(limited, cancellationToken: timeout.Token);
-            var tag = json.RootElement.TryGetProperty("tag_name", out var element) &&
+            // TryGetProperty throws on an array or a scalar, which would fault this service and,
+            // through the host's default StopHost, the whole Hub.
+            var tag = json.RootElement.ValueKind == JsonValueKind.Object &&
+                      json.RootElement.TryGetProperty("tag_name", out var element) &&
                       element.ValueKind == JsonValueKind.String
                 ? element.GetString()
                 : null;

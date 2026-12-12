@@ -1567,7 +1567,8 @@ at all, `{service, lookback | from_ms + to_ms, max_traces, fetch_concurrency}` f
 impossible pair is refused rather than discovered as a failed run three minutes later.
 A `service` is 1 to 256 characters with no whitespace, no control character and none of
 `"`, `=` and `\`: a `service.name` never needs them, and a trace backend's tag search would
-read them as syntax, so one is a `400`.
+read them as syntax, so one is a `400`. It may not start with `-` either, which the engine
+would read as an option.
 `fetch_concurrency` is how many trace bodies the engine fetches at once after a Tempo search,
 passed to it as `--fetch-concurrency`. It is a whole number from 1 to
 `Hub:Analysis:FetchConcurrencyMax`, and a `400` on a Jaeger source, on a daemon, in trace ID
