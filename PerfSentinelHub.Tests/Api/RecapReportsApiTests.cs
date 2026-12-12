@@ -54,6 +54,55 @@ public sealed partial class RecapReportsApiTests(HubApplicationFactory factory)
     }
 
     [Fact]
+    public async Task An_on_demand_report_is_a_503_while_every_recap_place_is_taken()
+    {
+        using var client = Client(7);
+        var gate = _hubs[^1].Services.GetRequiredService<RecapComputeGate>();
+        var entered = Enumerable.Range(0, RecapComputeGate.MaxRunning).Count(_ => gate.TryEnter(null));
+        try
+        {
+            using var refused = await PostAsync(client, """{"period":"day","at":"1970-01-01"}""");
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("1", refused.Headers.RetryAfter?.ToString());
+            Assert.Contains("\"recap_busy\"", await refused.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        }
+        finally
+        {
+            for (var slot = 0; slot < entered; slot++)
+                gate.Exit(null);
+        }
+    }
+
+    [Fact]
+    public async Task A_creator_keeps_twenty_on_demand_reports_and_the_next_one_replaces_the_oldest()
+    {
+        // Its own name: the class shares one database, and alice's reports are other tests' business.
+        using var client = Client(7);
+        var ids = new List<string>();
+        for (var index = 0; index < 21; index++)
+        {
+            using var created = await PostAsync(client, """{"period":"day","at":"1970-01-01"}""", "carol");
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            ids.Add((await JsonAsync(created)).RootElement.GetProperty("id").GetString()!);
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/recap/reports");
+        request.Headers.TryAddWithoutValidation("X-Forwarded-User", "carol");
+        using var list = await client.SendAsync(request, Token);
+        // Every caller reads every report on this Hub, other tests' included: carol's are hers by name.
+        var listed = (await JsonAsync(list)).RootElement.EnumerateArray()
+            .Where(item => item.GetProperty("created_by").GetString() == "carol")
+            .Select(item => item.GetProperty("id").GetString()!).ToList();
+
+        // The fake clock stands still, so which of the earlier ones left is the order of their ids:
+        // RecapReportStorageTests pins that the oldest by time goes.
+        Assert.Equal(20, listed.Count);
+        Assert.Contains(ids[20], listed);
+        Assert.Single(ids[..20], id => !listed.Contains(id));
+    }
+
+    [Fact]
     public async Task An_on_demand_report_is_stored_and_listed()
     {
         using var client = Client(7);

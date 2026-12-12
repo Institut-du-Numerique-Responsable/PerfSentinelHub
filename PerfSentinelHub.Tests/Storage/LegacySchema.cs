@@ -66,4 +66,10 @@ internal static class LegacySchema
                                            ALTER TABLE source_acks DROP COLUMN kind;
                                            DELETE FROM schema_migrations WHERE version = 30;
                                            """;
+
+    // A version 30 database: no index of the on-demand recap reports, no version 31 row.
+    internal const string WithoutOnDemandRecapIndex = """
+                                                      DROP INDEX ix_recap_reports_on_demand;
+                                                      DELETE FROM schema_migrations WHERE version = 31;
+                                                      """;
 }

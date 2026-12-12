@@ -756,6 +756,10 @@ the avoidable I/O in proportion to its count. It is computed from the same reads
 ones of that list. It is never open: under `Hub:Auth` it needs a session or a token, and a
 caller with `findings.read` nowhere gets the `403` the findings list gives.
 
+It is computed while the request waits, and so are `GET /api/recap/filters` and
+`POST /api/recap/reports`. At most four of these three run at once, two of them for one signed-in
+caller: one more is a `503` with `Retry-After: 1` and the code `recap_busy`.
+
 | Parameter                   | Default           | Does                                                             |
 |-----------------------------|-------------------|------------------------------------------------------------------|
 | `period`                    | `week`            | `day`, `week` (ISO, Monday to Sunday, UTC) or `month` (calendar) |
@@ -1113,7 +1117,10 @@ The report's `filters` then read as `GET /api/recap` echoes them. A period that 
 today is `400 A report covers a closed period; pick a date in an earlier one.` The report is built
 from the copies the caller reads under `findings.read`, as `GET /api/recap` is, stored in the
 caller's name with both views and no delivery. A caller the Hub cannot name gets `403`, a
-cross-site request `403`, a wrong content type `415`, a body over 32 KiB `413`.
+cross-site request `403`, a wrong content type `415`, a body over 32 KiB `413`. A creator keeps at
+most 20 on-demand reports: generating one more removes their oldest, and each is purged
+`Hub:Recaps:OnDemandRetention` (30 days by default) after it was generated. While every
+place of the recap computations is taken, the request is the `503` described under [Recap](#recap).
 
 **Who reads what.** A holder of `recaps.read` reads every report. Anyone else with `findings.read`
 reads the reports they generated, matched on the account's immutable subject

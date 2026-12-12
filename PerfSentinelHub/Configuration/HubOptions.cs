@@ -225,6 +225,10 @@ public sealed record RecapsOptions
     // or the next pass would generate and send it again.
     public TimeSpan Retention { get; set; } = TimeSpan.FromDays(365);
 
+    // A report generated on demand, with no subscription: frozen in its creator's scope of that day,
+    // so kept long enough to read and share, not for a year after the scope may have changed.
+    public TimeSpan OnDemandRetention { get; set; } = TimeSpan.FromDays(30);
+
     // How long a report waits for the ledgers to seal the period's last day.
     public TimeSpan MaxDelay { get; set; } = TimeSpan.FromHours(6);
 

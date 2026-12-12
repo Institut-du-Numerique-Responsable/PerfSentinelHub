@@ -118,3 +118,45 @@ public sealed class DisclosureImportGate() : RequestGate(1);
 
 /// <summary>Anonymous share downloads at once: each holds a file of up to the PDF's size in memory.</summary>
 public sealed class ShareGate() : RequestGate(4);
+
+/// <summary>
+///     The recap computations a request runs itself: GET /api/recap, its filters and an on-demand report.
+///     Each reads up to 50,000 findings per pass, so a burst is refused rather than queued.
+/// </summary>
+public sealed class RecapComputeGate() : RequestGate(MaxRunning)
+{
+    public const int MaxRunning = 4;
+
+    // Two, not one: the recap screen asks for a recap and its filters at once. A caller with no
+    // identity, a Hub without sign-in, is held by MaxRunning alone. The key is ApiEndpoints.RecapGateCaller.
+    public const int MaxRunningPerCaller = 2;
+
+    private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
+    private readonly Lock _lock = new();
+
+    public bool TryEnter(string? caller)
+    {
+        lock (_lock)
+        {
+            var held = caller is null ? 0 : _held.GetValueOrDefault(caller);
+            if (held >= MaxRunningPerCaller || !TryEnter())
+                return false;
+            if (caller is not null) _held[caller] = held + 1;
+            return true;
+        }
+    }
+
+    public void Exit(string? caller)
+    {
+        lock (_lock)
+        {
+            if (caller is not null && _held.TryGetValue(caller, out var held))
+            {
+                if (held <= 1) _held.Remove(caller);
+                else _held[caller] = held - 1;
+            }
+
+            Exit();
+        }
+    }
+}

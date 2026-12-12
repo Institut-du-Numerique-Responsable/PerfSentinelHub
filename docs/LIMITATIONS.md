@@ -418,7 +418,8 @@ acknowledged afterwards, an action marked done or a label renamed changes the sc
 the report as it was. A report generated past `Hub:Recaps:MaxDelay` says which days were still
 open, and those days stay open in it. Periods missed while the Hub was down are not generated
 afterwards, except the last closed one. An on-demand report reflects its creator's scope at the
-moment it was made, and beyond `recaps.read` holders only its creator reads it.
+moment it was made, and beyond `recaps.read` holders only its creator reads it, until
+`Hub:Recaps:OnDemandRetention` (30 days by default) purges it.
 
 The HTML uses the system fonts, so it opens offline and looks a little different on each machine.
 A frozen report carries no ack link: it outlives the routes it would call, and acks are taken on

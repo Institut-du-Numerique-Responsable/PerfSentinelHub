@@ -456,7 +456,8 @@ le rapport tel qu'il était. Un rapport généré passé `Hub:Recaps:MaxDelay` d
 encore ouverts, et ces jours y restent ouverts. Les périodes manquées pendant que le Hub était
 arrêté ne sont pas générées après coup, sauf la dernière période close. Un rapport à la demande
 reflète le périmètre de son créateur au moment où il a été fait, et hors des détenteurs de
-`recaps.read` seul son créateur le lit.
+`recaps.read` seul son créateur le lit, jusqu'à ce que `Hub:Recaps:OnDemandRetention` (30 jours par
+défaut) le purge.
 
 Le HTML utilise les polices du système : il s'ouvre hors ligne et diffère un peu d'une machine à
 l'autre. Un rapport figé ne porte aucun lien d'acquittement : il survit aux routes qu'il

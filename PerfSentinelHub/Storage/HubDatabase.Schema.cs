@@ -167,6 +167,7 @@ public sealed partial class HubDatabase
             await EnsureDetectionDayScoringColumnsAsync(connection, transaction, cancellationToken);
             await EnsureCorrelationStatisticsColumnsAsync(connection, transaction, cancellationToken);
             await EnsureSourceAckKindColumnAsync(connection, transaction, cancellationToken);
+            await EnsureOnDemandRecapIndexAsync(connection, transaction, cancellationToken);
             await BackfillGroupingsAsync(connection, transaction, cancellationToken);
 
             await using (var version = connection.CreateCommand())
@@ -183,7 +184,7 @@ public sealed partial class HubDatabase
                                              (19, $applied_at_ms), (20, $applied_at_ms), (21, $applied_at_ms),
                                              (23, $applied_at_ms), (24, $applied_at_ms), (25, $applied_at_ms),
                                              (26, $applied_at_ms), (27, $applied_at_ms), (28, $applied_at_ms),
-                                             (29, $applied_at_ms), (30, $applied_at_ms);
+                                             (29, $applied_at_ms), (30, $applied_at_ms), (31, $applied_at_ms);
                                       """;
                 version.Parameters.AddWithValue(
                     "$applied_at_ms",
@@ -508,6 +509,26 @@ public sealed partial class HubDatabase
         alter.Transaction = transaction;
         alter.CommandText = "ALTER TABLE source_acks ADD COLUMN kind TEXT;";
         await alter.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Version 31: a creator's on-demand reports, found without reading a snapshot. A creation drops
+    ///     its creator's oldest past the cap through it. After the ALTER that added created_by_subject,
+    ///     which sits behind snapshot_json in an older row, so reading it from the table walks the snapshot.
+    /// </summary>
+    private static async Task EnsureOnDemandRecapIndexAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var index = connection.CreateCommand();
+        index.Transaction = transaction;
+        index.CommandText = """
+                            CREATE INDEX IF NOT EXISTS ix_recap_reports_on_demand
+                              ON recap_reports(created_by_subject, generated_at_ms, id, created_by, subscription)
+                              WHERE subscription IS NULL;
+                            """;
+        await index.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>

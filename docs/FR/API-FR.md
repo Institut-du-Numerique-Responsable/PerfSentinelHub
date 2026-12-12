@@ -815,6 +815,10 @@ volume de détection sont ceux de cette liste. Il n'est jamais ouvert : sous `Hu
 demande une session ou un jeton, et un appelant sans `findings.read` nulle part reçoit le
 `403` de la liste des findings.
 
+Il est calculé pendant que la requête attend, comme `GET /api/recap/filters` et
+`POST /api/recap/reports`. Ces trois routes calculent au plus quatre recaps à la fois, dont deux
+pour un même appelant connecté : un de plus reçoit un `503` avec `Retry-After: 1` et le code `recap_busy`.
+
 | Paramètre                   | Défaut            | Effet                                                             |
 |-----------------------------|-------------------|-------------------------------------------------------------------|
 | `period`                    | `week`            | `day`, `week` (ISO, du lundi au dimanche, UTC) ou `month` (civil) |
@@ -1196,7 +1200,10 @@ renvoie. Une période qui n'est pas terminée avant aujourd'hui est `400 A repor
 Le rapport est construit avec les copies que l'appelant lit sous `findings.read`, comme
 `GET /api/recap`, et stocké au nom de l'appelant avec les deux vues et sans livraison. Un appelant que
 le Hub ne sait pas nommer reçoit `403`, une requête d'un autre site `403`, un mauvais type de
-contenu `415`, un corps de plus de 32 Kio `413`.
+contenu `415`, un corps de plus de 32 Kio `413`. Un créateur garde au plus 20 rapports à la
+demande : en générer un de plus retire son plus ancien, et chacun est purgé
+`Hub:Recaps:OnDemandRetention` (30 jours par défaut) après sa génération. Tant que toutes les places
+de calcul du récap sont prises, la requête reçoit le `503` décrit sous [Recap](#recap).
 
 **Qui lit quoi.** Un détenteur de `recaps.read` lit tous les rapports. Tout autre appelant avec
 `findings.read` lit ceux qu'il a générés, reconnus au sujet immuable du compte

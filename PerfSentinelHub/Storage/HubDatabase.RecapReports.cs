@@ -110,6 +110,57 @@ public sealed partial class HubDatabase
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    /// <summary>
+    ///     Drops a creator's on-demand reports other than <c>$new</c> past the newest <c>$keep</c>, by
+    ///     subject when the caller has one. Each form finds them in ix_recap_reports_on_demand alone, so no
+    ///     snapshot is read. Reports of the same millisecond part on their id, an arbitrary but stable order.
+    /// </summary>
+    internal const string TrimOnDemandBySubjectSql = """
+                                                     DELETE FROM recap_reports WHERE id IN (
+                                                       SELECT id FROM recap_reports
+                                                       WHERE subscription IS NULL AND created_by_subject = $subject AND id <> $new
+                                                       ORDER BY generated_at_ms DESC, id DESC
+                                                       LIMIT -1 OFFSET $keep);
+                                                     """;
+
+    /// <summary>The same, by the name a Hub without sign-in knows the creator by.</summary>
+    internal const string TrimOnDemandByNameSql = """
+                                                  DELETE FROM recap_reports WHERE id IN (
+                                                    SELECT id FROM recap_reports
+                                                    WHERE subscription IS NULL AND created_by_subject IS NULL AND created_by = $by
+                                                      AND id <> $new
+                                                    ORDER BY generated_at_ms DESC, id DESC
+                                                    LIMIT -1 OFFSET $keep);
+                                                  """;
+
+    /// <summary>
+    ///     Stores an on-demand report, and in the same transaction drops its creator's oldest ones so
+    ///     that at most <paramref name="maxPerCreator" /> remain with it.
+    /// </summary>
+    public Task<bool> InsertOnDemandRecapReportAsync(
+        RecapReportRecord report,
+        int maxPerCreator,
+        CancellationToken cancellationToken)
+    {
+        return WriteTransactionAsync(false, async (connection, transaction) =>
+        {
+            if (!await InsertRecapReportRowAsync(connection, transaction, report, cancellationToken))
+                return false;
+            // An on-demand report has no delivery, so the report rows are all there is to drop.
+            await using var trim = connection.CreateCommand();
+            trim.Transaction = transaction;
+            var subject = report.CreatorSubject;
+            trim.CommandText = subject is not null ? TrimOnDemandBySubjectSql : TrimOnDemandByNameSql;
+            trim.Parameters.AddWithValue("$subject", (object?)subject ?? DBNull.Value);
+            trim.Parameters.AddWithValue("$by", (object?)report.Summary.CreatedBy ?? DBNull.Value);
+            trim.Parameters.AddWithValue("$new", report.Summary.Id);
+            // The report just stored is never the one dropped, whatever its millisecond.
+            trim.Parameters.AddWithValue("$keep", maxPerCreator - 1);
+            await trim.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
     public async Task<bool> RecapReportExistsAsync(
         string subscription,
         string periodKind,
@@ -246,15 +297,18 @@ public sealed partial class HubDatabase
     }
 
     /// <summary>Drops the reports generated before the cutoff, then the deliveries whose report is gone.</summary>
-    public Task PurgeRecapReportsAsync(long cutoffMs, CancellationToken cancellationToken)
+    public Task PurgeRecapReportsAsync(long cutoffMs, long onDemandCutoffMs, CancellationToken cancellationToken)
     {
         return WriteAsync(false, async command =>
         {
             command.CommandText = """
-                                  DELETE FROM recap_reports WHERE generated_at_ms < $cutoff;
+                                  DELETE FROM recap_reports
+                                  WHERE generated_at_ms < $cutoff
+                                     OR (subscription IS NULL AND generated_at_ms < $on_demand_cutoff);
                                   DELETE FROM recap_deliveries WHERE report_id NOT IN (SELECT id FROM recap_reports);
                                   """;
             command.Parameters.AddWithValue("$cutoff", cutoffMs);
+            command.Parameters.AddWithValue("$on_demand_cutoff", onDemandCutoffMs);
             return await command.ExecuteNonQueryAsync(cancellationToken);
         }, cancellationToken);
     }
