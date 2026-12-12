@@ -2,6 +2,27 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.28.0] - 2026-12-12
+
+### Security
+
+- An on-demand recap report is purged `Hub:Recaps:OnDemandRetention` after it was generated, 30 days by default, at least 1 day and at most `Hub:Recaps:Retention`. A report a subscription generates keeps `Hub:Recaps:Retention`. Comparing a period with the previous one is unaffected: the recap recomputes the previous period from findings and never reads a stored report.
+- A creator keeps their 20 newest on-demand recap reports: generating one more removes their oldest. Schema version 31 adds the index that finds them without reading the stored snapshots.
+- The Hub computes at most four recaps at once, two per caller. Past that, `GET /api/recap`, `GET /api/recap/filters` and `POST /api/recap/reports` answer `503` `recap_busy` with `Retry-After: 1`.
+- The terminal sign-in counts a user code attempt when it checks the code, not after it failed, so concurrent guesses can no longer all pass the attempt limit together.
+- A relayed incident can no longer set a key the Hub writes itself: `source_id`, `source_name`, `environment`, `first_seen`, `last_seen`, `finding_count`, `links`, `capture`, `ended_at_ms`, and `findings` when the Hub carries the incident's findings.
+- The launcher doubles the typographic single quotes, U+2018 to U+201B, in a PowerShell command it builds: PowerShell also ends a single-quoted string on them.
+- The Hub keeps only the tail of the engine's standard error while it reads it, rather than reading all of it before truncating.
+- An analysis refuses a service name that starts with `-`.
+
+### Changed
+
+- The image ships perf-sentinel `0.54.0`, a security release, as its analysis engine, repinned by digest from `0.53.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. Its HTTP grouping templates drop a URL's `#fragment`, `;key=value` matrix parameters and userinfo, so a finding on such a URL comes under a new signature: an acknowledgment of it no longer matches and needs a new look.
+
+### Fixed
+
+- The update check treats a release answer that is valid JSON but not an object as a failed check, rather than throwing.
+
 ## [0.27.3] - 2026-12-10
 
 ### Security
