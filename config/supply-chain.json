@@ -275,10 +275,10 @@
     {
       "name": "github/codeql-action",
       "kind": "github-action",
-      "version": "4.39.5",
-      "digest_or_sha": "915412ff23e8b7659517e607487dbeae018f2934",
-      "released_at": "2026-11-24T14:58:24Z",
-      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.5",
+      "version": "4.39.6",
+      "digest_or_sha": "819595899d1cfe1cc8699600736abce75d59edb3",
+      "released_at": "2026-12-09T11:04:59Z",
+      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.6",
       "reason": "Latest stable CodeQL action release."
     },
     {
