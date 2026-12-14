@@ -46,11 +46,11 @@
     {
       "name": "Microsoft.Data.Sqlite",
       "kind": "nuget",
-      "version": "10.0.16",
-      "digest_or_sha": "sha512-base64:5B9bEGxvw62yexQBj+6dgJn8+RGl6Qpv5VpkKECL9xOSBR5JHaGkvyM9MeqAhiG3Zm6AUIsU825xcdYtwFNmFA==",
-      "lock_content_hash": "98azstUy8QV2x7su+vY6fTRiEDBny1kBd+v+TzXbI0gIt7PfTHoSFh/jrPKKsWCqWSNNm91d0LxK5A5gUcLWmQ==",
-      "released_at": "2026-12-08T17:57:32.317Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.data.sqlite/10.0.16.json",
+      "version": "11.0.1",
+      "digest_or_sha": "sha512-base64:Aty9CFEE4DWetnvpElXpEKaAdUBXuvFmBZPupoCPpvlRf3Ecq/hK8dNUAFWJgoZ55xnTu8e4Yz32KtdMlnTMaQ==",
+      "lock_content_hash": "c5wvzCbCL/1rG0CwWsRxiEyNbOvhWo6SuYbnvXvmjqctxzfQdVeXHhG9Oy0w7Fj2pqZ5nq8qmb/EONffm4lBRg==",
+      "released_at": "2026-12-08T17:57:30.813Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/microsoft.data.sqlite/11.0.1.json",
       "reason": "Latest stable supported SQLite provider."
     },
     {
