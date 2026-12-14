@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [Unreleased]
+
+### Fixed
+
+- A daemon restart no longer leaves its period with an `open_day` for good. The stopped ledger never sealed its last day, so every recap, finding volume and card over that day said it was still being counted, and a closed recap was never settled. Once another ledger has sealed that day or a later one, the day is over: its loss stays reported as `restart`.
+
 ## [0.28.0] - 2026-12-12
 
 ### Security

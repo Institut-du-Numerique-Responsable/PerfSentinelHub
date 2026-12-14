@@ -49,7 +49,11 @@ public static class DetectionVolumeFold
         var countedDays = counted.Select(count => (count.LedgerId, count.Row.Day)).ToHashSet();
         var awaited = counts.Any(count =>
             covered.Contains(count.Row.Day) && !ledgerDays.Contains((count.LedgerId, count.Row.Day)));
-        if (window.ToDay >= today || inWindow.Exists(day => !day.Sealed) || awaited)
+        // A ledger stopped mid-day never seals that day: once another ledger sealed it or a later one,
+        // the day is over and its loss is the restart's, not a count still to come.
+        var open = inWindow.Exists(day => !day.Sealed && !inWindow.Exists(other =>
+            other.Sealed && other.Day >= day.Day && other.LedgerId != day.LedgerId));
+        if (window.ToDay >= today || open || awaited)
             gaps.Add("open_day");
         if (inWindow.Exists(day => day.Gap))
             gaps.Add("restart");
