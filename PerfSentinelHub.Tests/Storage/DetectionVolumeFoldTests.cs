@@ -121,6 +121,29 @@ public sealed class DetectionVolumeFoldTests
     }
 
     [Fact]
+    public void A_stopped_ledger_taken_over_the_next_day_is_a_restart_without_a_gap_flag()
+    {
+        var volume = DetectionVolumeFold.ForSource(
+            [Day(10, ledger: "old"), Day(11, false, ledger: "old"), Day(12, ledger: "new")],
+            [], Window, Today, false);
+
+        Assert.Equal(["restart"], volume.Gaps);
+    }
+
+    [Fact]
+    public void A_pod_running_alongside_does_not_close_another_pod_s_open_day()
+    {
+        var volume = DetectionVolumeFold.ForSource(
+            [
+                Day(10, ledger: "a"), Day(11, ledger: "a"), Day(12, false, ledger: "a"),
+                Day(10, ledger: "b"), Day(11, ledger: "b"), Day(12, ledger: "b")
+            ],
+            [], Window, Today, false);
+
+        Assert.Equal(["open_day"], volume.Gaps);
+    }
+
+    [Fact]
     public void An_unsealed_day_is_open_while_no_other_ledger_sealed_it()
     {
         var volume = DetectionVolumeFold.ForSource(
