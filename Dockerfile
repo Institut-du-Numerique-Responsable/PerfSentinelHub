@@ -14,7 +14,7 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
 # outside the registry.
 FROM ghcr.io/institut-du-numerique-responsable/perf-sentinel:0.54.0@sha256:7f9f741210c20bf682c99c3d2cd97ec0a2dccf130d3df527351cb5ede6524b98 AS engine
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra@sha256:58363a1157ee1b2f1e6ee98344d6730abe379988f4667fe856a6fe9d7fd27981
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled-extra@sha256:f1d332168cb99b8c15449961c44b9336f76784ac6410cc19f772757f25f64f6d
 ARG SOURCE_COMMIT=unknown
 LABEL org.opencontainers.image.version="0.28.0" \
       org.opencontainers.image.revision="$SOURCE_COMMIT" \
