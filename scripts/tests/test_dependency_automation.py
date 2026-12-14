@@ -144,6 +144,37 @@ class DependencyAutomationTests(unittest.TestCase):
 
             self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_accepts_holding_back_major_updates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = valid_config()
+            config["updates"][0]["ignore"] = [
+                {
+                    "dependency-name": "Microsoft.Data.Sqlite",
+                    "update-types": ["version-update:semver-major"],
+                }
+            ]
+            write_repository(root, config)
+
+            result = run_checker(root)
+
+            self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_rejects_ignoring_anything_but_major_updates(self):
+        for rule in (
+            {"dependency-name": "Example", "update-types": ["version-update:semver-minor"]},
+            {"dependency-name": "Example", "versions": ["11.x"]},
+            {"dependency-name": "Example"},
+            {"dependency-name": "", "update-types": ["version-update:semver-major"]},
+        ):
+            with self.subTest(rule=rule):
+                self.check_invalid(
+                    lambda config, _root, rule=rule: config["updates"][0].__setitem__(
+                        "ignore", [rule]
+                    ),
+                    "only major updates may be ignored",
+                )
+
     def test_rejects_duplicate_ecosystem_ownership(self):
         self.check_invalid(
             lambda config, _root: config["updates"].append(copy.deepcopy(config["updates"][0])),

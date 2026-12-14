@@ -14,6 +14,13 @@ Ordinary minor and patch updates are grouped only within their own ecosystem. Ma
 individual so that compatibility changes receive a separate review. Security updates are never
 included in an ordinary group.
 
+The Hub runs on .NET LTS releases only. Dependabot ignores major updates of the packages and images
+tied to the runtime (`Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Data.Sqlite`, `dotnet/sdk`,
+`dotnet/runtime-deps`), so it never proposes an STS release. Moving to the next LTS is a dedicated
+pull request that changes the target framework, `global.json`, the base images, these packages and
+every lock file together. `ignore` is the only optional Dependabot option, and the
+dependency-automation check accepts it only for major updates.
+
 Only stable releases are eligible. Stable repository declarations and `allowPrerelease: false` in
 `global.json` form the baseline, and the dependency-automation and supply-chain checks reject a
 prerelease opt-in or prerelease inventory entry.

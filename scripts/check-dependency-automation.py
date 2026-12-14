@@ -27,6 +27,10 @@ UPDATE_KEYS = {
     "labels",
     "groups",
 }
+# ponytail: ignore may only hold back major updates (the .NET LTS-only rule); anything wider
+# would silently drop minor/patch fixes.
+OPTIONAL_UPDATE_KEYS = {"ignore"}
+MAJOR_ONLY = ["version-update:semver-major"]
 SCHEDULE = {
     "interval": "weekly",
     "day": "monday",
@@ -225,8 +229,18 @@ def validate_stable_only(root):
 def validate_update(entry):
     ecosystem = entry.get("package-ecosystem", "<unknown>")
     errors = []
-    if set(entry) != UPDATE_KEYS:
+    if not UPDATE_KEYS <= set(entry) <= UPDATE_KEYS | OPTIONAL_UPDATE_KEYS:
         errors.append(f"{ecosystem}: unsupported or missing Dependabot options")
+    ignore = entry.get("ignore", [])
+    if not isinstance(ignore, list) or any(
+        not isinstance(rule, dict)
+        or set(rule) != {"dependency-name", "update-types"}
+        or not isinstance(rule["dependency-name"], str)
+        or not rule["dependency-name"]
+        or rule["update-types"] != MAJOR_ONLY
+        for rule in ignore
+    ):
+        errors.append(f"{ecosystem}: only major updates may be ignored")
     if entry.get("schedule") != SCHEDULE:
         errors.append(f"{ecosystem}: ordinary updates must run Monday at 06:00 Europe/Paris")
     delays = set(entry) & FORBIDDEN_DELAY_KEYS

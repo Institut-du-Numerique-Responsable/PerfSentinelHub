@@ -12,6 +12,15 @@ updates:
     labels:
       - "dependencies"
       - "ecosystem:nuget"
+    ignore:
+      -
+        dependency-name: "Microsoft.AspNetCore.Mvc.Testing"
+        update-types:
+          - "version-update:semver-major"
+      -
+        dependency-name: "Microsoft.Data.Sqlite"
+        update-types:
+          - "version-update:semver-major"
     groups:
       ordinary-nuget:
         applies-to: "version-updates"
@@ -32,6 +41,15 @@ updates:
     labels:
       - "dependencies"
       - "ecosystem:docker"
+    ignore:
+      -
+        dependency-name: "dotnet/sdk"
+        update-types:
+          - "version-update:semver-major"
+      -
+        dependency-name: "dotnet/runtime-deps"
+        update-types:
+          - "version-update:semver-major"
     groups:
       ordinary-docker:
         applies-to: "version-updates"
