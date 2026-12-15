@@ -589,3 +589,10 @@ v0.27.3	04eac44	2026-12-10	PASS
 # unchanged since 0.53.0) failed and were not rerun, and the engine-only
 # failure-mode and limit-* scenarios after long-running-drift did not run.
 v0.28.0	d250972	2026-12-12	PASS
+# v0.28.1 targeted pass for the restart open_day fix, lab at origin/main
+# (02a471a). The fold is read only by the detection volumes, the recap coverage
+# and the cards, so the pass runs the three scenarios that read it, on a Release
+# build at f6a0ec1d and the perf-sentinel 0.54.0 binary: hub-detection-volume,
+# hub-recap (23 checks) and hub-card (24) PASS, no skip. No cluster scenario
+# ran: the image changes only by this fold since 0.28.0.
+v0.28.1	02a471a	2026-12-15	PASS
