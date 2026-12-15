@@ -52,8 +52,10 @@ jobs:
             echo "commit_time=$(git show -s --format=%ct HEAD)"
           } >> "$GITHUB_OUTPUT"
 
-  native-a:
-    name: Native build A (${{ matrix.rid }})
+  native-build:
+    # Candidates A and B are built one after the other in this job: two jobs can land
+    # on two runner image releases during a rollout, and then compare two toolchains.
+    name: Native build (${{ matrix.rid }})
     needs: metadata
     strategy:
       fail-fast: false
@@ -68,7 +70,7 @@ jobs:
           - rid: win-x64
             runner: windows-2025
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -83,7 +85,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.405
-      - name: Build and package candidate A
+      - name: Build and package candidates A and B
         shell: bash
         env:
           RID: ${{ matrix.rid }}
@@ -91,68 +93,29 @@ jobs:
           COMMIT_TIME: ${{ needs.metadata.outputs.commit_time }}
         run: |
           set -euo pipefail
-          dotnet restore PerfSentinelHub/PerfSentinelHub.csproj --locked-mode
-          dotnet publish PerfSentinelHub/PerfSentinelHub.csproj -c Release -r "$RID" --self-contained true -p:PublishAot=true -p:Version="$VERSION" --no-restore
-          python3 scripts/package-native.py --rid "$RID" --version "$VERSION" --commit-time "$COMMIT_TIME" --input "PerfSentinelHub/bin/Release/net10.0/$RID/publish" --output dist
+          for candidate in a b; do
+            # Each candidate starts from a clean tree: no bin or obj from the other.
+            git clean -xdfq PerfSentinelHub
+            dotnet restore PerfSentinelHub/PerfSentinelHub.csproj --locked-mode
+            dotnet publish PerfSentinelHub/PerfSentinelHub.csproj -c Release -r "$RID" --self-contained true -p:PublishAot=true -p:Version="$VERSION" --no-restore
+            python3 scripts/package-native.py --rid "$RID" --version "$VERSION" --commit-time "$COMMIT_TIME" --input "PerfSentinelHub/bin/Release/net10.0/$RID/publish" --output "dist-$candidate"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-a-${{ matrix.rid }}
-          path: dist
+          path: dist-a
           if-no-files-found: error
           retention-days: 2
-
-  native-b:
-    name: Native build B (${{ matrix.rid }})
-    needs: metadata
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - rid: linux-x64
-            runner: ubuntu-24.04
-          - rid: linux-arm64
-            runner: ubuntu-24.04-arm
-          - rid: osx-arm64
-            runner: macos-15
-          - rid: win-x64
-            runner: windows-2025
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.metadata.outputs.source_commit }}
-          persist-credentials: false
-          fetch-depth: 1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.405
-      - name: Build and package candidate B
-        shell: bash
-        env:
-          RID: ${{ matrix.rid }}
-          VERSION: ${{ needs.metadata.outputs.version }}
-          COMMIT_TIME: ${{ needs.metadata.outputs.commit_time }}
-        run: |
-          set -euo pipefail
-          dotnet restore PerfSentinelHub/PerfSentinelHub.csproj --locked-mode
-          dotnet publish PerfSentinelHub/PerfSentinelHub.csproj -c Release -r "$RID" --self-contained true -p:PublishAot=true -p:Version="$VERSION" --no-restore
-          python3 scripts/package-native.py --rid "$RID" --version "$VERSION" --commit-time "$COMMIT_TIME" --input "PerfSentinelHub/bin/Release/net10.0/$RID/publish" --output dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-b-${{ matrix.rid }}
-          path: dist
+          path: dist-b
           if-no-files-found: error
           retention-days: 2
 
   native-verify:
     name: Reproduce and smoke native (${{ matrix.rid }})
-    needs: [metadata, native-a, native-b]
+    needs: [metadata, native-build]
     strategy:
       fail-fast: false
       matrix:

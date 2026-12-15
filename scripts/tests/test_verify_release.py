@@ -923,7 +923,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         workflow = REPOSITORY / ".github/workflows/release.yml"
         self.assertTrue(workflow.is_file())
         content = workflow.read_text(encoding="utf-8")
-        for job in ("native-a:", "native-b:", "native-verify:", "oci:", "helm:", "sign:", "attest-provenance:", "attest-sbom:", "manifest:"):
+        # Both candidates come from one job, so a runner image rollout cannot split them.
+        self.assertNotIn("  native-b:", content)
+        native = content.split("\n  native-build:\n", 1)[1].split("\n  native-verify:\n", 1)[0]
+        for artifact in ("native-a-${{ matrix.rid }}", "native-b-${{ matrix.rid }}"):
+            self.assertIn(artifact, native)
+        for job in ("native-build:", "native-verify:", "oci:", "helm:", "sign:", "attest-provenance:", "attest-sbom:", "manifest:"):
             self.assertIn(f"  {job}", content)
         for runner in ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"):
             self.assertIn(f"runner: {runner}", content)

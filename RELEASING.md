@@ -25,6 +25,11 @@ from it, and the MVID the native image embeds. Without that, two builds of one c
 are never byte identical and the duplicate-build comparison can never pass. A crash
 address still resolves to a function, not to a file and a line.
 
+Both candidates of a RID are built one after the other in one job, from a clean `bin` and
+`obj` each time. Two jobs can land on two runner image releases while GitHub rolls one
+out, and their toolchains then differ: v0.20.0 and v0.28.1 failed the comparison that way,
+with no change to the Hub.
+
 The duplicate-build comparison covers every shipped file byte for byte, with one named
 exception: on `win-x64` the symbols archive is compared by its presence and not by its
 bytes, because `link.exe` writes a PDB that two builds of one commit do not agree on.
