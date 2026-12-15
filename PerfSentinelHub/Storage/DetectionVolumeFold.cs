@@ -49,9 +49,19 @@ public static class DetectionVolumeFold
         var countedDays = counted.Select(count => (count.LedgerId, count.Row.Day)).ToHashSet();
         var awaited = counts.Any(count =>
             covered.Contains(count.Row.Day) && !ledgerDays.Contains((count.LedgerId, count.Row.Day)));
-        if (window.ToDay >= today || inWindow.Exists(day => !day.Sealed) || awaited)
+        // A ledger stopped mid-day never seals that day. Once a ledger that started on it or later sealed it
+        // or a later day, the day is over and its loss is a restart. A pod running alongside has older rows,
+        // so its seal says nothing of this one's.
+        var unsealed = inWindow.Where(day => !day.Sealed)
+            .Select(day => inWindow.Exists(other =>
+                other.LedgerId != day.LedgerId && other.Sealed && other.Day >= day.Day &&
+                !inWindow.Exists(earlier => earlier.LedgerId == other.LedgerId && earlier.Day < day.Day)))
+            .ToList();
+        var retired = unsealed.Contains(true);
+        var open = unsealed.Contains(false);
+        if (window.ToDay >= today || open || awaited)
             gaps.Add("open_day");
-        if (inWindow.Exists(day => day.Gap))
+        if (retired || inWindow.Exists(day => day.Gap))
             gaps.Add("restart");
         if (inWindow.Exists(day => day.SamplingRate < 1))
             gaps.Add("sampling");
