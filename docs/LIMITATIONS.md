@@ -264,7 +264,9 @@ operational carbon attributed to the avoidable operations in proportion to their
 a fix saves (see the [engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#avoidable-energy-is-an-attributional-share)).
 
 From perf-sentinel 0.51.0 the daemon also sends a low and a high grams per avoidable I/O
-for each day, which its `ghg_lognormal_bounds_v1` model derives term by term (see the
+for each day, which its uncertainty model derives term by term: `ghg_lognormal_bounds_v1` up to
+perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` after, whose high bound on a RAPL reading also covers
+the wall energy the counters miss (see the
 [engine's methodology](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/METHODOLOGY.md#carbon-bounds), and its [sources registry](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/SOURCES.md) for what the factors rest
 on). The recap prices the same extra I/O at those two coefficients, adds them up over the
 days and rounds each bound to one significant figure, which gives the low to high range. A
@@ -576,8 +578,9 @@ later data would give.
 ## What a disclosure's carbon bounds claim
 
 A disclosure shows the carbon bounds its report publishes and draws none of its own. A report on
-schema v1.9 or later can carry a low and a high bound, which the engine's `ghg_lognormal_bounds_v1`
-model derives, with its factor table. The Hub shows them when both are numbers that frame the
+schema v1.9 or later can carry a low and a high bound, which the engine's uncertainty model derives,
+with its factor table. The report names that model (`ghg_lognormal_bounds_v1` up to perf-sentinel
+0.54.0, `ghg_lognormal_bounds_v2` after). The Hub shows them when both are numbers that frame the
 figure, rounding the low bound down and the high bound up, and lists the model and its factors
 under method and limits. A report without bounds shows none and says why: it predates schema v1.9,
 or the engine omitted them because some of its windows could not be summed, which the report's

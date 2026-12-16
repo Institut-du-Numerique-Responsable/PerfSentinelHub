@@ -214,7 +214,7 @@ function words(pattern) {
 
 // Phrasings that say more than the Hub computes, in the engine's vocabulary (METHODOLOGY.md, "Avoidable
 // energy is an attributional share" and "Carbon bounds"): the avoidable carbon is a share attributed in
-// proportion to the operations, its bounds come term by term from ghg_lognormal_bounds_v1.
+// proportion to the operations, its bounds come term by term from the engine's uncertainty model.
 const OVERCLAIMS = [
     {
         what: "the avoidable share as a saving or a cause",

@@ -286,8 +286,10 @@ carbone opérationnel attribuée aux opérations évitables au prorata de leur n
 qu'une correction économise (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#lénergie-évitable-est-une-part-attributionnelle)).
 
 Depuis perf-sentinel 0.51.0, le daemon envoie aussi, pour chaque jour, un coefficient bas et
-un coefficient haut en grammes par E/S évitable, que son modèle `ghg_lognormal_bounds_v1`
-dérive terme à terme (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone), et son [registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md) pour ce
+un coefficient haut en grammes par E/S évitable, que son modèle d'incertitude dérive terme à
+terme : `ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` ensuite,
+dont la borne haute sur une lecture RAPL couvre aussi l'énergie à la prise que les compteurs ne
+voient pas (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone), et son [registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md) pour ce
 sur quoi reposent les facteurs). Le récap valorise les mêmes E/S en trop à ces deux
 coefficients, les additionne sur les jours et arrondit chaque borne à un chiffre
 significatif : c'est la plage de la borne basse à la borne haute. Une borne sous le gramme
@@ -628,7 +630,8 @@ elle ne suit ni les jours suivants ni une plage que des données ultérieures do
 
 Une divulgation affiche les bornes de carbone que publie son rapport et n'en trace aucune de son
 cru. Un rapport au schéma v1.9 ou ultérieur peut porter une borne basse et une borne haute, que
-dérive le modèle `ghg_lognormal_bounds_v1` du moteur, avec sa table de facteurs. Le Hub les
+dérive le modèle d'incertitude du moteur, avec sa table de facteurs. Le rapport nomme ce modèle
+(`ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` ensuite). Le Hub les
 affiche quand ce sont deux nombres qui encadrent le chiffre, en arrondissant la borne basse vers
 le bas et la borne haute vers le haut, et liste le modèle et ses facteurs sous méthode et limites.
 Un rapport sans bornes n'en affiche aucune et dit pourquoi : il est antérieur au schéma v1.9, ou le
