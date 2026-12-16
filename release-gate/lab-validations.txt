@@ -596,3 +596,13 @@ v0.28.0	d250972	2026-12-12	PASS
 # hub-recap (23 checks) and hub-card (24) PASS, no skip. No cluster scenario
 # ran: the image changes only by this fold since 0.28.0.
 v0.28.1	02a471a	2026-12-15	PASS
+# v0.28.2 targeted pass for the repin on perf-sentinel 0.55.0 (carbon bounds
+# ghg_lognormal_bounds_v2) and the runtime-deps 10.0.16 rebuild with libc6
+# 2.43-2ubuntu2.8, lab at origin/main (a566df0). The Hub reads the engine's
+# bounds only through the recap, the cards and the detection volumes, so the
+# pass runs those three on a Release build at 927fec7f and the perf-sentinel
+# 0.55.0 binary: hub-detection-volume, hub-recap (23 checks) and hub-card (24)
+# PASS, no skip. No cluster scenario ran. The image built from 927fec7f holds libc6
+# 2.43-2ubuntu2.8 and engine 0.55.0, and a local Trivy scan finds no HIGH or
+# CRITICAL with no ignore file.
+v0.28.2	a566df0	2026-12-16	PASS
