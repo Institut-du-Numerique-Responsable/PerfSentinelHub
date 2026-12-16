@@ -2,6 +2,17 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.28.2] - 2026-12-16
+
+### Security
+
+- The runtime image moves to `mcr.microsoft.com/dotnet/runtime-deps:10.0.16-resolute-chiseled-extra` rebuilt on 2026-12-15, whose `libc6` 2.43-2ubuntu2.8 fixes CVE-2026-136270 on both architectures. `.trivyignore` and its exception for that CVE are gone, a week before the exception expired. The build image `mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot`, rebuilt the same way, is repinned to its new digest. `config/supply-chain.json` carries the same digests as the `Dockerfile`.
+
+### Changed
+
+- The image ships perf-sentinel `0.55.0` as its analysis engine, repinned by digest from `0.54.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine's carbon bounds move to `ghg_lognormal_bounds_v2`: the high bound of a RAPL reading covers the wall energy the counters miss, and a measured Alumet host takes the same factor. A disclosure shows the model and its factor table as the report publishes them, so nothing in the Hub had to change for it.
+- The limitations name the engine's two uncertainty models, `ghg_lognormal_bounds_v1` up to perf-sentinel 0.54.0 and `ghg_lognormal_bounds_v2` after, rather than the first one alone.
+
 ## [0.28.1] - 2026-12-15
 
 ### Fixed
