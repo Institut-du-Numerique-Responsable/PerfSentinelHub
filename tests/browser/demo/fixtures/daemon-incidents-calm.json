@@ -1,13 +1,13 @@
 [
   {
-    "id": "35cb19bb23eb5181ee199046a1d099e2",
+    "id": "0d48a5a11f5ea42009adffb703c95771",
     "service": "cache-svc",
     "kind": "other",
-    "at_ms": 1796939578398,
+    "at_ms": 1797435107949,
     "detail": "node under memory pressure, pod evicted",
-    "window_from_ms": 1796939575398,
-    "window_to_ms": 1796939580398,
-    "oldest_finding_ms": 1796939578848,
+    "window_from_ms": 1797435104949,
+    "window_to_ms": 1797435109949,
+    "oldest_finding_ms": 1797435108401,
     "findings": [
       {
         "finding": {
@@ -26,8 +26,8 @@
             "span_duration_cv_x1000": 0
           },
           "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
-          "first_timestamp": "2026-12-10T21:52:57.381Z",
-          "last_timestamp": "2026-12-10T21:52:57.381Z",
+          "first_timestamp": "2026-12-16T15:31:46.938Z",
+          "last_timestamp": "2026-12-16T15:31:46.938Z",
           "green_impact": {
             "estimated_extra_io_ops": 7,
             "io_intensity_score": 8.0,
@@ -36,23 +36,23 @@
           "confidence": "daemon_staging",
           "signature": "n_plus_one_sql:cache-svc:GET__sessions:99ac55dc43d361d97d7ac908149fe6bd"
         },
-        "stored_at_ms": 1796939578848,
-        "first_seen_ms": 1796939578848,
+        "stored_at_ms": 1797435108401,
+        "first_seen_ms": 1797435108401,
         "seen_count": 1
       }
     ]
   },
   {
-    "id": "2e06f595d59b612fa4cd10b2dc00c354",
+    "id": "e2ad70b5116809de480ec295f32c7c1a",
     "service": "order-svc",
     "namespace": "shop",
     "kind": "restart",
-    "at_ms": 1796939578398,
-    "ended_at_ms": 1796939623398,
+    "at_ms": 1797435107949,
+    "ended_at_ms": 1797435152949,
     "detail": "pod restarted by the kubelet",
-    "window_from_ms": 1796939575398,
-    "window_to_ms": 1796939580398,
-    "oldest_finding_ms": 1796939578848,
+    "window_from_ms": 1797435104949,
+    "window_to_ms": 1797435109949,
+    "oldest_finding_ms": 1797435108401,
     "findings": [
       {
         "finding": {
@@ -71,8 +71,8 @@
             "span_duration_cv_x1000": 0
           },
           "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
-          "first_timestamp": "2026-12-10T21:52:57.380Z",
-          "last_timestamp": "2026-12-10T21:52:57.380Z",
+          "first_timestamp": "2026-12-16T15:31:46.937Z",
+          "last_timestamp": "2026-12-16T15:31:46.937Z",
           "green_impact": {
             "estimated_extra_io_ops": 7,
             "io_intensity_score": 8.0,
@@ -81,21 +81,21 @@
           "confidence": "daemon_staging",
           "signature": "n_plus_one_sql:order-svc:GET__orders:1a22332fbc3bbc0b58c01ef7af1f4a31"
         },
-        "stored_at_ms": 1796939578848,
-        "first_seen_ms": 1796939578848,
+        "stored_at_ms": 1797435108401,
+        "first_seen_ms": 1797435108401,
         "seen_count": 1
       }
     ]
   },
   {
-    "id": "bb9cf29ab26093ea867d8c5bff85b2d3",
+    "id": "b5ccdea6a2e49d656239f1ce7310c5f8",
     "service": "gateway-svc",
     "namespace": "edge",
     "kind": "deploy",
-    "at_ms": 1796939572878,
+    "at_ms": 1797435102431,
     "detail": "rollout 4f21c8 reached every replica",
-    "window_from_ms": 1796939569878,
-    "window_to_ms": 1796939574878,
+    "window_from_ms": 1797435099431,
+    "window_to_ms": 1797435104431,
     "findings": []
   }
 ]
