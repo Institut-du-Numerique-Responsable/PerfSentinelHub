@@ -40,7 +40,8 @@
             "engineMemoryLimitMiB": {
               "type": "integer",
               "anyOf": [{ "const": 0 }, { "minimum": 64, "maximum": 1048576 }]
-            }
+            },
+            "engineThreads": { "type": "integer", "minimum": 0 }
           }
         },
         "disclosures": {

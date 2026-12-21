@@ -103,7 +103,10 @@ Deux plafonds font échouer un tel run seul :
   `--memory-limit-mib` avant la sous-commande de chaque invocation du moteur. Un run
   qui l'atteint échoue en `engine_out_of_memory` et le Hub continue. Un moteur
   antérieur à 0.43.2 ne lit pas l'option : il tourne alors sans plafond, et le Hub
-  le dit une fois au démarrage.
+  le dit une fois au démarrage. Les moteurs postérieurs à 0.55.0 analysent sur un
+  seul fil sous ce plafond, et sur un fil par cœur de la limite CPU sans lui.
+  `hub.analysis.engineThreads` (`RAYON_NUM_THREADS` hors du chart) fixe un autre
+  nombre : chaque fil compte dans le plafond, relevez donc les deux.
 - **Celui du Hub.** Le chart pose `DOTNET_GCHeapHardLimit` depuis `hub.gcHeapLimitMiB`
   (832 par défaut). Au-delà, une allocation du Hub
   lève une exception au lieu de grossir, et un run dont le rapport ne tient pas
