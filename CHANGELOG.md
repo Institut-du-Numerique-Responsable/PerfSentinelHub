@@ -8,6 +8,10 @@ All notable changes to PerfSentinelHub are recorded here.
 
 - The chart takes `hub.analysis.engineThreads`, the number of threads each engine run analyzes on, set as `RAYON_NUM_THREADS`. 0, the default, sets nothing: engines after 0.55.0 then take one thread under `hub.analysis.engineMemoryLimitMiB`, or one per core of the container's CPU limit without that cap, and earlier ones ignore the variable.
 
+### Fixed
+
+- A run whose engine cannot start its analysis threads under `Hub:Analysis:EngineMemoryLimitMiB` fails with `engine_out_of_memory` instead of `binary_failed`.
+
 ## [0.28.2] - 2026-12-16
 
 ### Security
