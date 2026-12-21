@@ -95,10 +95,10 @@
     {
       "name": "dotnet-sonarscanner",
       "kind": "dotnet-tool",
-      "version": "12.2.0",
-      "digest_or_sha": "sha512-base64:8392BqXZdCzA6GGSnt8icHHPbb9NouvPqDYxv9f+GZGTYa5X0aNDC+7UKvu1c6byxfSTLcHWXBfkFmJOM1LxRw==",
-      "released_at": "2026-12-16T14:37:31.303Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-sonarscanner/12.2.0.json",
+      "version": "12.1.0",
+      "digest_or_sha": "sha512-base64:knZxTbjbxOzJgJGE7a5OEGdiR5jANmfjdnOVQbWDxKvMKFG4X2Vd0Ju7cQpCf1zS3zkrBx/Z9uUgZo4VCXEAtw==",
+      "released_at": "2026-11-05T15:54:33.67Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-sonarscanner/12.1.0.json",
       "reason": "Latest stable Sonar .NET scanner tool."
     },
     {
