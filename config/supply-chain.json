@@ -95,10 +95,10 @@
     {
       "name": "dotnet-sonarscanner",
       "kind": "dotnet-tool",
-      "version": "12.2.0",
-      "digest_or_sha": "sha512-base64:8392BqXZdCzA6GGSnt8icHHPbb9NouvPqDYxv9f+GZGTYa5X0aNDC+7UKvu1c6byxfSTLcHWXBfkFmJOM1LxRw==",
-      "released_at": "2026-12-16T14:37:31.303Z",
-      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-sonarscanner/12.2.0.json",
+      "version": "12.1.0",
+      "digest_or_sha": "sha512-base64:knZxTbjbxOzJgJGE7a5OEGdiR5jANmfjdnOVQbWDxKvMKFG4X2Vd0Ju7cQpCf1zS3zkrBx/Z9uUgZo4VCXEAtw==",
+      "released_at": "2026-11-05T15:54:33.67Z",
+      "source": "https://api.nuget.org/v3/registration5-gz-semver2/dotnet-sonarscanner/12.1.0.json",
       "reason": "Latest stable Sonar .NET scanner tool."
     },
     {
@@ -176,10 +176,10 @@
     {
       "name": "oras-project/setup-oras",
       "kind": "github-action",
-      "version": "2.0.5",
-      "digest_or_sha": "7aaaa39a92a58d993bf61fb110ec1fe52ce4b965",
-      "released_at": "2026-12-17T10:49:13Z",
-      "source": "https://github.com/oras-project/setup-oras/releases/tag/v2.0.5",
+      "version": "2.0.4",
+      "digest_or_sha": "ac735097e22fe643015b0d19645f7c9a69942128",
+      "released_at": "2026-11-18T17:42:55Z",
+      "source": "https://github.com/oras-project/setup-oras/releases/tag/v2.0.4",
       "reason": "Latest stable official ORAS setup action."
     },
     {
@@ -275,10 +275,10 @@
     {
       "name": "github/codeql-action",
       "kind": "github-action",
-      "version": "4.39.7",
-      "digest_or_sha": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
-      "released_at": "2026-12-14T18:03:27Z",
-      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.7",
+      "version": "4.39.6",
+      "digest_or_sha": "819595899d1cfe1cc8699600736abce75d59edb3",
+      "released_at": "2026-12-09T11:04:59Z",
+      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.6",
       "reason": "Latest stable CodeQL action release."
     },
     {
