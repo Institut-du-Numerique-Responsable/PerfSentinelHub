@@ -44,6 +44,11 @@ hub:
     # run fails with engine_out_of_memory and the Hub carries on. 448 always passed
     # a run of 500 medium traces. 0 runs the engine uncapped. Needs an engine from 0.43.2.
     engineMemoryLimitMiB: 448
+    # Threads each engine run analyzes on, set as RAYON_NUM_THREADS. 0 lets the engine
+    # choose: one under engineMemoryLimitMiB, else one per core of the CPU limit. Every
+    # thread counts against that cap, so raise it before asking for more. Engines up to
+    # 0.55.0 analyze on one thread and ignore it.
+    engineThreads: 0
     # Free memory, in MiB, the container needs for a run to start the engine,
     # which runs inside it. Below it the run fails with hub_memory_low instead of
     # getting the Hub OOM-killed. 0 turns the check off.

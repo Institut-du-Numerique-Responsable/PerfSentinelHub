@@ -15,6 +15,7 @@ public sealed class EngineFailureTests
     // The cap refusing a thread its stack: the Rust runtime panics on the spawn rather than on an allocation.
     [InlineData("thread 'main' panicked at /rustc/x/library/std/src/thread/mod.rs:1:1:\nfailed to spawn thread: Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }", AnalysisErrorCodes.EngineOutOfMemory)]
     [InlineData("thread 'main' panicked: OS can't spawn worker thread: Os { code: 12, kind: OutOfMemory, message: \"Cannot allocate memory\" }", AnalysisErrorCodes.EngineOutOfMemory)]
+    [InlineData("thread 'main' (7) panicked at rayon-core-1.13.0/src/registry.rs:171:10:\nThe global thread pool has not been initialized.: ThreadPoolBuildError { kind: IOError(Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }) }", AnalysisErrorCodes.EngineOutOfMemory)]
     [InlineData("Error: backend returned HTTP 403 for https://tempo/api/search", AnalysisErrorCodes.SourceAuthFailed)]
     [InlineData("Error fetching traces from Tempo: request timed out", AnalysisErrorCodes.Timeout)]
     // Engine 0.43.2: a refused connection and a DNS failure both print this.

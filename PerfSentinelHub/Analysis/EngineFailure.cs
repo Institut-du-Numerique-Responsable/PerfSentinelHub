@@ -16,8 +16,10 @@ public static partial class EngineFailure
     [
         (["HTTP 401", "HTTP 403", "unauthorized", "forbidden"], AnalysisErrorCodes.SourceAuthFailed),
         // Under --memory-limit-mib an allocation fails ("memory allocation of N bytes failed"),
-        // or a thread cannot map its stack, which the Rust runtime reports as a spawn failure.
-        (["memory allocation of", "failed to spawn thread", "spawn worker thread", "Cannot allocate memory"],
+        // or a thread cannot map its stack, which the Rust runtime reports as a spawn failure
+        // and the engine's analysis pool as a pool that never started.
+        (["memory allocation of", "failed to spawn thread", "spawn worker thread", "Cannot allocate memory",
+                "global thread pool has not been initialized"],
             AnalysisErrorCodes.EngineOutOfMemory),
         (["most fetches failed", "every fetch failed"], AnalysisErrorCodes.FetchesFailed),
         // A timed-out query is a window too wide for the engine's own request deadline,

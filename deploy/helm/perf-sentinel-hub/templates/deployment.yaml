@@ -99,6 +99,11 @@ spec:
             - name: DOTNET_GCHeapHardLimit
               value: {{ printf "%x" (mul . 1048576) | quote }}
             {{- end }}
+            {{- with .Values.hub.analysis.engineThreads }}
+            # The engine inherits the Hub's environment.
+            - name: RAYON_NUM_THREADS
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.hub.metricsPort }}
             # Hub:MetricsPort does not make Kestrel listen: the Hub stops at startup unless it does.
             - name: ASPNETCORE_HTTP_PORTS

@@ -606,3 +606,13 @@ v0.28.1	02a471a	2026-12-15	PASS
 # 2.43-2ubuntu2.8 and engine 0.55.0, and a local Trivy scan finds no HIGH or
 # CRITICAL with no ignore file.
 v0.28.2	a566df0	2026-12-16	PASS
+# v0.29.0 targeted pass for the repin on perf-sentinel 0.56.0 (batch analysis on
+# threads, buffered JSON output), the chart's engineThreads and the
+# engine_out_of_memory fold of a thread pool that cannot start, lab at
+# origin/main (f39e38b). On a Release build at 52343e3e and the published
+# perf-sentinel 0.56.0 binary: hub-detection-volume, hub-recap (23 checks) and
+# hub-card (24) PASS, no skip. No cluster scenario ran. On the image built from
+# 52343e3e, 12 CPUs, EngineMemoryLimitMiB 448, against a Tempo stub: an analysis
+# of 500 traces succeeds with RAYON_NUM_THREADS unset and at 0, and fails with
+# engine_out_of_memory at 32.
+v0.29.0	f39e38b	2026-12-21	PASS

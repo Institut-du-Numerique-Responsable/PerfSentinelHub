@@ -95,6 +95,9 @@ fail on its own:
   before the subcommand of every engine invocation. A run that reaches it fails
   with `engine_out_of_memory` and the Hub carries on. An engine before 0.43.2 does
   not read the flag: it then runs uncapped, and the Hub says so once at startup.
+  Engines from 0.56.0 analyze on one thread under this cap, and on one per core of
+  the CPU limit without it. `hub.analysis.engineThreads` (`RAYON_NUM_THREADS` outside
+  the chart) sets another count: every thread counts against the cap, so raise both.
 - **The Hub's.** The chart sets `DOTNET_GCHeapHardLimit` from `hub.gcHeapLimitMiB`
   (832 by default). Past it an allocation of the Hub
   throws instead of growing, and a run whose report does not fit fails with

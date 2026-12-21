@@ -2,6 +2,20 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.0] - 2026-12-21
+
+### Added
+
+- The chart takes `hub.analysis.engineThreads`, the number of threads each engine run analyzes on, set as `RAYON_NUM_THREADS`. 0, the default, sets nothing: engines from 0.56.0 then take one thread under `hub.analysis.engineMemoryLimitMiB`, or one per core of the container's CPU limit without that cap, and earlier ones ignore the variable.
+
+### Changed
+
+- The image ships perf-sentinel `0.56.0` as its analysis engine, repinned by digest from `0.55.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine writes its JSON report through a buffer, which shortens the step where the Hub reads it. Under the chart's memory cap a run stays on one analysis thread.
+
+### Fixed
+
+- A run whose engine cannot start its analysis threads under `Hub:Analysis:EngineMemoryLimitMiB` fails with `engine_out_of_memory` instead of `binary_failed`.
+
 ## [0.28.2] - 2026-12-16
 
 ### Security
