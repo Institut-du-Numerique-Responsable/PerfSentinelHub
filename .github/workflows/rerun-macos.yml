@@ -36,10 +36,8 @@ jobs:
         run: |
           set -euo pipefail
           jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
-          unassigned='.conclusion == "cancelled" and (.runner_name // "") == "" and .name == "Native build (osx-arm64)"'
-          if ! printf '%s' "$jobs" | jq -e "
-            [.jobs[] | select(.conclusion != \"success\" and .conclusion != \"skipped\")]
-            | length > 0 and all($unassigned)" >/dev/null; then
+          only_macos='map(select(.conclusion != "success" and .conclusion != "skipped")) | length > 0 and all(.conclusion == "cancelled" and (.runner_name // "") == "" and .name == "Native build (osx-arm64)")'
+          if ! jq -e ".jobs | $only_macos" <<<"$jobs" >/dev/null; then
             echo "Something else failed, nothing to rerun."
             exit 0
           fi
