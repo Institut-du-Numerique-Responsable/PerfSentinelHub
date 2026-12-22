@@ -616,3 +616,11 @@ v0.28.2	a566df0	2026-12-16	PASS
 # of 500 traces succeeds with RAYON_NUM_THREADS unset and at 0, and fails with
 # engine_out_of_memory at 32.
 v0.29.0	f39e38b	2026-12-21	PASS
+# v0.29.1 targeted pass for the repin on perf-sentinel 0.57.0 (AWS instance power
+# table, reasons for unpriced types, a warning for an idle [green.cloud]; no
+# detector and no output format change), lab at origin/main (aa30017). On a
+# Release build at 38248d22 and a perf-sentinel 0.57.0 binary built locally from
+# the release commit: hub-detection-volume, hub-recap (23 checks) and hub-card
+# (24) PASS, no skip. No cluster scenario ran. The image built from 38248d22
+# holds engine 0.57.0, and a local Trivy scan finds no HIGH or CRITICAL.
+v0.29.1	aa30017	2026-12-22	PASS

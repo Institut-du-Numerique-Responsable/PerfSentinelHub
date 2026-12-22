@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.1] - 2026-12-22
+
+### Changed
+
+- The image ships perf-sentinel `0.57.0` as its analysis engine, repinned by digest from `0.56.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The engine prices AWS `m8i` and `c8i` on Granite Rapids instead of Emerald Rapids and gives `r8i` and `r8a` a power profile. Only a daemon reads that table, so an analysis run from the Hub keeps its figures, while those of a daemon upgraded to `0.57.0` drop on `m8i` and `c8i` with no change in workload.
+
 ## [0.29.0] - 2026-12-21
 
 ### Added
