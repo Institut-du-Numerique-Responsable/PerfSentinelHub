@@ -943,7 +943,7 @@ jobs:
           printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           push_status=0
           chart_push="$(helm push "$root/perf-sentinel-hub-$VERSION.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts" 2>&1)" || push_status=$?
-          printf '%s\n' "$chart_push"
+          echo "$chart_push"
           if [ "$push_status" -eq 0 ]; then
             chart_digest="$(printf '%s' "$chart_push" | awk '$1 == "Digest:" {print $2}')"
           else
@@ -951,8 +951,8 @@ jobs:
             # when Helm goes on to tag it. A new push makes a new digest and loses
             # the same race, so tag this one once it shows. The byte comparison
             # below still decides whether it is the verified chart.
-            chart_digest="$(printf '%s' "$chart_push" | sed -nE 's/.*perform "Tag" on destination: (sha256:[0-9a-f]{64}): not found.*/\1/p')"
-            test -n "$chart_digest" || exit "$push_status"
+            grep -qE 'perform "Tag" on destination: sha256:[0-9a-f]{64}: not found' <<<"$chart_push" || exit "$push_status"
+            chart_digest="$(grep -m 1 -oE 'sha256:[0-9a-f]{64}' <<<"$chart_push")"
             tagged=false
             for _ in {1..12}; do
               sleep 10
