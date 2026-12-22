@@ -41,3 +41,14 @@ rules:
       - ci.yml
       - dependabot-inventory.yml
       - sonar-main.yml
+
+  # `rerun-macos.yml` reruns the jobs of a release that has already finished, which `workflow_run`
+  # is the only trigger that reports. zizmor flags it because such a job runs in the base repository
+  # with its token, so a compromised triggering workflow could reach it. The trigger names one
+  # workflow of this repository, which only a maintainer's tag or dispatch starts, the run id arrives
+  # through the environment, and nothing of the run is downloaded or executed. The token holds
+  # `actions: write` and no other permission, and the rerun still stops at the hub-release approval.
+  # Reviewed 2026-12-22.
+  dangerous-triggers:
+    ignore:
+      - rerun-macos.yml
