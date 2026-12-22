@@ -13,6 +13,10 @@ WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 DIGEST = "sha256:" + "a" * 64
 TAG_RACE = f'Error: failed to perform "Tag" on destination: {DIGEST}: not found'
 
+MACOS = {"name": "Native build (osx-arm64)", "conclusion": "cancelled", "runner_name": ""}
+DONE = {"name": "Native build (linux-x64)", "conclusion": "success", "runner_name": "runner"}
+SKIPPED = {"name": "Promote verified release", "conclusion": "skipped", "runner_name": None}
+
 
 def step_script(workflow: str, name: str) -> str:
     """The `run` block of the step called `name`."""
@@ -87,10 +91,6 @@ class ChartTagRaceTests(StubbedStep):
 
 
 class MacosRerunTests(StubbedStep):
-    MACOS = {"name": "Native build (osx-arm64)", "conclusion": "cancelled", "runner_name": ""}
-    DONE = {"name": "Native build (linux-x64)", "conclusion": "success", "runner_name": "runner"}
-    SKIPPED = {"name": "Promote verified release", "conclusion": "skipped", "runner_name": None}
-
     def reruns(self, *jobs: dict) -> bool:
         script = step_script("rerun-macos.yml", "Rerun when only the macOS build is missing, for want of a runner")
         result, calls = self.run_step(
@@ -104,18 +104,18 @@ class MacosRerunTests(StubbedStep):
         return "gh run rerun 7 --failed --repo owner/hub" in calls
 
     def test_a_macos_build_without_a_runner_is_rerun(self):
-        self.assertTrue(self.reruns(self.MACOS, self.DONE, self.SKIPPED))
+        self.assertTrue(self.reruns(MACOS, DONE, SKIPPED))
 
     def test_any_other_outcome_is_left_alone(self):
         for job in (
-            {**self.MACOS, "runner_name": "GitHub Actions 7"},
-            {**self.MACOS, "conclusion": "failure"},
-            {**self.MACOS, "name": "Native build (win-x64)"},
+            {**MACOS, "runner_name": "GitHub Actions 7"},
+            {**MACOS, "conclusion": "failure"},
+            {**MACOS, "name": "Native build (win-x64)"},
         ):
             with self.subTest(job=job):
-                self.assertFalse(self.reruns(job, self.DONE))
-        self.assertFalse(self.reruns(self.MACOS, {**self.DONE, "conclusion": "failure"}))
-        self.assertFalse(self.reruns(self.DONE, self.SKIPPED))
+                self.assertFalse(self.reruns(job, DONE))
+        self.assertFalse(self.reruns(MACOS, {**DONE, "conclusion": "failure"}))
+        self.assertFalse(self.reruns(DONE, SKIPPED))
 
 
 if __name__ == "__main__":
