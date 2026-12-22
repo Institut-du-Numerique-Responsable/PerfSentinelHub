@@ -941,9 +941,28 @@ jobs:
           oras cp --from-oci-layout "$root/perf-sentinel-hub-$VERSION.oci.tar@$IMAGE_DIGEST" "$image:$VERSION"
           oras manifest fetch --descriptor "$image@$IMAGE_DIGEST" | jq -e --arg digest "$IMAGE_DIGEST" '.digest == $digest' >/dev/null
           printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          chart_push="$(helm push "$root/perf-sentinel-hub-$VERSION.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts")"
-          printf '%s' "$chart_push"
-          chart_digest="$(printf '%s' "$chart_push" | awk '$1 == "Digest:" {print $2}')"
+          push_status=0
+          chart_push="$(helm push "$root/perf-sentinel-hub-$VERSION.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts" 2>&1)" || push_status=$?
+          printf '%s\n' "$chart_push"
+          if [ "$push_status" -eq 0 ]; then
+            chart_digest="$(printf '%s' "$chart_push" | awk '$1 == "Digest:" {print $2}')"
+          else
+            # GHCR can answer "not found" for the manifest it has just accepted
+            # when Helm goes on to tag it. A new push makes a new digest and loses
+            # the same race, so tag this one once it shows. The byte comparison
+            # below still decides whether it is the verified chart.
+            chart_digest="$(printf '%s' "$chart_push" | sed -nE 's/.*perform "Tag" on destination: (sha256:[0-9a-f]{64}): not found.*/\1/p')"
+            test -n "$chart_digest" || exit "$push_status"
+            tagged=false
+            for _ in {1..12}; do
+              sleep 10
+              if oras tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/perf-sentinel-hub@$chart_digest" "$VERSION"; then
+                tagged=true
+                break
+              fi
+            done
+            test "$tagged" = true || exit "$push_status"
+          fi
           printf '%s' "$chart_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
           mkdir chart-check
           helm pull "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/perf-sentinel-hub@$chart_digest" --destination chart-check
