@@ -1,15 +1,15 @@
 [
   {
-    "id": "bcc647be5f51214369af4fe410c110fe",
+    "id": "0a5f4710a9d7dfb1d7c0fab71fcce56f",
     "service": "reports-svc",
     "namespace": "reporting",
     "kind": "memory_saturation",
-    "at_ms": 1797435111949,
+    "at_ms": 1797956464888,
     "detail": "working set at 94 percent of the limit",
     "saturation": 0.94,
-    "window_from_ms": 1797435108949,
-    "window_to_ms": 1797435113949,
-    "oldest_finding_ms": 1797435108401,
+    "window_from_ms": 1797956461888,
+    "window_to_ms": 1797956466888,
+    "oldest_finding_ms": 1797956461339,
     "findings": [
       {
         "finding": {
@@ -28,8 +28,8 @@
             "span_duration_cv_x1000": 0
           },
           "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
-          "first_timestamp": "2026-12-16T15:31:49.443Z",
-          "last_timestamp": "2026-12-16T15:31:49.443Z",
+          "first_timestamp": "2026-12-22T16:21:02.382Z",
+          "last_timestamp": "2026-12-22T16:21:02.382Z",
           "green_impact": {
             "estimated_extra_io_ops": 7,
             "io_intensity_score": 8.0,
@@ -38,22 +38,22 @@
           "confidence": "daemon_staging",
           "signature": "n_plus_one_sql:reports-svc:GET__reports:eca589985f26e880cf5b71a71303e90f"
         },
-        "stored_at_ms": 1797435110901,
-        "first_seen_ms": 1797435110901,
+        "stored_at_ms": 1797956463838,
+        "first_seen_ms": 1797956463838,
         "seen_count": 1
       }
     ]
   },
   {
-    "id": "db3cdadb88c0a5f8974c7448e8d8f801",
+    "id": "1ec36590149b6e01daadc2bce9997c59",
     "service": "checkout-svc",
     "namespace": "shop",
     "kind": "oom_kill",
-    "at_ms": 1797435111949,
+    "at_ms": 1797956464888,
     "detail": "container exceeded its memory limit",
-    "window_from_ms": 1797435108949,
-    "window_to_ms": 1797435113949,
-    "oldest_finding_ms": 1797435108401,
+    "window_from_ms": 1797956461888,
+    "window_to_ms": 1797956466888,
+    "oldest_finding_ms": 1797956461339,
     "findings": [
       {
         "finding": {
@@ -72,8 +72,8 @@
             "span_duration_cv_x1000": 0
           },
           "suggestion": "Use `WHERE ... IN (?)` to batch 8 queries into one",
-          "first_timestamp": "2026-12-16T15:31:49.443Z",
-          "last_timestamp": "2026-12-16T15:31:49.443Z",
+          "first_timestamp": "2026-12-22T16:21:02.382Z",
+          "last_timestamp": "2026-12-22T16:21:02.382Z",
           "green_impact": {
             "estimated_extra_io_ops": 7,
             "io_intensity_score": 8.0,
@@ -82,8 +82,8 @@
           "confidence": "daemon_staging",
           "signature": "n_plus_one_sql:checkout-svc:POST__checkout:e1e0bf0f3636b95b2421e5e4a3c0832c"
         },
-        "stored_at_ms": 1797435110901,
-        "first_seen_ms": 1797435110901,
+        "stored_at_ms": 1797956463838,
+        "first_seen_ms": 1797956463838,
         "seen_count": 1
       }
     ]
