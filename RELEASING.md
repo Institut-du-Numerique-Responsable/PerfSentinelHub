@@ -120,6 +120,8 @@ Keep the two in step: a fix to the date handling or the ledger schema belongs in
    no way to distinguish. The local script uploads no artifact.
 3. Wait for every build, duplicate-build comparison, native smoke test, scan, signature,
    attestation, and closed-manifest check to pass.
+   `rerun-macos.yml` reruns the release, up to six attempts, when the only thing missing is a
+   macOS runner. Any other failure is yours to read.
 4. Review the workflow summary and approve the `hub-release` environment manually. Publication
    permissions and the automatic GitHub token are unavailable to all preceding jobs.
 5. The protected job checks the workflow artifact ID and SHA-256 digest, downloads that artifact
