@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.2] - 2026-12-24
+
+### Changed
+
+- The image ships perf-sentinel `0.58.0` as its analysis engine, repinned by digest from `0.57.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The bounds move to `ghg_lognormal_bounds_v3`: the embodied term of the default carbon value is bounded at about ×/÷36 instead of ×/÷3, so the bounds of the total CO2 widen for an engine that keeps that default. Central values and avoidable figures do not change. An analysis run from the Hub and a daemon on `0.57.0` or earlier therefore show different bounds, and a disclosure period that mixes both models publishes none.
+
 ## [0.29.1] - 2026-12-22
 
 ### Changed
