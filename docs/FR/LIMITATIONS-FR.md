@@ -287,9 +287,10 @@ qu'une correction économise (voir la [méthodologie du moteur](https://github.c
 
 Depuis perf-sentinel 0.51.0, le daemon envoie aussi, pour chaque jour, un coefficient bas et
 un coefficient haut en grammes par E/S évitable, que son modèle d'incertitude dérive terme à
-terme : `ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` ensuite,
-dont la borne haute sur une lecture RAPL couvre aussi l'énergie à la prise que les compteurs ne
-voient pas (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone), et son [registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md) pour ce
+terme : `ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` à partir
+de 0.55.0, dont la borne haute sur une lecture RAPL couvre aussi l'énergie à la prise que les
+compteurs ne voient pas, et `ghg_lognormal_bounds_v3` à partir de 0.58.0, qui laisse ces deux
+chiffres inchangés (voir la [méthodologie du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/METHODOLOGY-FR.md#bornes-de-carbone), et son [registre des sources](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/FR/SOURCES-FR.md) pour ce
 sur quoi reposent les facteurs). Le récap valorise les mêmes E/S en trop à ces deux
 coefficients, les additionne sur les jours et arrondit chaque borne à un chiffre
 significatif : c'est la plage de la borne basse à la borne haute. Une borne sous le gramme
@@ -631,8 +632,10 @@ elle ne suit ni les jours suivants ni une plage que des données ultérieures do
 Une divulgation affiche les bornes de carbone que publie son rapport et n'en trace aucune de son
 cru. Un rapport au schéma v1.9 ou ultérieur peut porter une borne basse et une borne haute, que
 dérive le modèle d'incertitude du moteur, avec sa table de facteurs. Le rapport nomme ce modèle
-(`ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` ensuite). Le Hub les
-affiche quand ce sont deux nombres qui encadrent le chiffre, en arrondissant la borne basse vers
+(`ghg_lognormal_bounds_v1` jusqu'à perf-sentinel 0.54.0, `ghg_lognormal_bounds_v2` à partir de 0.55.0,
+`ghg_lognormal_bounds_v3` à partir de 0.58.0). Sous v3, le total d'un exploitant qui garde la valeur
+par défaut du carbone embarqué a des bornes bien plus larges, car cette valeur suppose un débit de
+requêtes. Le Hub les affiche quand ce sont deux nombres qui encadrent le chiffre, en arrondissant la borne basse vers
 le bas et la borne haute vers le haut, et liste le modèle et ses facteurs sous méthode et limites.
 Un rapport sans bornes n'en affiche aucune et dit pourquoi : il est antérieur au schéma v1.9, ou le
 moteur les a omises parce que certaines de ses fenêtres n'ont pas pu être additionnées, ce que dit
