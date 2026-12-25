@@ -529,13 +529,14 @@ async function seedDisclosures(engine: string): Promise<string[]> {
         {n: 2, from: "2026-01-01", to: "2026-03-31", scale: 1, attested: false},
         {n: 3, from: "2026-04-01", to: "2026-06-30", scale: 0.94, attested: true}
     ];
-    // Energy and carbon move with the quarter, ratios and shares do not.
+    // Requests, energy and every carbon term move with the quarter, so they still add up.
+    // Ratios, shares and coefficients do not move.
     const scaled = (node: unknown, scale: number): unknown => {
         if (Array.isArray(node)) return node.map((v) => scaled(v, scale));
         if (node === null || typeof node !== "object") return node;
         return Object.fromEntries(Object.entries(node).map(([key, value]) =>
-            [key, typeof value === "number" && /energy_kwh|carbon_kgco2eq|optimization_potential/.test(key)
-                ? Math.round(value * scale * 100) / 100
+            [key, typeof value === "number" && /energy_kwh|_waste_kwh|_kgco2eq|embodied_gco2_total|^total_requests|^requests_measured$/.test(key)
+                ? Math.round(value * scale * 1000) / 1000
                 : scaled(value, scale)]));
     };
     const dir = join(WORK, "disclosures");
