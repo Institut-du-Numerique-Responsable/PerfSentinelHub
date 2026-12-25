@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.3] - 2026-12-25
+
+### Changed
+
+- The image ships perf-sentinel `0.58.1` as its analysis engine, repinned by digest from `0.58.0`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The PDF the Hub renders from a disclosure no longer prints "conformance core-required" next to ISO/IEC 21031:2024. It says the report follows the method of that standard, not independently verified, and the closing statement stays whole on one page. The rest of the report keeps the text its daemon wrote. Findings, scores and carbon figures do not change.
+
 ## [0.29.2] - 2026-12-24
 
 ### Changed
