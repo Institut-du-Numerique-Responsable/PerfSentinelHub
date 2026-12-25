@@ -535,7 +535,7 @@ async function seedDisclosures(engine: string): Promise<string[]> {
         if (Array.isArray(node)) return node.map((v) => scaled(v, scale));
         if (node === null || typeof node !== "object") return node;
         return Object.fromEntries(Object.entries(node).map(([key, value]) =>
-            [key, typeof value === "number" && /energy_kwh|_kgco2eq|embodied_gco2_total|^total_requests|^requests_measured$/.test(key)
+            [key, typeof value === "number" && /energy_kwh|_waste_kwh|_kgco2eq|embodied_gco2_total|^total_requests|^requests_measured$/.test(key)
                 ? Math.round(value * scale * 1000) / 1000
                 : scaled(value, scale)]));
     };
