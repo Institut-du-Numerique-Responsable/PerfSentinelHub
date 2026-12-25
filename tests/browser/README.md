@@ -163,7 +163,7 @@ never polled.
 
 The disclosures screens read what a scheduled job publishes.
 `demo/fixtures/disclosure-report.json` is the engine's own official example report, from its
-`docs/schemas/examples/`. Setup varies its uuid, period and energy figures over three quarters,
+`docs/schemas/examples/`. Setup varies its uuid, period, requests, energy and carbon over three quarters,
 has the engine bake each hash with `hash-bake`, and publishes them through `POST
 /api/import/disclosures`, two of them with the attestation `disclose --emit-attestation` would
 write, which names the report by that hash. The Hub then runs the real `disclose-pdf` on each,
