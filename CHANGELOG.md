@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.4] - 2026-12-26
+
+### Changed
+
+- The image ships perf-sentinel `0.58.2` as its analysis engine, repinned by digest from `0.58.1`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The PDF the Hub renders from a disclosure no longer says that energy is measured on every report. It names the source the report records: power readings, SPECpower tables, the I/O proxy or a mix. The dashboard of an analysis lists a finding seen in several traces once under "Top findings by impact". Findings, scores and carbon figures do not change.
+
 ## [0.29.3] - 2026-12-25
 
 ### Changed
