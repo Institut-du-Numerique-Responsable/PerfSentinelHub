@@ -1,5 +1,5 @@
 {
-  "version": "0.58.1",
+  "version": "0.58.2",
   "uptime_seconds": 511500,
   "active_traces": 344,
   "max_active_traces": 1000,
@@ -9,11 +9,11 @@
   "max_retained_findings": 10000,
   "findings_stored_total": 27,
   "detection_ledger": {
-    "ledger_id": "ab685089-f924-4a89-b6dd-a0947df3585b",
-    "started_ms": 1798223619173,
+    "ledger_id": "4be4a874-ccd5-4ea4-8dc3-ced6f44aae94",
+    "started_ms": 1798294428779,
     "retained_days": 8,
-    "oldest_day": 20812,
-    "current_day": 20812,
+    "oldest_day": 20813,
+    "current_day": 20813,
     "sealed_through": null
   }
 }
