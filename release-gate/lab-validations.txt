@@ -638,3 +638,11 @@ v0.29.2	3c96d90	2026-12-24	PASS
 # hub-card (24) PASS, no skip. No cluster scenario ran. The image built from
 # e9b571ca holds engine 0.58.1, and a local Trivy scan finds no HIGH or CRITICAL.
 v0.29.3	823ba29	2026-12-25	PASS
+# v0.29.4 targeted pass for the repin on perf-sentinel 0.58.2 (energy sentence of
+# the disclosure PDF, grouped top findings of the dashboard; no detector, figure
+# or output format change), lab at origin/main (1626a85). On a Release build at
+# 3ed700ba and the published perf-sentinel 0.58.2 binary: hub-detection-volume
+# (12 checks), hub-recap (23) and hub-card (24) PASS, no skip. No cluster scenario
+# ran. The image built from 3ed700ba holds engine 0.58.2, its disclosure PDF names
+# the energy source, and a local Trivy scan finds no HIGH or CRITICAL.
+v0.29.4	1626a85	2026-12-26	PASS
