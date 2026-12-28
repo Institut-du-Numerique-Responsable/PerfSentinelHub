@@ -20,6 +20,8 @@
   </picture>
 </p>
 
+🇫🇷 [Lire en français](README-FR.md)
+
 **One durable endpoint for the findings your
 [Perf Sentinel](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel) daemons produce, and a browser
 interface that launches an analysis without a terminal.** A NativeAOT service backed by

@@ -20,6 +20,8 @@
   </picture>
 </p>
 
+🇬🇧 [English version](README.md)
+
 **Un point d'accès durable et unique pour les findings que produisent vos daemons
 [perf-sentinel](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel), et une interface de navigateur
 qui lance une analyse sans passer par un terminal.** Un service NativeAOT adossé à SQLite.
