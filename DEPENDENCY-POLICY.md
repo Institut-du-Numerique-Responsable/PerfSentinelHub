@@ -14,6 +14,13 @@ Ordinary minor and patch updates are grouped only within their own ecosystem. Ma
 individual so that compatibility changes receive a separate review. Security updates are never
 included in an ordinary group.
 
+GitHub Actions have a second group, `inventory-sync-actions`, for the actions that
+`dependabot-inventory.yml` itself uses: `step-security/harden-runner`, `actions/checkout` and
+`actions/create-github-app-token`. Their bumps need the manual sync described below, so they stay
+apart from the other actions, whose sync is automatic. The group comes first because Dependabot
+uses the first group that matches, and the dependency-automation check requires that order. A test
+fails when the group no longer lists exactly the actions of that workflow.
+
 The Hub runs on .NET LTS releases only. Dependabot ignores major updates of the packages and images
 tied to the runtime (`Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Data.Sqlite`, `dotnet/sdk`,
 `dotnet/runtime-deps`), so it never proposes an STS release. Moving to the next LTS is a dedicated
@@ -46,7 +53,8 @@ A run uses the pull request's own copy of the workflow, so a bump of one of the 
 would hand the App private key to action code nobody has read yet. A first job, which runs no
 action, compares `dependabot-inventory.yml` with the base branch, and the job holding the key only
 runs when they match. When they differ, the run leaves an "Inventory sync skipped" notice and mints
-no token: review the new action versions, run the script, and commit the inventory by hand.
+no token: review the new action versions, run `python3 scripts/sync-supply-chain.py`, and commit
+`config/supply-chain.json` by hand on the pull request branch.
 
 The CI run on the same pull request has no such guard. When a bump moves an action that `ci.yml`
 uses, the run started by the App commit, or by your own inventory commit, hands `SONAR_TOKEN` and
