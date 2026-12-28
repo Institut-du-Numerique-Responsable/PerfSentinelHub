@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot@sha256:c9674aa71c27c033c4a9a91fe040efc5afa45bb37caddb6635bf74a56399c678 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-resolute-aot@sha256:93efcf646771cd5033ec79de12ba6eb48921c44401fac79bdb758bb8d17f876c AS build
 ARG TARGETARCH
 ARG VERSION=0.29.4
 ARG SOURCE_DATE_EPOCH
