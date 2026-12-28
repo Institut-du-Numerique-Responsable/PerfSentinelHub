@@ -294,7 +294,7 @@
       "name": "mcr.microsoft.com/dotnet/sdk",
       "kind": "container",
       "version": "10.0.405-resolute-aot",
-      "digest_or_sha": "sha256:c9674aa71c27c033c4a9a91fe040efc5afa45bb37caddb6635bf74a56399c678",
+      "digest_or_sha": "sha256:93efcf646771cd5033ec79de12ba6eb48921c44401fac79bdb758bb8d17f876c",
       "released_at": "2026-12-08",
       "source": "https://mcr.microsoft.com/v2/dotnet/sdk/manifests/10.0.405-resolute-aot",
       "reason": "Official NativeAOT SDK image matching the locked SDK."
