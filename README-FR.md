@@ -22,6 +22,8 @@
 
 🇬🇧 [English version](README.md)
 
+🌐 **Pour découvrir Perf Sentinel, nous recommandons le site plutôt que ce README :** [perf-sentinel.dev](https://perf-sentinel.dev/fr/), avec une démo en direct, un [guide](https://perf-sentinel.dev/fr/guide), un [synoptique animé](https://perf-sentinel.dev/synoptique/?lang=fr) et la [documentation](https://perf-sentinel.dev/docs/fr/).
+
 **Un point d'accès durable et unique pour les findings que produisent vos daemons
 [perf-sentinel](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel), et une interface de navigateur
 qui lance une analyse sans passer par un terminal.** Un service NativeAOT adossé à SQLite.
