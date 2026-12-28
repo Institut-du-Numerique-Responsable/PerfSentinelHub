@@ -13,6 +13,13 @@
 
 # PerfSentinelHub
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/.github/main/profile/assets/inr-logo-horizontal-blanc.svg">
+    <img src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/.github/main/profile/assets/inr-logo-horizontal-couleur.svg" alt="Institut du Numérique Responsable" width="300">
+  </picture>
+</p>
+
 **One durable endpoint for the findings your
 [Perf Sentinel](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel) daemons produce, and a browser
 interface that launches an analysis without a terminal.** A NativeAOT service backed by
