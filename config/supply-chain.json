@@ -176,10 +176,10 @@
     {
       "name": "oras-project/setup-oras",
       "kind": "github-action",
-      "version": "2.0.4",
-      "digest_or_sha": "ac735097e22fe643015b0d19645f7c9a69942128",
-      "released_at": "2026-11-18T17:42:55Z",
-      "source": "https://github.com/oras-project/setup-oras/releases/tag/v2.0.4",
+      "version": "2.0.5",
+      "digest_or_sha": "7aaaa39a92a58d993bf61fb110ec1fe52ce4b965",
+      "released_at": "2026-12-17T10:49:13Z",
+      "source": "https://github.com/oras-project/setup-oras/releases/tag/v2.0.5",
       "reason": "Latest stable official ORAS setup action."
     },
     {
@@ -203,10 +203,10 @@
     {
       "name": "step-security/harden-runner",
       "kind": "github-action",
-      "version": "2.24.0",
-      "digest_or_sha": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
-      "released_at": "2026-12-02T20:51:45Z",
-      "source": "https://github.com/step-security/harden-runner/releases/tag/v2.24.0",
+      "version": "2.24.1",
+      "digest_or_sha": "2729a7c62761011636927c1fdd6ae297c79cf96c",
+      "released_at": "2026-12-18T17:01:25Z",
+      "source": "https://github.com/step-security/harden-runner/releases/tag/v2.24.1",
       "reason": "Latest stable Harden-Runner release."
     },
     {
@@ -248,10 +248,10 @@
     {
       "name": "actions/create-github-app-token",
       "kind": "github-action",
-      "version": "3.4.0",
-      "digest_or_sha": "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
-      "released_at": "2026-11-18T15:09:15Z",
-      "source": "https://github.com/actions/create-github-app-token/releases/tag/v3.4.0",
+      "version": "3.5.0",
+      "digest_or_sha": "acaece7d8da19e4b5d04e168913c70a76932682e",
+      "released_at": "2026-12-18T16:07:11Z",
+      "source": "https://github.com/actions/create-github-app-token/releases/tag/v3.5.0",
       "reason": "Latest stable official action for a short-lived, checks-only GitHub App installation token."
     },
     {
@@ -275,10 +275,10 @@
     {
       "name": "github/codeql-action",
       "kind": "github-action",
-      "version": "4.39.6",
-      "digest_or_sha": "819595899d1cfe1cc8699600736abce75d59edb3",
-      "released_at": "2026-12-09T11:04:59Z",
-      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.6",
+      "version": "4.39.7",
+      "digest_or_sha": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
+      "released_at": "2026-12-14T18:03:27Z",
+      "source": "https://github.com/github/codeql-action/releases/tag/v4.39.7",
       "reason": "Latest stable CodeQL action release."
     },
     {
