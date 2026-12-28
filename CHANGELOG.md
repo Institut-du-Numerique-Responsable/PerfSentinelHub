@@ -2,6 +2,16 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.5] - 2026-12-28
+
+### Changed
+
+- The image ships perf-sentinel `0.58.3` as its analysis engine, repinned by digest from `0.58.2`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. A daemon on `0.58.3` with `[daemon.correlation]` on counts fewer occurrences and co-occurrences for findings that fire in bursts or steadily, and no longer publishes the unrelated pairs they produced. The API, the findings and the carbon figures do not change.
+
+### Fixed
+
+- LIMITATIONS names the cases where the q-value of a correlation does not bound the expected share of false pairs, and says that a daemon older than perf-sentinel `0.58.3` can publish unrelated pairs. It also restores the reserve of Spiegelhalter 2005, for whom an additive model "appears to have" a stronger conceptual foundation.
+
 ## [0.29.4] - 2026-12-26
 
 ### Changed
