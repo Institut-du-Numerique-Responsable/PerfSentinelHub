@@ -426,7 +426,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertEqual(1, text.count("name: 'CI / Gate'"))
 
         publisher = job_body("publish-gate")
-        app_sha = "acaece7d8da19e4b5d04e168913c70a76932682e"
+        inventory = json.loads((ROOT / "config" / "supply-chain.json").read_text(encoding="utf-8"))["inventory"]
+        app_sha = next(item["digest_or_sha"] for item in inventory if item["name"] == "actions/create-github-app-token")
         self.assertIn(f"actions/create-github-app-token@{app_sha}", publisher)
         self.assertIn("secrets.CI_GATE_APP_ID", publisher)
         self.assertIn("secrets.CI_GATE_APP_PRIVATE_KEY", publisher)

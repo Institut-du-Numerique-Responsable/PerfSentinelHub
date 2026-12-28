@@ -91,6 +91,15 @@ updates:
       - "dependencies"
       - "ecosystem:github-actions"
     groups:
+      inventory-sync-actions:
+        applies-to: "version-updates"
+        patterns:
+          - "step-security/harden-runner"
+          - "actions/checkout"
+          - "actions/create-github-app-token"
+        update-types:
+          - "minor"
+          - "patch"
       ordinary-github-actions:
         applies-to: "version-updates"
         patterns:

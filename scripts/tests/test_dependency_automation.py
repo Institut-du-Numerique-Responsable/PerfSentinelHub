@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,9 +16,19 @@ ECOSYSTEMS = {
     "helm": "/deploy/helm/perf-sentinel-hub",
     "github-actions": "/",
 }
+SYNC_GROUP = {
+    "applies-to": "version-updates",
+    "patterns": [
+        "step-security/harden-runner",
+        "actions/checkout",
+        "actions/create-github-app-token",
+    ],
+    "update-types": ["minor", "patch"],
+}
 
 
 def update_block(ecosystem, directory):
+    sync_groups = {"inventory-sync-actions": copy.deepcopy(SYNC_GROUP)} if ecosystem == "github-actions" else {}
     return {
         "package-ecosystem": ecosystem,
         "directory": directory,
@@ -30,6 +41,7 @@ def update_block(ecosystem, directory):
         "open-pull-requests-limit": 5,
         "labels": ["dependencies", f"ecosystem:{ecosystem}"],
         "groups": {
+            **sync_groups,
             f"ordinary-{ecosystem}": {
                 "applies-to": "version-updates",
                 "patterns": ["*"],
@@ -304,6 +316,28 @@ class DependencyAutomationTests(unittest.TestCase):
                     ).__setitem__(key, value),
                     "ordinary patch/minor",
                 )
+
+    def test_rejects_a_missing_late_or_wider_inventory_sync_group(self):
+        def drop(groups):
+            del groups["inventory-sync-actions"]
+
+        def move_last(groups):
+            groups["inventory-sync-actions"] = groups.pop("inventory-sync-actions")
+
+        def widen(groups):
+            groups["inventory-sync-actions"]["patterns"].append("github/*")
+
+        for mutate in (drop, move_last, widen):
+            with self.subTest(mutate=mutate.__name__):
+                self.check_invalid(
+                    lambda config, _root, mutate=mutate: mutate(config["updates"][3]["groups"]),
+                    "ordinary patch/minor",
+                )
+
+    def test_inventory_sync_group_lists_exactly_the_actions_of_its_workflow(self):
+        workflow = (REPOSITORY_ROOT / ".github" / "workflows" / "dependabot-inventory.yml").read_text(encoding="utf-8")
+        used = set(re.findall(r"(?m)^\s+(?:- )?uses: ([^@\s]+)@", workflow))
+        self.assertEqual(set(SYNC_GROUP["patterns"]), used)
 
     def test_rejects_missing_labels_or_unbounded_pull_requests(self):
         for key, value in (("labels", []), ("open-pull-requests-limit", 100)):
