@@ -30,6 +30,17 @@ UPDATE_KEYS = {
 # ponytail: ignore may only hold back major updates (the .NET LTS-only rule); anything wider
 # would silently drop minor/patch fixes.
 OPTIONAL_UPDATE_KEYS = {"ignore"}
+# The actions of dependabot-inventory.yml: that workflow refuses to sync a pull request that bumps
+# them, so they get their own pull request and every other action keeps its automatic sync.
+INVENTORY_SYNC_GROUP = {
+    "applies-to": "version-updates",
+    "patterns": [
+        "step-security/harden-runner",
+        "actions/checkout",
+        "actions/create-github-app-token",
+    ],
+    "update-types": ["minor", "patch"],
+}
 MAJOR_ONLY = ["version-update:semver-major"]
 SCHEDULE = {
     "interval": "weekly",
@@ -272,12 +283,17 @@ def validate_update(entry):
     ]
     if security_groups:
         errors.append(f"{ecosystem}: security updates must remain isolated")
-    expected_group = {
-        "applies-to": "version-updates",
-        "patterns": ["*"],
-        "update-types": ["minor", "patch"],
+    expected_groups = {
+        expected_name: {
+            "applies-to": "version-updates",
+            "patterns": ["*"],
+            "update-types": ["minor", "patch"],
+        }
     }
-    if set(groups) != {expected_name} or groups.get(expected_name) != expected_group:
+    if ecosystem == "github-actions":
+        expected_groups = {"inventory-sync-actions": INVENTORY_SYNC_GROUP, **expected_groups}
+    # Compared in order: Dependabot puts a dependency in the first group that matches it.
+    if list(groups.items()) != list(expected_groups.items()):
         errors.append(f"{ecosystem}: ordinary patch/minor grouping is required")
     return errors
 
