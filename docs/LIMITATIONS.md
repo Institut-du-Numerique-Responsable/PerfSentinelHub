@@ -88,7 +88,8 @@ expected no co-occurrence for the pair, and it then marks the test approximate. 
 figures:
 
 - the trigger rate (`confidence`) is the share of the first finding's occurrences that the second
-  one followed within the lag;
+  one followed within the lag. Since perf-sentinel 0.52.0 a burst, occurrences of the first finding
+  less than the lag apart, counts once, so this is a rate per burst and not per occurrence;
 - the lift is the number of co-occurrences seen divided by the number the daemon expects if the two
   findings fired independently within each 30 s stratum, so 1 is what chance gives and 4 is four
   times more;
@@ -99,7 +100,7 @@ figures:
 
 An episode keeps the highest lift and the lowest q-value of its pushes, and the correlations screen
 shows a pair's highest and lowest over its episodes. A ≈ after the q-value of an episode says the
-latest test of the pair was approximate. Two limits follow:
+latest test of the pair was approximate. Four limits follow:
 
 - the q-value depends on the number of pairs the daemon tests, which moves as findings enter and
   leave its window, so a pair close to `fdr_alpha` can disappear and come back with no change in its
@@ -108,7 +109,17 @@ latest test of the pair was approximate. Two limits follow:
 - two findings that both rise at the same traffic peak can coincide with no coupling between them.
   The daemon tests each 30 s stratum of its window apart, which reduces this and does not remove
   it, and a coupling confined to a single burst cannot be told from a shared one. The
-  [engine's limitations](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/LIMITATIONS.md#cross-trace-correlation) describe this blind spot.
+  [engine's limitations](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/LIMITATIONS.md#cross-trace-correlation) describe this blind spot;
+- the q-value bounds the expected share of false pairs only while the daemon's p-values do not come
+  out too small. Four cases do not guarantee that, with perf-sentinel 0.58.3 too: a first finding
+  locked on the end of its 30 s strata, one with more than 200 counted occurrences, findings
+  stamped in the future, and periodic findings. Two unrelated jobs with the same period coincide
+  every time when their phases fall within the lag;
+- a daemon older than perf-sentinel 0.58.3 can publish unrelated pairs when the first finding fires
+  in bursts, or steadily with less than the lag between two occurrences: it counted too many of
+  them, and the p-value came out too small. After the upgrade the counts of such findings go down
+  and those pairs are no longer published, but the episodes already pushed stay in the Hub with
+  their figures until retention removes them.
 
 ## What an incident link level claims
 
@@ -338,9 +349,9 @@ on the days of at most two periods, a week holding seven, so it is noisy itself:
 previous period can understate it and let one burst read as a move.
 
 The overdispersion is modelled as a factor on the variance, the quasi-Poisson way.
-Spiegelhalter 2005 finds an additive model, a random effect between days, better founded for
-counts compared this way, but it needs more days to estimate than a recap holds. The exact
-conditional test keeps its 5 % and is conservative, more so on small counts: it reads `flat` or
+An additive model, here a random effect between days, appears to have a stronger conceptual foundation
+(Spiegelhalter 2005), but it needs more days to estimate than a recap holds. The exact conditional
+test keeps its 5 % and is conservative, more so on small counts: it reads `flat` or
 `not_enough_data` longer than an approximate test would, so a real move needs more detections
 to show (Gu et al. 2008). `p_value` is the exact test's and ignores `φ`, while the interval
 is widened by `√φ`: a finding can show a p-value under 0.05 and still read `flat` when the

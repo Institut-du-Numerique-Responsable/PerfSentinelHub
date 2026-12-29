@@ -98,7 +98,9 @@ tiret. Un lift manque aussi quand le daemon n'attendait aucune co-occurrence pou
 marque alors le test approximatif. Le Hub montre trois chiffres :
 
 - le taux de déclenchement (`confidence`) est la part des occurrences du premier finding que le
-  second a suivies dans le délai ;
+  second a suivies dans le délai. Depuis perf-sentinel 0.52.0, une rafale, c'est-à-dire des
+  occurrences du premier finding séparées de moins que le délai, compte pour une seule : c'est donc
+  un taux par rafale et non par occurrence ;
 - le lift est le nombre de co-occurrences vues divisé par le nombre que le daemon attend si les deux
   findings se déclenchaient indépendamment dans chaque strate de 30 s, donc 1 est ce que donne le
   hasard et 4 est quatre fois plus ;
@@ -109,7 +111,7 @@ marque alors le test approximatif. Le Hub montre trois chiffres :
 
 Un épisode garde le lift le plus haut et la q-value la plus basse de ses envois, et l'écran des
 corrélations montre, pour une paire, le plus haut et la plus basse de ses épisodes. Un ≈ après la
-q-value d'un épisode dit que le dernier test de la paire était approximatif. Deux limites en
+q-value d'un épisode dit que le dernier test de la paire était approximatif. Quatre limites en
 découlent :
 
 - la q-value dépend du nombre de paires que le daemon teste, qui bouge quand des findings entrent
@@ -120,7 +122,17 @@ découlent :
 - deux findings qui montent tous deux au même pic de trafic peuvent coïncider sans aucun couplage
   entre eux. Le daemon teste chaque strate de 30 s de sa fenêtre à part, ce qui réduit cet effet
   sans le supprimer, et un couplage limité à une seule rafale ne se distingue pas d'une rafale
-  partagée. Les [limites du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/LIMITATIONS.md#cross-trace-correlation) décrivent cet angle mort.
+  partagée. Les [limites du moteur](https://github.com/Institut-du-Numerique-Responsable/perf-sentinel/blob/main/docs/LIMITATIONS.md#cross-trace-correlation) décrivent cet angle mort ;
+- la q-value ne borne la part attendue de fausses paires que si les p-values du daemon ne sortent
+  pas trop petites. Quatre cas ne le garantissent pas, avec perf-sentinel 0.58.3 aussi : un premier finding
+  calé sur la fin de ses strates de 30 s, un premier finding à plus de 200 occurrences
+  comptées, des findings horodatés dans le futur et des findings périodiques. Deux traitements sans
+  rapport mais de même période coïncident à chaque fois quand leurs phases tombent dans le délai ;
+- un daemon antérieur à perf-sentinel 0.58.3 peut publier des paires sans rapport quand le premier
+  finding se déclenche par rafales, ou régulièrement avec moins que le délai entre deux
+  occurrences : il en comptait trop, et la p-value sortait trop petite. Après la mise à jour, les
+  comptes de ces findings baissent et ces paires ne sont plus publiées, mais les épisodes déjà
+  poussés restent dans le Hub avec leurs chiffres jusqu'à ce que la rétention les retire.
 
 ## Ce qu'affirme un niveau de lien d'incident
 
@@ -365,8 +377,8 @@ périodes, sept pour une semaine, donc elle est elle-même bruitée : une pério
 peut la sous-estimer et laisser une seule rafale se lire comme un mouvement.
 
 La surdispersion est modélisée comme un facteur sur la variance, à la manière quasi-Poisson.
-Spiegelhalter 2005 juge un modèle additif, un effet aléatoire entre les jours, mieux fondé pour
-des comptes comparés ainsi, mais il demande plus de jours qu'un récap n'en contient. Le test
+Un modèle additif, ici un effet aléatoire entre les jours, semble avoir un fondement conceptuel plus
+solide (Spiegelhalter 2005), mais il demande plus de jours qu'un récap n'en contient. Le test
 conditionnel exact tient ses 5 % et il est conservateur, davantage sur de petits comptes : il
 reste `flat` ou `not_enough_data` plus longtemps qu'un test approché, si bien qu'un vrai
 mouvement demande plus de détections pour apparaître (Gu et al. 2008). `p_value` est celle du
