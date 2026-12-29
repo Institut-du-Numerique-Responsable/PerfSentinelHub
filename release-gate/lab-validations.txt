@@ -650,10 +650,10 @@ v0.29.4	1626a85	2026-12-26	PASS
 # correlator counts each burst of an endpoint once whatever the arrival order; no
 # API field change), lab at origin/main (2478f59). On a Release build at d836092e
 # and a local build of perf-sentinel 0.58.3: hub-detection-volume (12 checks),
-# hub-recap (23) and hub-card (24) PASS, no skip. The same three passed at 96944d0f,
-# before the last text changes, on the published 0.58.3 binary. No cluster scenario
-# ran, hub-correlations-push included. By hand, outside any scenario: the image built
-# from 96944d0f holds engine 0.58.3 and stored one correlation episode, 5
-# co-occurrences and q 0.009, pushed by a local 0.58.3 daemon. A local Trivy scan
-# of that image finds no HIGH or CRITICAL.
+# hub-recap (23) and hub-card (24) PASS, no skip. On a one-node k3d cluster, with the
+# image built from 4916bfeb (same code) and the published 0.58.3 image:
+# hub-correlations-push PASS, 7 verdicts. It sends spaced pairs, no burst: the burst
+# case is covered by correlation-significance on the engine's side. No other cluster
+# scenario ran. A local Trivy scan of the image built from 96944d0f finds no HIGH or
+# CRITICAL.
 v0.29.5	2478f59	2026-12-29	PASS
