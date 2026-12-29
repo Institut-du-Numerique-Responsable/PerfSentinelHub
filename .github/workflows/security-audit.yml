@@ -34,7 +34,7 @@ concurrency:
 jobs:
   source-audit:
     name: Dependencies, history, workflows, and SBOM
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -166,7 +166,7 @@ jobs:
 
   trivy:
     name: Trivy filesystem, configuration, and image
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -254,7 +254,7 @@ jobs:
 
   scorecard:
     name: OpenSSF Scorecard
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -291,7 +291,7 @@ jobs:
     name: Reconcile the scheduled audit alert
     needs: [source-audit, trivy, scorecard]
     if: ${{ always() && github.event_name == 'schedule' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read

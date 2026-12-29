@@ -21,7 +21,7 @@ concurrency:
 jobs:
   inventory:
     name: Check whether a public release exists
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read  # Lists the public releases to tell "none published yet" from "none canonical".
@@ -55,7 +55,7 @@ jobs:
     name: Download latest-stable public assets
     needs: inventory
     if: ${{ needs.inventory.outputs.published == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -150,7 +150,7 @@ jobs:
   cryptography:
     name: Verify public attestations and Cosign bundles
     needs: public-release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions: {}
     steps:
@@ -187,6 +187,7 @@ jobs:
           done < subjects
 
   native:
+    # The oldest systems a release is started on, as in release.yml.
     name: Start public native binary (${{ matrix.rid }})
     needs: [public-release, cryptography]
     strategy:
@@ -289,7 +290,7 @@ jobs:
   image:
     name: Start public image by digest
     needs: [public-release, cryptography]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions: {}
     steps:
@@ -321,7 +322,7 @@ jobs:
   chart:
     name: Verify public chart digest and bound image digest
     needs: [public-release, cryptography]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions: {}
     steps:
@@ -364,7 +365,7 @@ jobs:
     name: Maintain one sanitized scheduled alert
     if: always() && github.event_name == 'schedule'
     needs: [inventory, public-release, cryptography, native, image, chart]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write  # Opens and closes the release verification alert issue.
