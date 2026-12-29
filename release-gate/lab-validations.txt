@@ -648,11 +648,12 @@ v0.29.3	823ba29	2026-12-25	PASS
 v0.29.4	1626a85	2026-12-26	PASS
 # v0.29.5 targeted pass for the repin on perf-sentinel 0.58.3 (cross-trace
 # correlator counts each burst of an endpoint once whatever the arrival order; no
-# API field change), lab at origin/main (2478f59). On a Release build at 96944d0f
-# and the published perf-sentinel 0.58.3 binary: hub-detection-volume (12 checks),
-# hub-recap (23) and hub-card (24) PASS, no skip. No cluster scenario ran,
-# hub-correlations-push included. By hand, outside any scenario: the image built
+# API field change), lab at origin/main (2478f59). On a Release build at d836092e
+# and a local build of perf-sentinel 0.58.3: hub-detection-volume (12 checks),
+# hub-recap (23) and hub-card (24) PASS, no skip. The same three passed at 96944d0f,
+# before the last text changes, on the published 0.58.3 binary. No cluster scenario
+# ran, hub-correlations-push included. By hand, outside any scenario: the image built
 # from 96944d0f holds engine 0.58.3 and stored one correlation episode, 5
 # co-occurrences and q 0.009, pushed by a local 0.58.3 daemon. A local Trivy scan
 # of that image finds no HIGH or CRITICAL.
-v0.29.5	2478f59	2026-12-28	PASS
+v0.29.5	2478f59	2026-12-29	PASS
