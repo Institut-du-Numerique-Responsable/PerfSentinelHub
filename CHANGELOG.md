@@ -2,7 +2,7 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
-## [0.29.5] - 2026-12-28
+## [0.29.5] - 2026-12-29
 
 ### Changed
 
@@ -11,6 +11,7 @@ All notable changes to PerfSentinelHub are recorded here.
 ### Fixed
 
 - LIMITATIONS names the cases where the q-value of a correlation does not bound the expected share of false pairs, and says that a daemon older than perf-sentinel `0.58.3` can publish unrelated pairs. It also restores the reserve of Spiegelhalter 2005, for whom an additive model "appears to have" a stronger conceptual foundation.
+- LIMITATIONS, the guide of the correlations screen and the help of `min_confidence` say that the trigger rate counts a burst of the first finding once, as the engine does since perf-sentinel `0.52.0`.
 
 ## [0.29.4] - 2026-12-26
 

@@ -88,7 +88,8 @@ expected no co-occurrence for the pair, and it then marks the test approximate. 
 figures:
 
 - the trigger rate (`confidence`) is the share of the first finding's occurrences that the second
-  one followed within the lag;
+  one followed within the lag. Since perf-sentinel 0.52.0 a burst, occurrences of the first finding
+  less than the lag apart, counts once, so this is a rate per burst and not per occurrence;
 - the lift is the number of co-occurrences seen divided by the number the daemon expects if the two
   findings fired independently within each 30 s stratum, so 1 is what chance gives and 4 is four
   times more;

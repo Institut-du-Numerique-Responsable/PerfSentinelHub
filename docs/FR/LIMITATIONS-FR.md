@@ -98,7 +98,9 @@ tiret. Un lift manque aussi quand le daemon n'attendait aucune co-occurrence pou
 marque alors le test approximatif. Le Hub montre trois chiffres :
 
 - le taux de déclenchement (`confidence`) est la part des occurrences du premier finding que le
-  second a suivies dans le délai ;
+  second a suivies dans le délai. Depuis perf-sentinel 0.52.0, une rafale, c'est-à-dire des
+  occurrences du premier finding séparées de moins que le délai, compte pour une seule : c'est donc
+  un taux par rafale et non par occurrence ;
 - le lift est le nombre de co-occurrences vues divisé par le nombre que le daemon attend si les deux
   findings se déclenchaient indépendamment dans chaque strate de 30 s, donc 1 est ce que donne le
   hasard et 4 est quatre fois plus ;
