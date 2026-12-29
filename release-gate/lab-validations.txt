@@ -657,3 +657,10 @@ v0.29.4	1626a85	2026-12-26	PASS
 # scenario ran. A local Trivy scan of the image built from 96944d0f finds no HIGH or
 # CRITICAL.
 v0.29.5	2478f59	2026-12-29	PASS
+# v0.29.6 targeted pass for the repin on perf-sentinel 0.58.4 (MAVIR grid feed
+# suspended, two rows added to the annual intensity table; no API field change),
+# lab at origin/main (6d09a1d). On a Release build at 4a932ff6 and a local build of
+# perf-sentinel 0.58.4: hub-detection-volume (12 checks), hub-recap (23) and hub-card
+# (24) PASS, no skip. No cluster scenario ran, hub-correlations-push passed on 0.29.5
+# and neither side of it changed. No local image build or scan, CI does both.
+v0.29.6	6d09a1d	2026-12-29	PASS
