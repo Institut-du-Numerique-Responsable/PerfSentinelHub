@@ -91,20 +91,29 @@ class ChartTagRaceTests(StubbedStep):
 
 
 class MacosRerunTests(StubbedStep):
-    def reruns(self, *jobs: dict) -> bool:
+    def reruns(self, *jobs: dict, attempt: int = 1) -> bool:
         script = step_script("rerun-macos.yml", "Rerun when only the macOS build is missing, for want of a runner")
         result, calls = self.run_step(
             script,
             {"gh": """[ "$1" = api ] && printf '%s' "$JOBS"; exit 0"""},
             JOBS=json.dumps({"jobs": jobs}),
             RUN_ID="7",
+            ATTEMPT=str(attempt),
             GITHUB_REPOSITORY="owner/hub",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.waits = [call for call in calls if call.startswith("sleep")]
         return "gh run rerun 7 --failed --repo owner/hub" in calls
 
     def test_a_macos_build_without_a_runner_is_rerun(self):
         self.assertTrue(self.reruns(MACOS, DONE, SKIPPED))
+        self.assertTrue(self.reruns({**MACOS, "name": "Reproduce and smoke native (osx-arm64)"}, DONE))
+
+    def test_the_wait_grows_to_an_hour(self):
+        for attempt, seconds in ((1, 600), (5, 600), (6, 3600), (23, 3600)):
+            with self.subTest(attempt=attempt):
+                self.assertTrue(self.reruns(MACOS, DONE, attempt=attempt))
+                self.assertEqual(self.waits, [f"sleep {seconds}"])
 
     def test_any_other_outcome_is_left_alone(self):
         for job in (

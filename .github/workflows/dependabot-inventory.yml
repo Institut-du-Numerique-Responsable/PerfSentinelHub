@@ -24,7 +24,7 @@ jobs:
   guard:
     name: Refuse a bump of this workflow's own actions
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -53,7 +53,7 @@ jobs:
     name: Sync the supply-chain inventory
     needs: guard
     if: ${{ needs.guard.outputs.same == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read

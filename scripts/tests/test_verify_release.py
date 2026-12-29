@@ -930,8 +930,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
             self.assertIn(artifact, native)
         for job in ("native-build:", "native-verify:", "oci:", "helm:", "sign:", "attest-provenance:", "attest-sbom:", "manifest:"):
             self.assertIn(f"  {job}", content)
+        verify = content.split("\n  native-verify:\n", 1)[1].split("\n  oci:\n", 1)[0]
+        for runner in ("ubuntu-26.04", "ubuntu-26.04-arm", "macos-26", "windows-2025"):
+            self.assertIn(f"runner: {runner}\n", native)
+        # The smoke test stays one system release behind, so an older host keeps starting them.
         for runner in ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"):
-            self.assertIn(f"runner: {runner}", content)
+            self.assertIn(f"runner: {runner}\n", verify)
         for rid in RIDS:
             self.assertIn(f"rid: {rid}", content)
         self.assertIn("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6", content)
