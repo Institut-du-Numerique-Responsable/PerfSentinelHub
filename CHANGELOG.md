@@ -2,6 +2,12 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.6] - 2026-12-29
+
+### Changed
+
+- The image ships perf-sentinel `0.58.4` as its analysis engine, repinned by digest from `0.58.3`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. An analysis now prices a region named `hu` or `hu-central` at the annual figure of Hungary, 162 gCO2eq/kWh, where it counted 0 g. A daemon on `0.32.0` to `0.58.3` with a `[green.mavir]` section read the Hungarian intensity too low, so the carbon it pushed is understated and stays as stored. No other carbon figure changes, nor the findings or the API.
+
 ## [0.29.5] - 2026-12-29
 
 ### Changed
