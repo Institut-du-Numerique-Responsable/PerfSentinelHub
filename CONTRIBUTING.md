@@ -2,6 +2,8 @@
 
 Thank you for contributing. Keep changes focused, preserve the AGPL-3.0-only license, and avoid adding dependencies or abstractions unless the existing platform cannot meet the requirement.
 
+> **Two-factor authentication (2FA) required.** The INR requires it from all members and collaborators of its repositories, and recommends it to everyone who contributes. Turn it on for your GitHub account: [instructions](https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication).
+
 ## Before you start
 
 Use .NET SDK 10.0.405, Python 3, Docker, Helm 4, and the security tools used by the relevant Make targets. Package restores are locked. Do not edit generated `bin`, `obj`, coverage, or release output.
@@ -44,6 +46,16 @@ git log --show-signature -1
 Open a pull request against `main`, complete the pull request checklist, and resolve every review conversation. A pull request lands as a merge commit, the only merge method enabled: it keeps every signed commit of the branch as pushed, where rebase merging rewrites them unsigned and squash merging replaces them. Bring a branch that is behind `main` up to date with a merge commit or a local signed rebase, never with GitHub's rebase update, which drops the signatures. The repository disallows direct pushes, force pushes, and branch deletion, and only repository administrators can bypass these rules. The solo-maintainer policy requires zero additional approving reviews, but it still requires a pull request, signed commits, resolved conversations, and every required check.
 
 Required checks include the dedicated-App-authored `CI / Gate`, SonarCloud, CodeQL, and dependency review. A check named `CI / Gate` from GitHub Actions or any other source does not satisfy the dedicated App boundary.
+
+## Use of AI
+
+Did you use an AI tool to prepare an issue, a pull request or an analysis (audit, report, scan result)? State in the description:
+
+- the tool and the model, with its version, for example "Claude Code, Claude Opus 5.6" or "Ollama, qwen3-coder 30B";
+- its role: research, writing, code, translation or analysis;
+- what you reviewed or tested yourself.
+
+If you used no AI, write "none". You remain responsible for the content you submit. Name the tool in the description, and do not list it as an author or co-author of the commits.
 
 ## Fork trust boundary
 
