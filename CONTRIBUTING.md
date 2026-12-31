@@ -2,6 +2,8 @@
 
 Thank you for contributing. Keep changes focused, preserve the AGPL-3.0-only license, and avoid adding dependencies or abstractions unless the existing platform cannot meet the requirement.
 
+> **Two-factor authentication (2FA) required.** The INR requires it from all members and collaborators of its repositories, and recommends it to everyone who contributes. Turn it on for your GitHub account: [instructions](https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication).
+
 ## Before you start
 
 Use .NET SDK 10.0.405, Python 3, Docker, Helm 4, and the security tools used by the relevant Make targets. Package restores are locked. Do not edit generated `bin`, `obj`, coverage, or release output.
