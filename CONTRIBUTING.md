@@ -45,6 +45,16 @@ Open a pull request against `main`, complete the pull request checklist, and res
 
 Required checks include the dedicated-App-authored `CI / Gate`, SonarCloud, CodeQL, and dependency review. A check named `CI / Gate` from GitHub Actions or any other source does not satisfy the dedicated App boundary.
 
+## Use of AI
+
+Did you use an AI tool to prepare an issue, a pull request or an analysis (audit, report, scan result)? State in the description:
+
+- the tool and the model, with its version, for example "Claude Code, Claude Opus 5.6" or "Ollama, qwen3-coder 30B";
+- its role: research, writing, code, translation or analysis;
+- what you reviewed or tested yourself.
+
+If you used no AI, write "none". You remain responsible for the content you submit. Name the tool in the description, and do not list it as an author or co-author of the commits.
+
 ## Fork trust boundary
 
 Fork pull requests run secret-free validation. Fork code never receives repository secrets and cannot publish the required `CI / Gate` check. After inspecting the current head commit, a maintainer may run the trusted workflow with the exact pull request number and full head SHA. A changed head requires a new inspection and dispatch. Never add a secret to a fork workflow, use `pull_request_target` to execute fork code, or weaken a check to make an untrusted run pass.

@@ -19,3 +19,11 @@ Fork pull requests run without repository secrets and cannot publish the require
 ## Security impact
 
 Describe changes to authentication, authorization, input validation, dependencies, workflows, release publication, or stored data. Write “None” only after checking each area.
+
+## Use of AI
+
+<!-- Tool and model with its version, role, what you reviewed or tested. If you used no AI, write "none". -->
+
+- Tool and model:
+- Role:
+- Reviewed or tested by you:
