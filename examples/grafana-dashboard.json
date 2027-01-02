@@ -3,7 +3,7 @@
     {
       "name": "DS_PROMETHEUS",
       "label": "Prometheus",
-      "description": "The Prometheus instance scraping the PerfSentinelHub /metrics endpoint.",
+      "description": "Prometheus that collects the Hub's metrics.",
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
