@@ -3,7 +3,7 @@
     {
       "name": "DS_PROMETHEUS",
       "label": "Prometheus",
-      "description": "The Prometheus instance scraping the PerfSentinelHub /metrics endpoint.",
+      "description": "Prometheus that collects the Hub's metrics.",
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
@@ -51,7 +51,7 @@
   "panels": [
     {
       "title": "Running version",
-      "description": "The version this Hub reports on /metrics. build_info is always 1, so the panel shows the version label rather than the value. Two rows here means a rollout is half done.",
+      "description": "Version of the Hub. Two rows mean an update is still in progress.",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -90,7 +90,7 @@
     },
     {
       "title": "Unreachable daemons",
-      "description": "Daemons whose last poll failed. Only a daemon is counted: a trace backend is never polled, and a daemon the Hub has never once reached publishes no series at all rather than a misleading value, so neither shows here. A push arriving from a daemon does not clear this, reachability being the Hub's route to the daemon rather than the reverse.",
+      "description": "Daemons the Hub failed to reach on its last try. A daemon it has never reached does not count.",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -140,7 +140,7 @@
     },
     {
       "title": "Analysis queue depth",
-      "description": "Runs accepted and not yet claimed by a worker. A number that keeps climbing means Hub:Analysis:Workers is below the submission rate, not that a run is stuck: a stuck run sits in running, which the panel below shows.",
+      "description": "Analyses waiting to start. If the number keeps rising, raise `Hub:Analysis:Workers`.",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -195,7 +195,7 @@
     },
     {
       "title": "Interrupted runs",
-      "description": "Runs the Hub marked interrupted because the process stopped while they were running or still queued. Nothing is replayed on its own, so these wait for a human. They age out on Hub:Analysis:RunRetention like any finished run, so this falls without anyone acting.",
+      "description": "Analyses cut short because the Hub stopped. They do not resume on their own, so start them again.\n\nOld ones leave this count after a while.",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -246,7 +246,7 @@
     },
     {
       "title": "Time each daemon has been unreachable",
-      "description": "Zero while a daemon answers, absent for one the Hub has never observed. The Hub retries with bounded exponential backoff (1s doubling to a 300s ceiling), so a short spike is a retry rather than an outage. A line that keeps rising is the one worth reading.",
+      "description": "How long each daemon has been out of reach. A short spike is normal, the Hub tries again.\n\nA line that keeps rising needs attention.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -280,7 +280,7 @@
     },
     {
       "title": "Age of the last successful poll",
-      "description": "A daemon never polled successfully has no series at all rather than a zero, because zero would read as 'succeeded just now'. So a missing line here means never, and a reader must not fill the gap with the value on either side.",
+      "description": "Time since the Hub last read each daemon. No line means it has never managed to.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -315,7 +315,7 @@
     },
     {
       "title": "Analysis runs by status",
-      "description": "A gauge, not a counter. A run moves between statuses and a finished one ages out on Hub:Analysis:RunRetention, so every series falls as well as rises and increase() over any of them is meaningless. Each status is published even at zero, so a series that disappears is a scrape failure rather than an empty state.",
+      "description": "Analyses currently in each state. Finished ones are removed after a while, so the lines go up and down.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -353,7 +353,7 @@
     },
     {
       "title": "Fleet reachability",
-      "description": "One row per daemon the Hub has actually observed. Reachable is the Hub's own route to that daemon, a different path through different firewalls than the push the daemon makes to the Hub, so a daemon can push successfully while showing as unreachable here. A daemon with no row has never been reached at all, which is why the count above and this table can disagree.",
+      "description": "Daemons the Hub has reached at least once, and whether it still can.\n\nA daemon can send its data to the Hub and still be unreachable here: the two directions use different network paths.",
       "type": "table",
       "gridPos": {
         "h": 8,
@@ -447,7 +447,7 @@
     },
     {
       "title": "Import rejections by reason",
-      "description": "Imports the Hub refused. Unlike source_last_import_seconds, which this dashboard leaves out because a quiet daemon pushes nothing, this is unambiguous: a refusal means a daemon reached the Hub and was turned away, never that the fleet is quiet. A steady unauthorized line is an expired ImportApiKey, gate_full means too many uploaders at once, write_timeout means the writer is held by the poll or by retention, and both bad_request and too_large point at the exporter rather than at the Hub. A push blocked before it arrives, by a network policy for instance, shows here as nothing at all: no request, no rejection.",
+      "description": "Data a daemon sent and the Hub refused. Anything above zero needs a look.\n\n`unauthorized`: check the import key. `gate_full`: too many daemons sending at once. `write_timeout`: the Hub's database is busy. `bad_request` or `too_large`: check the sender.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -485,7 +485,7 @@
     },
     {
       "title": "Stored findings by environment and status",
-      "description": "Distinct finding signatures the Hub stores, per environment and status. The status is the environment's own, computed the way GET /api/findings?environment= computes it, so a finding still seen in staging does not keep production's copy active. A gauge, not a counter: a quiet finding changes status and retention removes it, so every series falls as well as rises and increase() over any of them is meaningless. Unlike the runs panel above, an empty combination publishes no series, so a line that ends while the others carry on means that state emptied, not that the scrape broke. Drawn as lines rather than stacked, since a signature seen in two environments counts in each and the top of a stack would not be a count of findings. The Hub keeps the counts for 15 seconds, so two scrapes inside that interval read the same value.",
+      "description": "Distinct findings stored by the Hub, by environment and status. A line that stops means none is left in that state.\n\nDo not add the lines up: a finding seen in two environments counts in both.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -522,7 +522,7 @@
     },
     {
       "title": "Active findings by severity, $environment",
-      "description": "The active findings of the environment chosen above, split by severity, in the colors the engine's findings dashboard gives them. Active means a daemon of that environment saw the finding within Hub:ResolutionGrace, 7 days by default. A severity outside the engine's three counts under other instead of opening a series of its own. A severity with no active finding draws no line at all, which is the good case rather than a gap.",
+      "description": "Findings still active in the chosen environment, by severity. Active means seen in the last 7 days by default.\n\nNo line means no active finding of that severity.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -620,7 +620,7 @@
     },
     {
       "title": "Detection ledger reads by outcome",
-      "description": "Poll passes over each daemon's detection ledger, by how they ended. ok is a pass that read every page and sealed the days the daemon had closed. aborted means the daemon started a new ledger or turned it off during the pass: what was read stays, and the next pass reads the new ledger. capped is a ledger past 64 pages of 5,000 rows, which seals nothing and starts over at the next poll. unauthorized is a read key the daemon refuses on /api/detections, and failed a page that did not arrive, parse or store. None of them fails the findings poll. A daemon older than perf-sentinel 0.37.0, or with its ledger off, is never read and stays at zero, so a flat dashboard is not a fault. A ledger the daemon pushes does not show here: refused pushes count on perf_sentinel_hub_detection_import_rejected_total.",
+      "description": "How the Hub's readings of each daemon's daily counts ended. `ok` is the normal case, and `aborted` is retried.\n\n`unauthorized`: check the read key. `failed`: a page could not be read. `capped`: too many rows to read. Flat at zero: daemon older than 0.37.0, or its daily counts are off.",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -711,7 +711,7 @@
         "includeAll": false,
         "multi": false,
         "current": {},
-        "description": "Environment charted by Active findings by severity, one of the environments the Hub's sources declare. One at a time, because a finding seen in two environments counts in each and a sum across them would not be a count of findings."
+        "description": "Environment to show in Active findings by severity. One at a time, because a finding seen in two environments would count twice."
       }
     ]
   },
@@ -721,7 +721,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "PerfSentinelHub overview",
+  "title": "Perf Sentinel Hub overview",
   "uid": "perf-sentinel-hub-overview",
   "version": 5
 }

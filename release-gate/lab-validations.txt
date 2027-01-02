@@ -664,3 +664,12 @@ v0.29.5	2478f59	2026-12-29	PASS
 # (24) PASS, no skip. No cluster scenario ran, hub-correlations-push passed on 0.29.5
 # and neither side of it changed. No local image build or scan, CI does both.
 v0.29.6	6d09a1d	2026-12-29	PASS
+# v0.29.7 targeted pass for the clearer launcher texts, CO₂ in every screen and
+# ticket, and the repin on perf-sentinel 0.58.5 (display, rpassword 8 and mimalloc
+# 3.7.3; no API field change), lab at origin/main (2e361ec). On a Release build of
+# 184fb076 versioned 0.29.7 and a local build of perf-sentinel 0.58.5:
+# hub-detection-volume (12 checks), hub-recap (23), hub-card (24) and hub-jira (Cloud
+# and Data Center) PASS, no skip. hub-jira now expects CO₂e in the ticket. No cluster
+# scenario ran: ingestion, the plugin contract and access control did not change. No
+# local image build or scan, CI does both.
+v0.29.7	2e361ec	2027-01-02	PASS

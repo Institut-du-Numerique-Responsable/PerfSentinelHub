@@ -63,7 +63,6 @@ public static partial class ApiEndpoints
                         </div>
                         {LocalSignIn.LangLink("?lang=" + (lang == HubLang.Fr ? HubLang.En : HubLang.Fr), lang)}
                     </div>
-                    <span class="overline"><span aria-hidden="true">// </span>{T("device.overline")}</span>
                     <h1 class="page-title">{T("device.heading")}</h1>
                     <p class="page-sub" id="device-intro">{HubText.Get(lang, "device.intro", ("until", T("device.intro.session_end")))}</p>
                     <form class="card device-card" id="device-form">

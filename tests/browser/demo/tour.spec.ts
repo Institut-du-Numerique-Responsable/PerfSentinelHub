@@ -103,7 +103,7 @@ test("launcher tour", async ({ page }) => {
 
   // --- what was already burning ---
   await page.goto("/#/incidents");
-  await expect(page.locator("#main")).toContainText("What was already burning", { timeout: 15_000 });
+  await expect(page.locator("#main")).toContainText("The findings already active", { timeout: 15_000 });
   await beat(page, 3000);
 
   // The kind select narrows a fleet that flapped all night to the one event

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using PerfSentinelHub.Api;
@@ -571,7 +572,7 @@ public sealed partial class RecapReportRendererTests
         var visible = Visible(html);
         Assert.Contains("Done, confirmed by observation: detections dropped clearly", visible, StringComparison.Ordinal);
         Assert.Contains("Done, not detected since, too early to confirm", visible, StringComparison.Ordinal);
-        Assert.Contains("order of magnitude, part of the activity has no CO2 estimate", visible,
+        Assert.Contains("order of magnitude, part of the activity has no CO₂ estimate", visible,
             StringComparison.Ordinal);
         Assert.Contains("Incomplete: days with no data, a day not finished yet, a restart of the measuring tool, " +
                         "too many problems to count them all, another measurement gap", visible,
@@ -892,7 +893,7 @@ public sealed partial class RecapReportRendererTests
 
         Assert.Contains("~2\u00a0kg", visible, StringComparison.Ordinal);
         Assert.Contains("order of magnitude", visible, StringComparison.Ordinal);
-        Assert.Contains("CO2 is an order-of-magnitude estimate.", visible, StringComparison.Ordinal);
+        Assert.Contains("CO₂ is an order-of-magnitude estimate.", visible, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -917,14 +918,14 @@ public sealed partial class RecapReportRendererTests
         var tile = Co2TileOf(html);
 
         // An amount keeps its unit when a narrow tile wraps the range.
-        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(html, "CO2 estimate"));
+        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(html, "CO₂ estimate"));
         Assert.Contains("from the I/O proxy, uncertainty ×/÷10", tile, StringComparison.Ordinal);
         Assert.Contains("previous week 1\u00a0kg to 50\u00a0kg (stable)", tile, StringComparison.Ordinal);
-        Assert.Contains("title=\"400 g to 20 kg CO2e, estimate, from the I/O proxy", html, StringComparison.Ordinal);
+        Assert.Contains("title=\"400 g to 20 kg CO&#x2082;e, estimate, from the I/O proxy", html, StringComparison.Ordinal);
         var french = Co2TileOf(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)),
-            "Estimation CO2");
+            "Estimation CO₂");
         Assert.Equal("400\u00a0g à 20\u00a0kg",
-            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
+            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO₂"));
         Assert.Contains("1\u00a0kg à 50\u00a0kg (stable)", french, StringComparison.Ordinal);
     }
 
@@ -1033,10 +1034,10 @@ public sealed partial class RecapReportRendererTests
         var html = Html(snapshot);
         var tile = Co2TileOf(html);
         var french = Co2TileOf(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)),
-            "Estimation CO2");
+            "Estimation CO₂");
 
         Assert.Contains("partial estimate, order of magnitude", tile, StringComparison.Ordinal);
-        Assert.Contains("title=\"&lt; 1 g to 50 g CO2e, partial estimate", html, StringComparison.Ordinal);
+        Assert.Contains("title=\"&lt; 1 g to 50 g CO&#x2082;e, partial estimate", html, StringComparison.Ordinal);
         Assert.Contains("estimation partielle, ordre de grandeur", french, StringComparison.Ordinal);
         // "<" stays with its amount, and the connector is set apart from the bounds.
         Assert.Contains("<\u00a01\u00a0g", tile, StringComparison.Ordinal);
@@ -1052,24 +1053,24 @@ public sealed partial class RecapReportRendererTests
         var snapshot = RecapSnapshots.Distinctive();
         snapshot = snapshot with { Tiles = snapshot.Tiles with { Co2LowGrams = 400, Co2HighGrams = 20000 } };
 
-        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(Html(snapshot), "CO2 estimate"));
+        Assert.Equal("400\u00a0g to 20\u00a0kg", Co2FigureText(Html(snapshot), "CO₂ estimate"));
         Assert.Equal("400\u00a0g à 20\u00a0kg",
-            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO2"));
+            Co2FigureText(Encoding.UTF8.GetString(RecapReportRenderer.Render(snapshot, HubLang.Fr)), "Estimation CO₂"));
     }
 
     // The tile figure's text content as a screen reader or a copy gets it: tags dropped, nothing added.
     private static string Co2FigureText(string html, string label)
     {
-        var tile = html.IndexOf("<span class=\"tile-label\">" + label, StringComparison.Ordinal);
+        var tile = html.IndexOf("<span class=\"tile-label\">" + HtmlEncoder.Default.Encode(label), StringComparison.Ordinal);
         var from = html.IndexOf('>', html.IndexOf("<span class=\"tile-value\"", tile, StringComparison.Ordinal)) + 1;
         var to = html.IndexOf("<span class=\"tile-unit\">", from, StringComparison.Ordinal);
         return WebUtility.HtmlDecode(Tag().Replace(html[from..to], "")).Trim();
     }
 
     // The visible text of the CO2 tile alone.
-    private static string Co2TileOf(string html, string label = "CO2 estimate")
+    private static string Co2TileOf(string html, string label = "CO₂ estimate")
     {
-        var from = html.IndexOf("<span class=\"tile-label\">" + label, StringComparison.Ordinal);
+        var from = html.IndexOf("<span class=\"tile-label\">" + HtmlEncoder.Default.Encode(label), StringComparison.Ordinal);
         return Visible(html[from..html.IndexOf("</div>", from, StringComparison.Ordinal)]);
     }
 

@@ -2,6 +2,23 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [0.29.7] - 2027-01-02
+
+### Changed
+
+- The image ships perf-sentinel `0.58.5` as its analysis engine, repinned by digest from `0.58.4`. `config/supply-chain.json` carries the same digest as the `Dockerfile`. The HTML reports an analysis returns are easier to read, and their figures do not change.
+- "CO2" reads "CO₂" in the launcher, the recap reports, the recap mails and the Jira tickets.
+- The example Grafana dashboard is titled "Perf Sentinel Hub overview", and its panel descriptions say in two or three plain sentences what a panel shows and what to do.
+- The "//" in front of section labels is gone from the launcher, the recap reports and the device page, and the label above each page title with it. It repeated the tab or the title.
+- The top bar holds on one row from about 1280 pixels up, where it took two below about 1780. "Guide" and the language become round buttons there.
+- On Sources, Health comes right after the name, so a phone shows it without scrolling the table.
+- Incidents and Correlations open on plainer sentences, and the guide with them.
+
+### Fixed
+
+- The figures of a withdrawn disclosure are readable again. Their card was faded under 3:1.
+- A source the Hub has not read yet shows a grey ring and "not yet observed", on both Sources and New analysis. It wore the green of a healthy source, and New analysis called it reachable.
+
 ## [0.29.6] - 2026-12-29
 
 ### Changed

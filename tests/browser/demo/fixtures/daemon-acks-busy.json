@@ -4,8 +4,8 @@
     "signature": "n_plus_one_http:order-svc:POST__api_orders_42_submit:cd80e7e97cf84255958943efe281962e",
     "by": "cache-guild@example.com",
     "reason": "Known, the read-through cache lands in front of it.",
-    "at": "2026-12-29T11:22:45.920425Z",
-    "expires_at": "2027-12-29T11:22:45Z",
+    "at": "2027-01-02T14:43:39.757217Z",
+    "expires_at": "2028-01-02T14:43:39Z",
     "source": "daemon"
   }
 ]

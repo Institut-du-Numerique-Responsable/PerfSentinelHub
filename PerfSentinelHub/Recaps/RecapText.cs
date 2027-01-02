@@ -82,7 +82,7 @@ public static class RecapText
 
         // A nonzero estimate never rounds to zero; "at least" would contradict "< 1 g".
         return (sourcesWithoutCoefficient > 0 && !figure.StartsWith('<') ? T(lang, "recap.co2.lead") : "", figure,
-            "CO2e");
+            "CO₂e");
     }
 
     // "< 1 g" already says it is rounded; any other single amount takes the "~".

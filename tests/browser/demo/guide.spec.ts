@@ -631,20 +631,20 @@ test("an unfolded daemon row adds its gauges to the Sources walk", async ({page}
 
 test("the Incidents walk asks to unfold a row", async ({page}) => {
     await openOn(page, "/#/incidents", '[data-guide="incidents.table"]');
-    await goTo(page, "What was already burning");
+    await goTo(page, "The findings already active");
     expect(await framed(page, ["incidents.row"])).toBe(true);
     await expect(card(page).locator("#guide-body")).toContainText("Unfold a row, then open the guide again");
     await page.keyboard.press("Escape");
     await screenGuide(page);
     expect(await walkTitles(page)).toEqual(["Incidents the daemons recorded", "Narrow the list", "One row per incident",
-        "Capture", "What was already burning", "When each daemon was read",
+        "Capture", "The findings already active", "When each daemon was read",
         "You can link an incident to what came before it"]);
 });
 
 test("an incident unfolded before the guide is read, and refolded it is skipped", async ({page}) => {
     await unfold(page, "/#/incidents", "incidents.panel");
     await openHere(page, '[data-guide="incidents.panel"]');
-    await goTo(page, "What was already burning");
+    await goTo(page, "The findings already active");
     await expect(card(page).locator("#guide-body")).not.toContainText("Unfold a row");
     await goTo(page, "An unfolded incident");
     expect(await framed(page, ["incidents.panel"])).toBe(true);
@@ -657,7 +657,7 @@ test("an incident unfolded before the guide is read, and refolded it is skipped"
 
 test("the Correlations walk says a pair is no cause, and an unfolded pair reads its episodes", async ({page}) => {
     await openOn(page, "/#/correlations", '[data-guide="correlations.table"]');
-    expect(await walkTitles(page)).toEqual(["Findings that keep following each other", "A correlation is not a cause",
+    expect(await walkTitles(page)).toEqual(["Findings that fire one after the other", "A correlation is not a cause",
         "Narrow the list", "One row per pair", "Unfold a pair", "Where the pairs come from", "You can read a correlation"]);
     await unfold(page, "/#/correlations", "correlations.panel");
     await openHere(page, '[data-guide="correlations.panel"]');
