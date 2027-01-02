@@ -2621,39 +2621,39 @@ test("a recap's freshness says the time alone on the same day and the day too ot
 test("the carbon figure says it is an estimate and what it lacks", () => {
     assert.equal(PSL.co2Text(null, 0, "no_coefficient"), "— no coefficient from the engine");
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io"), "— no avoidable I/O");
-    assert.equal(PSL.co2Text(300, 0, null), "~300 g CO2e, estimate");
-    assert.equal(PSL.co2Text(2000, 1, null), "at least ~2 kg CO2e, estimate, 1 source without a coefficient");
-    assert.equal(PSL.co2Text(2000, 3, null), "at least ~2 kg CO2e, estimate, 3 sources without a coefficient");
-    assert.equal(PSL.co2Text(0, 0, null), "~0 g CO2e, estimate");
-    assert.equal(PSL.co2Text(0.0002, 0, null), "< 1 g CO2e, estimate", "a nonzero estimate never reads zero");
-    assert.equal(PSL.co2Text(0.4, 1, null), "< 1 g CO2e, partial estimate, 1 source without a coefficient");
-    assert.equal(PSL.co2Text(0.5, 0, null), "< 1 g CO2e, estimate");
-    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000), "100 g to 5 kg CO2e, estimate");
-    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 0.4, 3), "< 1 g to 3 g CO2e, estimate");
+    assert.equal(PSL.co2Text(300, 0, null), "~300 g CO₂e, estimate");
+    assert.equal(PSL.co2Text(2000, 1, null), "at least ~2 kg CO₂e, estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(2000, 3, null), "at least ~2 kg CO₂e, estimate, 3 sources without a coefficient");
+    assert.equal(PSL.co2Text(0, 0, null), "~0 g CO₂e, estimate");
+    assert.equal(PSL.co2Text(0.0002, 0, null), "< 1 g CO₂e, estimate", "a nonzero estimate never reads zero");
+    assert.equal(PSL.co2Text(0.4, 1, null), "< 1 g CO₂e, partial estimate, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(0.5, 0, null), "< 1 g CO₂e, estimate");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000), "100 g to 5 kg CO₂e, estimate");
+    assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 0.4, 3), "< 1 g to 3 g CO₂e, estimate");
     assert.equal(PSL.co2Text(2000, 1, null, undefined, undefined, 400, 20000),
-        "at least 400 g to 20 kg CO2e, estimate, 1 source without a coefficient");
+        "at least 400 g to 20 kg CO₂e, estimate, 1 source without a coefficient");
     assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000, 'proxy'),
-        "100 g to 5 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10");
+        "100 g to 5 kg CO₂e, estimate, from the I/O proxy, uncertainty ×/÷10");
     assert.equal(PSL.co2Text(500, 0, null, undefined, undefined, 100, 5000, 'mixed'),
-        "100 g to 5 kg CO2e, estimate, energy from mixed sources");
-    assert.equal(PSL.co2Text(0.5, 0, null, undefined, undefined, 0.2, 0.9), "< 1 g CO2e, estimate");
+        "100 g to 5 kg CO₂e, estimate, energy from mixed sources");
+    assert.equal(PSL.co2Text(0.5, 0, null, undefined, undefined, 0.2, 0.9), "< 1 g CO₂e, estimate");
     // "at least" would contradict a range that starts under a gram; the tail still says partial.
     assert.equal(PSL.co2Text(5, 1, null, undefined, undefined, 0.5, 50),
-        "< 1 g to 50 g CO2e, partial estimate, 1 source without a coefficient");
+        "< 1 g to 50 g CO₂e, partial estimate, 1 source without a coefficient");
     assert.equal(PSL.co2Text(0.5, 1, null, undefined, undefined, 0.2, 5),
-        "< 1 g to 5 g CO2e, partial estimate, 1 source without a coefficient");
+        "< 1 g to 5 g CO₂e, partial estimate, 1 source without a coefficient");
     // A range whose bounds print alike reads as the single figure, approximate.
-    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, 299.6, 300.4), "~300 g CO2e, estimate");
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, 299.6, 300.4), "~300 g CO₂e, estimate");
     assert.equal(PSL.co2Text(2000, 1, null, undefined, undefined, 400, 20000, 'proxy'),
-        "at least 400 g to 20 kg CO2e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient");
-    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null), "~300 g CO2e, estimate");
+        "at least 400 g to 20 kg CO₂e, estimate, from the I/O proxy, uncertainty ×/÷10, 1 source without a coefficient");
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null), "~300 g CO₂e, estimate");
     // A basis qualifies a range, so a figure without one never carries it.
-    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null, 'proxy'), "~300 g CO2e, estimate");
+    assert.equal(PSL.co2Text(300, 0, null, undefined, undefined, null, null, 'proxy'), "~300 g CO₂e, estimate");
     assert.deepEqual(PSL.co2Parts(2000, 1, null, undefined, 400, 20000),
-        {lead: "at least", figure: "400 g to 20 kg", unit: "CO2e"});
-    assert.deepEqual(PSL.co2Parts(0.4, 1, null), {lead: "", figure: "< 1 g", unit: "CO2e"});
-    assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "at least", figure: "~2 kg", unit: "CO2e"});
-    assert.deepEqual(PSL.co2Parts(300, 0, null), {lead: "", figure: "~300 g", unit: "CO2e"});
+        {lead: "at least", figure: "400 g to 20 kg", unit: "CO₂e"});
+    assert.deepEqual(PSL.co2Parts(0.4, 1, null), {lead: "", figure: "< 1 g", unit: "CO₂e"});
+    assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "at least", figure: "~2 kg", unit: "CO₂e"});
+    assert.deepEqual(PSL.co2Parts(300, 0, null), {lead: "", figure: "~300 g", unit: "CO₂e"});
     assert.deepEqual(PSL.co2Parts(null, 0, "no_avoidable_io"), {lead: "", figure: "—", unit: "no avoidable I/O"});
 });
 
@@ -2813,11 +2813,11 @@ test("Management_text_matches_the_launcher_helpers", () => {
     assert.equal(PSL.notesText(["sampling", "shed"], 0.5, "pilotage"),
         "Note: only part of the traffic was looked at (rate 0.5), some activity was dropped under load");
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage"),
-        "at least ~2 kg CO2e, estimate, part of the activity has no CO2 estimate");
-    assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"), "< 1 g CO2e, partial estimate, part of the activity has no CO2 estimate");
-    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g to 50 g CO2e, partial estimate, "
-        + "combines figures obtained in different ways, part of the activity has no CO2 estimate");
-    assert.equal(PSL.co2Text(300, 0, null, "pilotage"), "~300 g CO2e, estimate");
+        "at least ~2 kg CO₂e, estimate, part of the activity has no CO₂ estimate");
+    assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"), "< 1 g CO₂e, partial estimate, part of the activity has no CO₂ estimate");
+    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g to 50 g CO₂e, partial estimate, "
+        + "combines figures obtained in different ways, part of the activity has no CO₂ estimate");
+    assert.equal(PSL.co2Text(300, 0, null, "pilotage"), "~300 g CO₂e, estimate");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient", "pilotage"), "\u2014 not available");
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io", "pilotage"), "\u2014 not available");
     assert.deepEqual(PSL.co2Parts(null, 0, "no_coefficient", "pilotage"), {
@@ -2825,20 +2825,20 @@ test("Management_text_matches_the_launcher_helpers", () => {
         figure: "\u2014",
         unit: "not available"
     });
-    assert.equal(PSL.co2Tail(1, "pilotage"), ", part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Tail(1, "pilotage"), ", part of the activity has no CO₂ estimate");
     assert.equal(PSL.co2Tail(2, "tech"), ", 2 sources without a coefficient");
     assert.equal(PSL.co2Tail(1, "tech"), ", 1 source without a coefficient");
     assert.equal(PSL.co2Tail(2, "tech", 3), ", 2 sources without a coefficient on 3 days");
     assert.equal(PSL.co2Tail(1, "tech", 1), ", 1 source without a coefficient on 1 day");
-    assert.equal(PSL.co2Tail(1, "pilotage", 2), ", part of the activity has no CO2 estimate");
+    assert.equal(PSL.co2Tail(1, "pilotage", 2), ", part of the activity has no CO₂ estimate");
     assert.equal(PSL.co2Tail(0, "tech", undefined, 100, 5000, "mixed"), ", energy from mixed sources");
     // A basis qualifies a range, so the tail drops it when no range is shown.
     assert.equal(PSL.co2Tail(0, "tech", undefined, null, null, "mixed"), "");
     assert.equal(PSL.co2Tail(1, "pilotage", undefined, 100, 5000, "proxy"),
-        ", from operation counts, hence the wide range, part of the activity has no CO2 estimate");
+        ", from operation counts, hence the wide range, part of the activity has no CO₂ estimate");
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
-        "at least 400 g to 20 kg CO2e, estimate, from operation counts, hence the wide range, "
-        + "part of the activity has no CO2 estimate");
+        "at least 400 g to 20 kg CO₂e, estimate, from operation counts, hence the wide range, "
+        + "part of the activity has no CO₂ estimate");
     // The previous period: its own range, then the unrounded comparison when both totals are whole.
     assert.equal(PSL.co2Previous(null, null, null, "flat", 0.01), null);
     assert.equal(PSL.co2Previous(1000, null, null, null, null), "~1 kg");
@@ -4096,7 +4096,7 @@ techTest("the avoidable I/O step carries the tile's figure, its dash and its gap
     assert.ok(!text(techSteps().io).includes(says.truncated));
 });
 
-techTest("the CO2 step counts the sources without a coefficient, or gives the reason there is none", (says) => {
+techTest("the CO₂ step counts the sources without a coefficient, or gives the reason there is none", (says) => {
     const whole = text(techSteps().co2);
     assert.ok(whole.includes(says.magnitude) && !whole.includes(says.atLeastOne) && !whole.includes(says.atLeastMany));
     assert.ok(text(techSteps({tiles: {co2_sources_without_coefficient: 1}}).co2).includes(says.atLeastOne));

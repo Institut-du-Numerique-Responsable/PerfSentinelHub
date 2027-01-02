@@ -921,35 +921,35 @@ test("Management_help_carries_no_technical_word, in French", () => inLang("fr", 
 
 // Every French string below is pinned in RecapTextTests too, so a frozen report and the #/recap screen read alike.
 test("the recap's figures and words read in the shown language", () => inLang("fr", () => {
-    assert.equal(PSL.co2Text(2000, 1, null), "au moins ~2 kg CO2e, estimation, 1 source sans coefficient");
-    assert.equal(PSL.co2Text(2500, 2, null), "au moins ~2,5 kg CO2e, estimation, 2 sources sans coefficient");
+    assert.equal(PSL.co2Text(2000, 1, null), "au moins ~2 kg CO₂e, estimation, 1 source sans coefficient");
+    assert.equal(PSL.co2Text(2500, 2, null), "au moins ~2,5 kg CO₂e, estimation, 2 sources sans coefficient");
     assert.equal(PSL.co2Tail(2, "tech", 3), ", 2 sources sans coefficient sur 3 jours");
     assert.equal(PSL.co2Tail(1, "tech", 1), ", 1 source sans coefficient sur 1 jour");
-    assert.equal(PSL.co2Text(1234567, 0, null), "~1 230 kg CO2e, estimation");
-    assert.equal(PSL.co2Text(999.5, 0, null), "~1 000 g CO2e, estimation");
+    assert.equal(PSL.co2Text(1234567, 0, null), "~1 230 kg CO₂e, estimation");
+    assert.equal(PSL.co2Text(999.5, 0, null), "~1 000 g CO₂e, estimation");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient"), "— aucun coefficient du moteur");
     assert.equal(PSL.co2Text(null, 0, "no_avoidable_io"), "— aucune I/O évitable");
     assert.equal(PSL.co2Text(null, 0, "no_coefficient", "pilotage"), "— non disponible");
     assert.equal(PSL.co2Text(0.4, 2, null, "pilotage"),
-        "< 1 g CO2e, estimation partielle, une partie de l'activité n'a pas d'estimation CO2");
-    assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "au moins", figure: "~2 kg", unit: "CO2e"});
+        "< 1 g CO₂e, estimation partielle, une partie de l'activité n'a pas d'estimation CO₂");
+    assert.deepEqual(PSL.co2Parts(2000, 1, null), {lead: "au moins", figure: "~2 kg", unit: "CO₂e"});
     assert.equal(PSL.co2Text(500, 0, null, "tech", undefined, 100, 5000, "proxy"),
-        "100 g à 5 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10");
+        "100 g à 5 kg CO₂e, estimation, calculée au proxy d'E/S, incertitude ×/÷10");
     const pilotage = PSL.co2Text(500, 0, null, "pilotage", undefined, 100, 5000, "proxy");
-    assert.equal(pilotage, "100 g à 5 kg CO2e, estimation, calculée à partir du nombre d'opérations, "
+    assert.equal(pilotage, "100 g à 5 kg CO₂e, estimation, calculée à partir du nombre d'opérations, "
         + "d'où une plage aussi large");
     assert.doesNotMatch(pilotage, /proxy|E\/S/);
     assert.equal(PSL.co2Text(5, 1, null, "tech", undefined, 0.5, 50),
-        "< 1 g à 50 g CO2e, estimation partielle, 1 source sans coefficient");
-    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g à 50 g CO2e, estimation "
-        + "partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO2");
+        "< 1 g à 50 g CO₂e, estimation partielle, 1 source sans coefficient");
+    assert.equal(PSL.co2Text(5, 1, null, "pilotage", undefined, 0.5, 50, "mixed"), "< 1 g à 50 g CO₂e, estimation "
+        + "partielle, combine des chiffres obtenus de façons différentes, une partie de l'activité n'a pas d'estimation CO₂");
     assert.equal(PSL.co2Text(2000000, 0, null, "tech", undefined, 1234567, 12345678),
-        "1\u202f230 kg à 12\u202f300 kg CO2e, estimation");
+        "1\u202f230 kg à 12\u202f300 kg CO₂e, estimation");
     assert.equal(PSL.co2Text(2000, 1, null, "tech", undefined, 400, 20000, "proxy"),
-        "au moins 400 g à 20 kg CO2e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient");
+        "au moins 400 g à 20 kg CO₂e, estimation, calculée au proxy d'E/S, incertitude ×/÷10, 1 source sans coefficient");
     assert.equal(PSL.co2Text(2000, 1, null, "pilotage", undefined, 400, 20000, "proxy"),
-        "au moins 400 g à 20 kg CO2e, estimation, calculée à partir du nombre d'opérations, "
-        + "d'où une plage aussi large, une partie de l'activité n'a pas d'estimation CO2");
+        "au moins 400 g à 20 kg CO₂e, estimation, calculée à partir du nombre d'opérations, "
+        + "d'où une plage aussi large, une partie de l'activité n'a pas d'estimation CO₂");
     assert.equal(PSL.trendText("up", 0.35), "+35 %");
     assert.equal(PSL.trendText("down", -0.2), "-20 %");
     assert.equal(PSL.trendText("down", -0.004), "0 %");

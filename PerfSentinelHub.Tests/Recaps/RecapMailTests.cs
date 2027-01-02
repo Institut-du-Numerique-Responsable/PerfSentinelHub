@@ -81,7 +81,7 @@ public sealed class RecapMailTests
                 "Recap \"weekly-shop\" for 2026-10-19 to 2026-10-25.",
                 "The management view is attached. Open it in a browser; it needs no network.",
                 $"Engineering view, after signing in to the Hub: https://hub.example/recaps/{Id}/tech.html",
-                "Figures are frozen at generation. CO2 is an order-of-magnitude estimate."
+                "Figures are frozen at generation. CO₂ is an order-of-magnitude estimate."
             ],
             Lines(mail));
     }
@@ -211,7 +211,7 @@ public sealed class RecapMailTests
                 + "n'est donc pas exacte.",
                 "Le rapport Pilotage est en pièce jointe. Ouvrez-le dans un navigateur, il fonctionne sans réseau.",
                 $"Vue Technique, après connexion au Hub\u00a0: https://hub.example/recaps/{Id}/tech.html",
-                "Les chiffres sont figés au moment où le rapport est produit. Le CO2 est une estimation, un ordre "
+                "Les chiffres sont figés au moment où le rapport est produit. Le CO₂ est une estimation, un ordre "
                 + "de grandeur."
             ],
             Lines(mail));
@@ -252,7 +252,7 @@ public sealed class RecapMailTests
                 "Recap \"weekly-shop\" for 2026-10-19 to 2026-10-25.",
                 "The management view is attached. Open it in a browser; it needs no network.",
                 $"Engineering view, after signing in to the Hub: https://hub.example/recaps/{Id}/tech.html?lang=en",
-                "Figures are frozen at generation. CO2 is an order-of-magnitude estimate."
+                "Figures are frozen at generation. CO₂ is an order-of-magnitude estimate."
             ],
             Lines(mail));
         var html = new StreamReader(Assert.Single(mail.Attachments).ContentStream, Encoding.UTF8).ReadToEnd();

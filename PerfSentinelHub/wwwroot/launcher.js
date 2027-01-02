@@ -3445,7 +3445,7 @@
         return {
             lead: sourcesWithoutCoefficient > 0 && !figure.startsWith('<') ? t('recap.co2.lead') : '',
             figure,
-            unit: 'CO2e'
+            unit: 'CO₂e'
         };
     }
 
