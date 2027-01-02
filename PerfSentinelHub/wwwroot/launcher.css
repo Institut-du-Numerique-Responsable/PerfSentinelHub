@@ -1272,6 +1272,16 @@ a.shell-identity[aria-current="page"] {
     color: var(--crit-fg);
 }
 
+/* Not read yet: a ring, so the state does not rest on the grey alone. */
+.health[data-health="unknown"] {
+    color: var(--text-3);
+}
+
+.health[data-health="unknown"] .health-dot {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
 .skew-pill {
     display: inline-block;
     margin-left: 7px;

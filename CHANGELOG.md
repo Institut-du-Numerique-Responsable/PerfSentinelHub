@@ -9,6 +9,10 @@ All notable changes to PerfSentinelHub are recorded here.
 - "CO2" reads "CO₂" in the launcher, the recap reports, the recap mails and the Jira tickets.
 - The example Grafana dashboard is titled "Perf Sentinel Hub overview".
 
+### Fixed
+
+- A source the Hub has not read yet shows a grey ring and "not yet observed", on both Sources and New analysis. It wore the green of a healthy source, and New analysis called it reachable.
+
 ## [0.29.6] - 2026-12-29
 
 ### Changed

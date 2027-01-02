@@ -2043,7 +2043,7 @@ test("a source minting signatures is flagged while it answers", () => {
         {tone: "warn", text: "9000 new signatures in the last hour"});
     assert.deepEqual(PSL.sourceHealth(up, 1), {tone: "ok", text: "reachable"});
     assert.deepEqual(PSL.sourceHealth({reachable: true, last_attempt_ms: null}, 1),
-        {tone: "ok", text: "not yet observed"});
+        {tone: "unknown", text: "not yet observed"});
 });
 
 test("only a 404 makes a run unknown, any other failure is asked again", () => {

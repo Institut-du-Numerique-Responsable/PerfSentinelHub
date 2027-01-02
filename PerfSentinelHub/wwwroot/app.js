@@ -3973,14 +3973,7 @@
         const now = Date.now();
         const line1 = el('div', {class: 'source-line'}, [
             el('span', {class: 'source-name', text: source.name}),
-            el('span', {class: 'health', 'data-health': source.reachable ? 'ok' : 'crit'}, [
-                el('span', {class: 'health-dot'}),
-                el('span', {
-                    text: source.reachable
-                        ? t('health.reachable')
-                        : t('health.unreachable', {duration: PSL.dur(now - source.unreachable_since_ms)})
-                })
-            ])
+            healthCell(source, now)
         ]);
 
         const metaId = 'source-meta-' + (++sourceMetaCount);
