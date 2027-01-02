@@ -2,6 +2,13 @@
 
 All notable changes to PerfSentinelHub are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- "CO2" reads "CO₂" in the launcher, the recap reports, the recap mails and the Jira tickets.
+- The example Grafana dashboard is titled "Perf Sentinel Hub overview".
+
 ## [0.29.6] - 2026-12-29
 
 ### Changed
