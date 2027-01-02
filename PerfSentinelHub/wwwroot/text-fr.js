@@ -1049,8 +1049,8 @@
         'incidents.capture_word.partial': 'partielle',
         'incidents.capture_word.empty': 'vide',
         'incidents.title': 'Les incidents enregistrés par les daemons',
-        'incidents.sub': 'Ce qui brûlait déjà quand votre système d\'alerte a signalé un redémarrage, un OOM kill ou '
-            + 'un déploiement\u00a0: chaque ligne porte les findings que son daemon a figés dans les minutes '
+        'incidents.sub': 'Les findings déjà actifs quand votre système d\'alerte a signalé un redémarrage, un OOM kill ou '
+            + 'un déploiement\u00a0: chaque ligne porte ceux que son daemon a figés dans les minutes '
             + 'précédentes. ',
         'incidents.help': 'Le daemon est l\'auteur\u00a0: le Hub copie son enregistrement, ne recalcule rien, et '
             + 'garde la copie après que l\'anneau du daemon l\'a laissée partir. Ouvrir cet écran lit chaque daemon, '
@@ -1174,9 +1174,9 @@
         'correlations.col.incidents': 'Incidents',
         'correlations.approximate': 'Le dernier test de cette paire était approximatif\u00a0: ses hypothèses sont forcées.',
         'correlations.overline': 'corrélations',
-        'correlations.title': 'Des findings qui se suivent sans cesse',
-        'correlations.sub': 'Chaque paire est un finding qui, encore et encore, se déclenche quelques secondes après '
-            + 'un autre. Ses périodes d\'activité restent ici après que le daemon les a oubliées. ',
+        'correlations.title': 'Des findings qui se déclenchent à la suite',
+        'correlations.sub': 'Chaque paire est un finding qui se déclenche régulièrement quelques secondes après '
+            + 'un autre. Ses périodes d\'activité restent ici quand le daemon ne les a plus en mémoire. ',
         'correlations.help': 'Un daemon où `[daemon.correlation]` est activé et `[daemon.hub_export]` configuré '
             + 'pousse chaque période où une paire reste active sous forme d\'épisode, et le clôt une fois que la '
             + 'paire ne s\'est plus produite ensemble pendant son intervalle, dix minutes par défaut. Le Hub garde '
@@ -2378,7 +2378,7 @@
         'guide.incidents.table.body': 'Début et Fin sont les horodatages du système d\'alerte, relayés par le daemon. « Toujours ouvert » : l\'alerte n\'a pas encore envoyé de fin.',
         'guide.incidents.capture.title': 'Capture',
         'guide.incidents.capture.body': 'Jusqu\'où l\'anneau du daemon remontait quand l\'incident a été figé. Complète : ce qui est ici est ce qui s\'est déclenché. Partielle : les findings du début de la fenêtre manquent, et l\'archive du daemon les contient peut-être encore. Vide : l\'anneau ne contenait rien.',
-        'guide.incidents.row.title': 'Ce qui brûlait déjà',
+        'guide.incidents.row.title': 'Les findings déjà actifs',
         'guide.incidents.row.body': 'Le nom du service déplie la ligne sur les findings que le daemon a figés. D\'après sa première détection, chacun est placé « avant l\'incident » ou après lui : « après le redémarrage » pour un redémarrage ou un OOM kill, « après le déploiement » pour un déploiement, « après l\'incident » sinon.',
         'guide.incidents.row.window': 'Un finding horodaté après l\'incident appartient au remplaçant, pas à l\'instance tombée.',
         'guide.incidents.panel.title': 'Un incident déplié',
@@ -2397,13 +2397,13 @@
         'guide.incidents.copy.title': 'Quand chaque daemon a été lu',
         'guide.incidents.copy.body': 'Une ligne par daemon dit quand sa copie a été lue, ou qu\'elle ne l\'a jamais été : une flotte calme ne se lit pas comme une copie périmée.',
         'guide.incidents.end.title': 'Vous savez relier un incident à ce qui le précédait',
-        'guide.incidents.end.body': 'Quand l\'incident a-t-il commencé, et sur quel service ? La capture couvre-t-elle toute la fenêtre ? Quels findings brûlaient déjà avant lui ?',
+        'guide.incidents.end.body': 'Quand l\'incident a-t-il commencé, et sur quel service ? La capture couvre-t-elle toute la fenêtre ? Quels findings étaient déjà actifs avant lui ?',
         'guide.correlations.wait.title': 'Lecture des corrélations',
         'guide.correlations.wait.body': 'Le guide commencera quand les paires seront là.',
         'guide.correlations.failed.title': 'Le Hub n\'a pas renvoyé les corrélations',
         'guide.correlations.failed.body': 'C\'est le Hub lui-même, pas un daemon.',
-        'guide.correlations.intro.title': 'Des findings qui se suivent sans cesse',
-        'guide.correlations.intro.body': 'Chaque paire est un finding qui, encore et encore, se déclenche quelques secondes après un autre. Le Hub garde ce que les daemons lui poussent et ne recalcule rien.',
+        'guide.correlations.intro.title': 'Des findings qui se déclenchent à la suite',
+        'guide.correlations.intro.body': 'Chaque paire est un finding qui se déclenche régulièrement quelques secondes après un autre. Le Hub garde ce que les daemons lui poussent et ne recalcule rien.',
         'guide.correlations.cause.title': 'Une corrélation n\'est pas une cause',
         'guide.correlations.cause.body': 'Deux findings corrélés se suivent souvent dans le délai réglé. Cela ne veut pas dire que l\'un provoque l\'autre.',
         'guide.correlations.filters.title': 'Resserrer la liste',

@@ -989,8 +989,8 @@
         'incidents.capture_word.partial': 'partial',
         'incidents.capture_word.empty': 'empty',
         'incidents.title': 'Incidents the daemons recorded',
-        'incidents.sub': 'What was already burning when your alerting posted a restart, an OOM kill or a deploy: '
-            + 'each row carries the findings its daemon froze from the minutes before. ',
+        'incidents.sub': 'The findings already active when your alerting posted a restart, an OOM kill or a deploy: '
+            + 'each row carries those its daemon froze from the minutes before. ',
         'incidents.help': 'The daemon is the author: the Hub copies its record, re-derives nothing, and keeps the '
             + 'copy after the daemon\'s own ring has let it go. Opening this screen reads every daemon, so the rows '
             + 'are what the fleet holds now, and under the table is when each one was last read. A deploy is posted '
@@ -1112,9 +1112,9 @@
         'correlations.col.incidents': 'Incidents',
         'correlations.approximate': 'The latest test of this pair was approximate: its assumptions are stretched.',
         'correlations.overline': 'correlations',
-        'correlations.title': 'Findings that keep following each other',
-        'correlations.sub': 'Each pair is a finding that, again and again, fires within seconds after another one. '
-            + 'Its periods of activity stay here after the daemon forgets them. ',
+        'correlations.title': 'Findings that fire one after the other',
+        'correlations.sub': 'Each pair is a finding that regularly fires within seconds after another one. '
+            + 'Its periods of activity stay here once the daemon no longer holds them. ',
         'correlations.help': 'A daemon with `[daemon.correlation]` on and `[daemon.hub_export]` set pushes each '
             + 'period a pair stays active as an episode, and closes it once the pair has not co-occurred for its '
             + 'gap, ten minutes by default. The Hub keeps what it is pushed and re-derives nothing. An episode whose '
@@ -2304,7 +2304,7 @@
         'guide.incidents.table.body': 'Started and Ended are the alerting\'s timestamps, relayed by the daemon. "Still open": the alert has not sent an end yet.',
         'guide.incidents.capture.title': 'Capture',
         'guide.incidents.capture.body': 'How far back the daemon\'s ring reached when the incident was frozen. Complete: what is here is what fired. Partial: the findings from the start of the window are missing, and the daemon\'s archive may still hold them. Empty: the ring held nothing.',
-        'guide.incidents.row.title': 'What was already burning',
+        'guide.incidents.row.title': 'The findings already active',
         'guide.incidents.row.body': 'The service name unfolds the row onto the findings the daemon froze. From its first detection, each one is placed "before the incident" or after it: "after the restart" for a restart or an OOM kill, "after the deploy" for a deploy, "after the incident" otherwise.',
         'guide.incidents.row.window': 'A finding stamped after the incident belongs to the replacement, not to the instance that went down.',
         'guide.incidents.panel.title': 'An unfolded incident',
@@ -2323,13 +2323,13 @@
         'guide.incidents.copy.title': 'When each daemon was read',
         'guide.incidents.copy.body': 'One line per daemon says when its copy was read, or that it never was: a quiet fleet does not read as a stale copy.',
         'guide.incidents.end.title': 'You can link an incident to what came before it',
-        'guide.incidents.end.body': 'When did the incident start, and on which service? Does the capture cover the whole window? Which findings were already burning before it?',
+        'guide.incidents.end.body': 'When did the incident start, and on which service? Does the capture cover the whole window? Which findings were already active before it?',
         'guide.correlations.wait.title': 'Reading the correlations',
         'guide.correlations.wait.body': 'The guide will start once the pairs are in.',
         'guide.correlations.failed.title': 'The Hub did not return the correlations',
         'guide.correlations.failed.body': 'This is the Hub itself, not a daemon.',
-        'guide.correlations.intro.title': 'Findings that keep following each other',
-        'guide.correlations.intro.body': 'Each pair is a finding that, again and again, fires a few seconds after another one. The Hub keeps what the daemons push to it and computes nothing again.',
+        'guide.correlations.intro.title': 'Findings that fire one after the other',
+        'guide.correlations.intro.body': 'Each pair is a finding that regularly fires a few seconds after another one. The Hub keeps what the daemons push to it and computes nothing again.',
         'guide.correlations.cause.title': 'A correlation is not a cause',
         'guide.correlations.cause.body': 'Two correlated findings often follow each other within the configured lag. That does not mean one causes the other.',
         'guide.correlations.filters.title': 'Narrow the list',

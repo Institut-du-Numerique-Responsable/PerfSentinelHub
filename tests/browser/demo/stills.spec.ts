@@ -44,7 +44,7 @@ test("fleet health", async ({page}, info) => {
 
 test("incidents", async ({page}, info) => {
     await page.goto("/#/incidents");
-    await settled(page, "What was already burning");
+    await settled(page, "The findings already active");
     // A folded row shows none of the findings the daemon froze, which are the
     // point of the screen.
     await page.locator("button.row-toggle").first().click();
@@ -58,7 +58,7 @@ test("incidents", async ({page}, info) => {
 
 test("the window handed to a new analysis", async ({page}, info) => {
     await page.goto("/#/incidents");
-    await settled(page, "What was already burning");
+    await settled(page, "The findings already active");
     // Named on purpose: this row carries both a kind the banner can say and a
     // namespace, which is the pair the sentence is built for.
     await page.locator("button.row-toggle", {hasText: "checkout-svc"}).click();
@@ -132,7 +132,7 @@ test("the rendered report", async ({page}, info) => {
 // The pair whose episodes run through the busy daemon's incidents, unfolded.
 async function openPair(page: Page): Promise<void> {
     await page.goto("/#/correlations");
-    await settled(page, "Findings that keep following each other");
+    await settled(page, "Findings that fire one after the other");
     await page.locator("button.row-toggle", {hasText: "orders-svc"}).click();
     await expect(page.locator(".daemon-detail:not([hidden]) .timeline-strip")).toBeVisible();
 }
@@ -185,7 +185,7 @@ test("correlations open on the pair a link names", async ({page}) => {
     const pairKey = await page.evaluate(() => fetch("/api/correlations?service=orders-svc&limit=1")
         .then((response) => response.json()).then((rows) => rows[0].pair_key as string));
     await page.goto(`/#/correlations?pair_key=${pairKey}`);
-    await settled(page, "Findings that keep following each other");
+    await settled(page, "Findings that fire one after the other");
     await expect(page.locator("button.row-toggle")).toHaveCount(1);
     await expect(page.locator("button.row-toggle")).toHaveAttribute("aria-expanded", "true");
     // Back on every pair, over the 180 days the link widened to: three pairs on two daemons.
@@ -209,7 +209,7 @@ test("correlations on a phone", async ({page}, info) => {
 
 test("correlations during an incident", async ({page}, info) => {
     await page.goto("/#/incidents");
-    await settled(page, "What was already burning");
+    await settled(page, "The findings already active");
     await page.locator("button.row-toggle", {hasText: "checkout-svc"}).click();
     const block = page.locator(".daemon-detail:not([hidden]) .incident-correlations");
     await expect(block.locator("tbody tr")).toHaveCount(1, {timeout: 15_000});
@@ -223,7 +223,7 @@ test("correlations during an incident", async ({page}, info) => {
 
 test("correlations an incident cannot show", async ({page}) => {
     await page.goto("/#/incidents");
-    await settled(page, "What was already burning");
+    await settled(page, "The findings already active");
     await page.locator("button.row-toggle", {hasText: "search-svc"}).click();
     await expect(page.locator(".incident-correlations", {hasText: "No correlation involving search-svc was active in this window."}))
         .toBeVisible({timeout: 15_000});
@@ -234,12 +234,12 @@ test("correlations an incident cannot show", async ({page}) => {
 
 test("correlations open every episode of an incident's pair", async ({page}) => {
     await page.goto("/#/incidents");
-    await settled(page, "What was already burning");
+    await settled(page, "The findings already active");
     await page.locator("button.row-toggle", {hasText: "checkout-svc"}).click();
     await page.locator(".daemon-detail:not([hidden]) .incident-correlations")
         .getByRole("link", {name: "All its episodes"}).click();
     await expect(page).toHaveURL(/#\/correlations\?pair_key=[0-9a-f]{32}$/);
-    await settled(page, "Findings that keep following each other");
+    await settled(page, "Findings that fire one after the other");
     await expect(page.locator("button.row-toggle", {hasText: "orders-svc"})).toHaveAttribute("aria-expanded", "true");
 });
 
