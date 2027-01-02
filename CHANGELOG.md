@@ -8,6 +8,7 @@ All notable changes to PerfSentinelHub are recorded here.
 
 - "CO2" reads "CO₂" in the launcher, the recap reports, the recap mails and the Jira tickets.
 - The example Grafana dashboard is titled "Perf Sentinel Hub overview".
+- The "//" in front of section labels is gone from the launcher, the recap reports and the device page, and the label above each page title with it. It repeated the tab or the title.
 
 ### Fixed
 

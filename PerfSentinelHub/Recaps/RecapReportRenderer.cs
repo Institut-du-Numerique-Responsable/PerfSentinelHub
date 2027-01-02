@@ -105,8 +105,7 @@ public static partial class RecapReportRenderer
         var lang = page.Lang;
         var period = snapshot.Period;
         var previous = snapshot.Previous;
-        html.Append("<header>\n").Append(Overline(page.T("recap.overline")))
-            .Append("<h1>").Append(E(page.T("recap.title"))).Append("</h1>\n")
+        html.Append("<header>\n<h1>").Append(E(page.T("recap.title"))).Append("</h1>\n")
             .Append("<p class=\"period\"><span class=\"period-main\">").Append(E(RecapText.Period(period, lang)))
             .Append("</span><span class=\"period-tz\">UTC</span><span class=\"period-prev\">")
             .Append(E(Against(page, "recap.period.compared.", previous))).Append("</span></p>\n");

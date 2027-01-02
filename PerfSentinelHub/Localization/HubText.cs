@@ -85,7 +85,6 @@ public static class HubText
         ["recap.help.pilotage.prio"] =
             "The problems with the most unnecessary operations come first. A team can name its services and steps in the Hub, so this report speaks its language.",
         ["recap.help.pilotage.moved"] = "\"Gone\" means it was not seen this period: probably fixed, but not proven.",
-        ["recap.overline"] = "// recap",
         ["recap.title"] = "What wastes the most, and what moved",
         ["recap.view.label"] = "Audience",
         ["recap.view.tech"] = "Engineering",
@@ -168,7 +167,7 @@ public static class HubText
         ["recap.confirm.came_back"] = "Came back",
         ["recap.confirm.awaiting"] = "No detection yet, not enough evidence",
         ["recap.confirm.awaiting.pilotage"] = "Not detected since, too early to confirm",
-        ["recap.prio.overline"] = "// priorities",
+        ["recap.prio.overline"] = "priorities",
         ["recap.prio.title"] = "What to fix first",
         ["recap.prio.hint"] = "ranked by {io} over the period",
         ["recap.prio.hint.co2"] = ", CO₂ never ranks",
@@ -218,7 +217,7 @@ public static class HubText
         ["recap.moves.none_closed"] =
             "No day of this period has closed yet, so nothing is compared with the previous one.",
         ["recap.moves.nothing"] = "Nothing moved since the previous period.",
-        ["recap.moves.overline"] = "// movements",
+        ["recap.moves.overline"] = "movements",
         ["recap.plain.n_plus_one_sql"] =
             "For each item on a page, the application fetches the same kind of information again, instead of fetching it all at once.",
         ["recap.plain.n_plus_one_http"] =
@@ -266,7 +265,7 @@ public static class HubText
         ["incident.kind.restart"] = "restart",
         ["incident.kind.deploy"] = "deploy",
         ["incident.kind.other"] = "other",
-        ["recap.incidents.overline"] = "// incidents",
+        ["recap.incidents.overline"] = "incidents",
         ["recap.incidents.title"] = "Incidents",
         ["recap.incidents.tile"] = "This period",
         ["recap.incidents.hint"] = "in the period, once each, whichever source saw them",
@@ -285,7 +284,7 @@ public static class HubText
         ["recap.unnamed"] = "An unnamed step in {service}",
         ["recap.name_it"] = "Name it in the Hub to see it here.",
         ["recap.moves.gone.report"] = "Gone (presumed fixed: not detected this period)",
-        ["recap.help.overline"] = "// help",
+        ["recap.help.overline"] = "help",
         ["recap.help.title"] = "How to read this report",
         ["recap.footer"] = "Frozen on {time}. {view} view. CO₂ is an order-of-magnitude estimate.",
         ["recap.plain.other"] = "The application does work on each action that could be avoided.",
@@ -317,7 +316,6 @@ public static class HubText
         ["signin.throttled"] = "Too many failed attempts. Try again in {seconds} seconds.",
         ["signin.busy"] = "The Hub is busy. Try again in a moment.",
         ["device.title"] = "Perf Sentinel Hub - terminal sign-in",
-        ["device.overline"] = "terminal sign-in",
         ["device.heading"] = "Approve a terminal",
         ["device.intro"] =
             "Enter the code your terminal shows. Only enter a code from a perf-sentinel login you started yourself, just now: approving gives that terminal your access until {until}.",
@@ -429,7 +427,6 @@ public static class HubText
             "Les problèmes qui font le plus d'opérations inutiles passent en premier. Une équipe peut nommer ses applications et ses étapes dans le Hub, pour que ce rapport parle sa langue.",
         ["recap.help.pilotage.moved"] =
             "«\u00a0Disparu\u00a0» veut dire que le problème n'a pas été vu sur cette période\u00a0: probablement corrigé, mais sans preuve.",
-        ["recap.overline"] = "// récap",
         ["recap.title"] = "Ce qui gaspille le plus, et ce qui a bougé",
         ["recap.view.label"] = "Public",
         ["recap.view.tech"] = "Technique",
@@ -513,7 +510,7 @@ public static class HubText
         ["recap.confirm.came_back"] = "Revenu",
         ["recap.confirm.awaiting"] = "Pas de détection pour l'instant, pas encore assez de preuves",
         ["recap.confirm.awaiting.pilotage"] = "Plus détecté depuis, trop tôt pour confirmer",
-        ["recap.prio.overline"] = "// priorités",
+        ["recap.prio.overline"] = "priorités",
         ["recap.prio.title"] = "À corriger en premier",
         ["recap.prio.hint"] = "classés par {io} sur la période",
         ["recap.prio.hint.co2"] = ", le CO₂ ne sert jamais au classement",
@@ -564,7 +561,7 @@ public static class HubText
         ["recap.moves.none_closed"] =
             "Aucun jour de cette période n'est encore clos, donc rien n'est comparé à la période précédente.",
         ["recap.moves.nothing"] = "Rien n'a bougé depuis la période précédente.",
-        ["recap.moves.overline"] = "// mouvements",
+        ["recap.moves.overline"] = "mouvements",
         ["recap.plain.n_plus_one_sql"] =
             "Pour chaque élément d'une page, l'application va de nouveau chercher le même type d'information, au lieu de tout récupérer en une fois.",
         ["recap.plain.n_plus_one_http"] =
@@ -616,7 +613,7 @@ public static class HubText
         ["incident.kind.restart"] = "redémarrage",
         ["incident.kind.deploy"] = "déploiement",
         ["incident.kind.other"] = "autre",
-        ["recap.incidents.overline"] = "// incidents",
+        ["recap.incidents.overline"] = "incidents",
         ["recap.incidents.title"] = "Incidents",
         ["recap.incidents.tile"] = "Sur la période",
         ["recap.incidents.hint"] = "sur la période, comptés une fois chacun, quelle que soit la source qui les a vus",
@@ -635,7 +632,7 @@ public static class HubText
         ["recap.unnamed"] = "Une étape sans nom dans {service}",
         ["recap.name_it"] = "Nommez-la dans le Hub pour la voir ici.",
         ["recap.moves.gone.report"] = "Disparus (présumés corrigés\u00a0: non détectés sur cette période)",
-        ["recap.help.overline"] = "// aide",
+        ["recap.help.overline"] = "aide",
         ["recap.help.title"] = "Comment lire ce rapport",
         ["recap.footer"] = "Figé le {time}. Vue {view}. Le CO₂ est une estimation, un ordre de grandeur.",
         ["recap.plain.other"] = "L'application fait à chaque action un travail qui pourrait être évité.",
@@ -671,7 +668,6 @@ public static class HubText
         ["signin.throttled"] = "Trop de tentatives échouées. Réessayez dans {seconds} secondes.",
         ["signin.busy"] = "Le Hub est occupé. Réessayez dans un instant.",
         ["device.title"] = "Perf Sentinel Hub - connexion d'un terminal",
-        ["device.overline"] = "connexion d'un terminal",
         ["device.heading"] = "Autoriser un terminal",
         ["device.intro"] =
             "Saisissez le code affiché par votre terminal. Ne saisissez qu'un code issu d'un perf-sentinel login que vous venez de lancer vous-même\u00a0: l'autoriser donne à ce terminal votre accès jusqu'à {until}.",
