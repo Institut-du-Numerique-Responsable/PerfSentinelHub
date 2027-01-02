@@ -7,9 +7,8 @@ All notable changes to PerfSentinelHub are recorded here.
 ### Changed
 
 - "CO2" reads "CO₂" in the launcher, the recap reports, the recap mails and the Jira tickets.
-- The example Grafana dashboard is titled "Perf Sentinel Hub overview".
+- The example Grafana dashboard is titled "Perf Sentinel Hub overview", and its panel descriptions say in two or three plain sentences what a panel shows and what to do.
 - The "//" in front of section labels is gone from the launcher, the recap reports and the device page, and the label above each page title with it. It repeated the tab or the title.
-
 - The top bar holds on one row from about 1280 pixels up, where it took two below about 1780. "Guide" and the language become round buttons there.
 - On Sources, Health comes right after the name, so a phone shows it without scrolling the table.
 - Incidents and Correlations open on plainer sentences, and the guide with them.
