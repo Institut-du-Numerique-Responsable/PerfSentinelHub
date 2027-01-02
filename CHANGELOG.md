@@ -10,8 +10,13 @@ All notable changes to PerfSentinelHub are recorded here.
 - The example Grafana dashboard is titled "Perf Sentinel Hub overview".
 - The "//" in front of section labels is gone from the launcher, the recap reports and the device page, and the label above each page title with it. It repeated the tab or the title.
 
+- The top bar holds on one row from about 1280 pixels up, where it took two below about 1780. "Guide" and the language become round buttons there.
+- On Sources, Health comes right after the name, so a phone shows it without scrolling the table.
+- Incidents and Correlations open on plainer sentences, and the guide with them.
+
 ### Fixed
 
+- The figures of a withdrawn disclosure are readable again. Their card was faded under 3:1.
 - A source the Hub has not read yet shows a grey ring and "not yet observed", on both Sources and New analysis. It wore the green of a healthy source, and New analysis called it reachable.
 
 ## [0.29.6] - 2026-12-29

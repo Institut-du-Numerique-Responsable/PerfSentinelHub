@@ -2306,7 +2306,7 @@
         return section;
     }
 
-    const SOURCE_COLUMNS = ['source', 'type', 'env', 'health', 'last_success', 'down_for', 'producer', 'last_error'];
+    const SOURCE_COLUMNS = ['source', 'health', 'type', 'env', 'last_success', 'down_for', 'producer', 'last_error'];
     // The columns whose cells are right-aligned. The headings have to follow, or
     // a value sits under the gap beside its own label.
     const SOURCE_COLUMNS_RIGHT = ['last_success', 'down_for', 'producer'];
@@ -2390,9 +2390,9 @@
                 el('span', {class: 'source-locked', text: t('sources.locked')})
             ]));
         } else row.appendChild(el('td', {class: 'table-strong', text: source.name}));
+        row.appendChild(el('td', {}, [healthCell(source, now)]));
         row.appendChild(el('td', {}, [el('span', {class: 'chip', text: PSL.KIND_LABEL[source.kind] || source.kind})]));
         row.appendChild(el('td', {}, [el('span', {class: 'chip chip-declared', text: source.environment})]));
-        row.appendChild(el('td', {}, [healthCell(source, now)]));
         // Ages, so they tick with the panel beside them instead of freezing at the render.
         const lastSuccess = function () {
             return source.last_success_ms
